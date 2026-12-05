@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- Placeholder picture (original artwork): dirty vs clean filter. Replace with a real photo in Photos & videos. -->
+  <rect width="800" height="600" fill="#f1f5f9"/>
+  <!-- Dirty filter -->
+  <g transform="translate(70 120)">
+    <rect width="270" height="340" rx="20" fill="#8b7355"/>
+    <rect x="18" y="18" width="234" height="304" rx="10" fill="#a08566"/>
+    <g stroke="#6b5640" stroke-width="5" opacity=".7">
+      <path d="M18 70 H252 M18 130 H252 M18 190 H252 M18 250 H252"/>
+      <path d="M70 18 V322 M135 18 V322 M200 18 V322"/>
+    </g>
+    <g fill="#5c4a35" opacity=".5"><circle cx="90" cy="100" r="22"/><circle cx="180" cy="210" r="30"/><circle cx="120" cy="270" r="16"/></g>
+  </g>
+  <!-- Arrow -->
+  <path d="M370 290 H440 M420 265 L448 290 L420 315" fill="none" stroke="#0ea5c6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Clean filter -->
+  <g transform="translate(470 120)">
+    <rect width="270" height="340" rx="20" fill="#1b3b64"/>
+    <rect x="18" y="18" width="234" height="304" rx="10" fill="#e0f2fe"/>
+    <g stroke="#7dd3fc" stroke-width="5">
+      <path d="M18 70 H252 M18 130 H252 M18 190 H252 M18 250 H252"/>
+      <path d="M70 18 V322 M135 18 V322 M200 18 V322"/>
+    </g>
+    <g fill="#ffffff"><path d="M200 50 l8 20 20 8 -20 8 -8 20 -8 -20 -20 -8 20 -8 Z"/><path d="M80 230 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6 Z"/></g>
+  </g>
+</svg>

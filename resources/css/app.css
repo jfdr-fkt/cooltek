@@ -1,0 +1,341 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+@source '../../app';
+
+/*
+ * System font stack: no web fonts are downloaded, so there are no font licences
+ * to manage and no requests to third-party font servers.
+ */
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
+        sans-serif;
+
+    /* Brand navy. White text on brand-700 and darker has a contrast ratio above 7:1. */
+    --color-brand-50: #eef5fc;
+    --color-brand-100: #d7e7f7;
+    --color-brand-200: #afcdee;
+    --color-brand-500: #3a78c2;
+    --color-brand-600: #2c5f9e;
+    --color-brand-700: #234d82;
+    --color-brand-800: #1b3b64;
+    --color-brand-900: #132a48;
+
+    /* "Cool" accent used for highlights and selected states. */
+    --color-cool-50: #ecfbff;
+    --color-cool-100: #cff4fe;
+    --color-cool-500: #0ea5c6;
+    --color-cool-600: #0b87a5;
+}
+
+@layer base {
+    html {
+        /* Slightly larger base text (17px) for easier reading on phones. */
+        font-size: 106.25%;
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-slate-100;
+    }
+
+    /* A clearly visible focus ring for keyboard users on every interactive element. */
+    :focus-visible {
+        outline: 3px solid #b45309;
+        outline-offset: 2px;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    a {
+        text-underline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            transition: none !important;
+            animation: none !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    .skip-link {
+        @apply absolute top-2 left-2 z-50 -translate-y-24 rounded-lg bg-white px-4 py-2 font-semibold text-brand-800 shadow focus:translate-y-0;
+    }
+
+    /* ---------- Surfaces ---------- */
+
+    .card {
+        @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200;
+    }
+
+    .card-link {
+        @apply block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:ring-2 hover:ring-brand-500 active:scale-[0.99];
+    }
+
+    .section-title {
+        @apply mb-2 text-sm font-bold tracking-wide text-slate-600 uppercase;
+    }
+
+    /* ---------- Forms ---------- */
+
+    .label {
+        @apply mb-1.5 block font-semibold text-slate-900;
+    }
+
+    .help {
+        @apply mt-1 text-sm text-slate-600;
+    }
+
+    .input {
+        @apply block min-h-13 w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none;
+    }
+
+    .input[aria-invalid='true'] {
+        @apply border-rose-700 ring-2 ring-rose-200;
+    }
+
+    .field-error {
+        @apply mt-1.5 flex items-start gap-1 text-sm font-semibold text-rose-800;
+    }
+
+    .check {
+        @apply mt-0.5 h-6 w-6 shrink-0 accent-brand-700;
+    }
+
+    /* ---------- Buttons ---------- */
+
+    .btn {
+        @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-xl px-5 py-2 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-lg {
+        @apply min-h-15 text-lg;
+    }
+
+    .btn-sm {
+        @apply min-h-11 gap-1.5 px-3.5 text-sm;
+    }
+
+    .btn-primary {
+        @apply bg-brand-700 text-white shadow-sm hover:bg-brand-800;
+    }
+
+    .btn-secondary {
+        @apply bg-white text-slate-900 ring-2 ring-slate-300 ring-inset hover:bg-slate-50;
+    }
+
+    .btn-soft {
+        @apply bg-brand-50 text-brand-800 hover:bg-brand-100;
+    }
+
+    .btn-danger {
+        @apply bg-white text-rose-800 ring-2 ring-rose-300 ring-inset hover:bg-rose-50;
+    }
+
+    .btn-success {
+        @apply bg-emerald-700 text-white shadow-sm hover:bg-emerald-800;
+    }
+
+    .icon-btn {
+        @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap;
+    }
+
+    .count-dot {
+        @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white;
+    }
+
+    .link {
+        @apply font-semibold text-brand-700 underline hover:text-brand-900;
+    }
+
+    /* ---------- Choice tiles: a real radio/checkbox styled as a big button ---------- */
+
+    .choice {
+        @apply flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-center font-semibold text-slate-800 transition;
+    }
+
+    .peer:checked + .choice {
+        @apply border-brand-700 bg-brand-700 text-white;
+    }
+
+    /* Big service tile with an icon. */
+    .tile {
+        @apply flex h-full min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-white p-3 text-center font-bold text-slate-900 shadow-sm transition;
+    }
+
+    .tile-icon {
+        @apply flex h-12 w-12 items-center justify-center rounded-full bg-cool-50 text-cool-600;
+    }
+
+    .peer:checked + .tile {
+        @apply border-brand-700 bg-brand-50 ring-2 ring-brand-700;
+    }
+
+    .peer:checked + .tile .tile-icon {
+        @apply bg-brand-700 text-white;
+    }
+
+    .peer:focus-visible + .choice,
+    .peer:focus-visible + .tile,
+    .peer:focus-visible + .day {
+        outline: 3px solid #b45309;
+        outline-offset: 2px;
+    }
+
+    /* Segmented control (tabs) */
+    .seg {
+        @apply grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-slate-200/80 p-1;
+    }
+
+    .seg-item {
+        @apply flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 font-bold text-slate-700;
+    }
+
+    .seg-item[aria-current='page'] {
+        @apply bg-white text-brand-800 shadow-sm;
+    }
+
+    /* Number stepper (- 2 +) */
+    .stepper {
+        @apply flex items-center gap-2;
+    }
+
+    .stepper-btn {
+        @apply flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-white text-brand-800 ring-2 ring-slate-300 ring-inset active:bg-slate-100;
+    }
+
+    /* ---------- Day picker: color AND a text label, so color is never the only signal ---------- */
+
+    .day {
+        @apply flex min-h-22 cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-1 py-2 text-center transition;
+    }
+
+    .day[data-level='open'] {
+        @apply border-emerald-300 bg-emerald-50 text-emerald-900;
+    }
+
+    .day[data-level='busy'] {
+        @apply border-amber-300 bg-amber-50 text-amber-900;
+    }
+
+    .day[data-level='full'] {
+        @apply border-rose-300 bg-rose-50 text-rose-900;
+    }
+
+    .day[data-level='closed'] {
+        @apply cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500;
+    }
+
+    .peer:checked + .day {
+        @apply border-brand-700 bg-brand-700 text-white;
+    }
+
+    .peer:disabled + .day {
+        @apply cursor-not-allowed;
+    }
+
+    .legend-dot {
+        @apply inline-block h-3 w-3 rounded-full;
+    }
+
+    /* ---------- Booking wizard (steps are shown one at a time only when JavaScript runs) ---------- */
+
+    .js [data-step]:not(.is-active) {
+        display: none;
+    }
+
+    .progress {
+        @apply h-2 overflow-hidden rounded-full bg-slate-200;
+    }
+
+    .progress > span {
+        @apply block h-full rounded-full bg-brand-600 transition-all duration-300;
+    }
+
+    /* ---------- Lists ---------- */
+
+    .list {
+        @apply divide-y divide-slate-200 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200;
+    }
+
+    .list-row {
+        @apply flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50;
+    }
+
+    .list-icon {
+        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700;
+    }
+
+    /* ---------- App navigation ---------- */
+
+    .bottom-nav {
+        @apply fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur;
+    }
+
+    .bottom-nav-item {
+        @apply relative flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold text-slate-600;
+    }
+
+    .bottom-nav-item[aria-current='page'] {
+        @apply text-brand-700;
+    }
+
+    .bottom-nav-item[aria-current='page']::before {
+        content: '';
+        @apply absolute top-0 h-1 w-10 rounded-b-full bg-brand-700;
+    }
+
+    /* ---------- Legal pages ---------- */
+
+    .prose-legal h2 {
+        @apply mt-8 mb-2 text-lg font-bold text-slate-900;
+    }
+
+    .prose-legal h3 {
+        @apply mt-4 mb-1 font-semibold text-slate-900;
+    }
+
+    .prose-legal p,
+    .prose-legal li {
+        @apply leading-relaxed text-slate-800;
+    }
+
+    .prose-legal p {
+        @apply mb-3;
+    }
+
+    .prose-legal ul {
+        @apply mb-3 list-disc space-y-1 pl-5;
+    }
+
+    .prose-legal table {
+        @apply mb-4 w-full text-left text-sm;
+    }
+
+    .prose-legal th,
+    .prose-legal td {
+        @apply border border-slate-300 p-2 align-top;
+    }
+
+    .honeypot {
+        position: absolute !important;
+        left: -10000px !important;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+}

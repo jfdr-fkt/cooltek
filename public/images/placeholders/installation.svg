@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- Placeholder picture (original artwork): aircon installation. Replace with a real photo in Photos & videos. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3f8ef"/><stop offset="1" stop-color="#bfead6"/></linearGradient>
+    <linearGradient id="unit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <!-- Wall split: inside / outside -->
+  <rect x="400" y="0" width="400" height="600" fill="#f1f5f9" opacity=".55"/>
+  <rect x="392" y="0" width="16" height="600" fill="#94a3b8" opacity=".5"/>
+
+  <!-- Indoor unit -->
+  <rect x="60" y="120" width="300" height="110" rx="24" fill="#0b2545" opacity=".12" transform="translate(6 10)"/>
+  <rect x="60" y="120" width="300" height="110" rx="24" fill="url(#unit)"/>
+  <rect x="84" y="198" width="252" height="14" rx="7" fill="#b9c6d6"/>
+  <circle cx="90" cy="150" r="6" fill="#22c55e"/>
+
+  <!-- Copper pipes through the wall -->
+  <path d="M340 175 H470 V330" fill="none" stroke="#b45309" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M340 195 H450 V330" fill="none" stroke="#d97706" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Outdoor unit on a bracket -->
+  <rect x="440" y="320" width="300" height="200" rx="18" fill="#0b2545" opacity=".12" transform="translate(6 10)"/>
+  <rect x="440" y="320" width="300" height="200" rx="18" fill="url(#unit)" stroke="#cbd5e1" stroke-width="4"/>
+  <circle cx="560" cy="420" r="72" fill="#e2e8f0" stroke="#94a3b8" stroke-width="6"/>
+  <g stroke="#94a3b8" stroke-width="4">
+    <circle cx="560" cy="420" r="50" fill="none"/><circle cx="560" cy="420" r="28" fill="none"/>
+    <path d="M488 420 H632 M560 348 V492"/>
+  </g>
+  <circle cx="560" cy="420" r="12" fill="#1b3b64"/>
+  <g fill="#cbd5e1"><rect x="660" y="350" width="56" height="10" rx="5"/><rect x="660" y="372" width="56" height="10" rx="5"/><rect x="660" y="394" width="56" height="10" rx="5"/></g>
+  <path d="M430 540 H760 M450 540 L420 600 M730 540 L760 600" stroke="#475569" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- Level tool -->
+  <g transform="translate(70 330)">
+    <rect width="260" height="44" rx="10" fill="#f59e0b"/>
+    <rect x="100" y="10" width="60" height="24" rx="12" fill="#fef3c7"/>
+    <circle cx="130" cy="22" r="7" fill="#22c55e"/>
+  </g>
+</svg>

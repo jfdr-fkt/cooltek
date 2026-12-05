@@ -1,0 +1,77 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Cooltek business configuration
+|--------------------------------------------------------------------------
+|
+| Business facts come from the project proposal (interview with the client).
+| Contact details are read from the environment so that no personal data is
+| committed to Git. Items marked "confirm with client" must be verified in the
+| follow-up visit before go-live.
+|
+*/
+
+return [
+
+    'business' => [
+        'name' => 'Alex Air-conditioning, Installation and Servicing',
+        'short_name' => 'Alex Aircon',
+        'address' => env('BUSINESS_ADDRESS', 'Tagum City, Davao del Norte'),
+        'established' => 2018,
+        'phone' => env('BUSINESS_PHONE'),
+        'email' => env('BUSINESS_EMAIL'),
+        'messenger_url' => env('BUSINESS_MESSENGER_URL'),
+    ],
+
+    'booking' => [
+        // How many days ahead customers can pick on the booking page.
+        'days_ahead' => 21,
+
+        // A day becomes "Getting busy" once confirmed load reaches this share of the daily guide.
+        'busy_ratio' => 0.6,
+
+        // Largest number of houses or units accepted in one online request.
+        'max_units' => 10,
+
+        // Bot protection: a real person needs at least this many seconds to fill the form.
+        'min_form_seconds' => 3,
+
+        // Forms older than this are rejected (stale or replayed).
+        'max_form_minutes' => 120,
+    ],
+
+    'warranty' => [
+        'shop_months' => 3,
+        'citi_parts_years' => 1,
+        'citi_compressor_years' => 5,
+    ],
+
+    'media' => [
+        // Home page photos and videos (Photos & videos page). Sizes in kilobytes.
+        'max_image_kb' => 10240,
+        'max_video_kb' => 40960,
+        // Photos larger than this are scaled down; a small copy is made for phones.
+        'image_width' => 1600,
+        'thumb_width' => 640,
+        // Pictures with more pixels than this are refused (protects server memory).
+        'max_image_pixels' => 40_000_000,
+        'max_gallery_items' => 24,
+    ],
+
+    'security' => [
+        // Secret key for the phone-number lookup hash (blind index). Keep it in .env only.
+        // It is separate from APP_KEY so that rotating APP_KEY does not break phone lookups.
+        'blind_index_key' => env('BLIND_INDEX_KEY'),
+    ],
+
+    'privacy' => [
+        // Confirm with client: how long records are kept after the last service.
+        'retention_years' => (int) env('PRIVACY_RETENTION_YEARS', 5),
+        // Confirm with client: how many days the shop takes to act on a privacy request.
+        'response_days' => (int) env('PRIVACY_RESPONSE_DAYS', 15),
+        'policy_updated' => '2026-12-05',
+        'minimum_age' => 18,
+    ],
+
+];

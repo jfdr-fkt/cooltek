@@ -1,0 +1,362 @@
+/*
+ * Cooltek front-end behaviour, written in plain JavaScript (no frameworks or CDNs)
+ * so the site can run under a strict Content Security Policy.
+ *
+ * Every page works without JavaScript; these scripts only make forms easier to use.
+ * The server validates everything again.
+ */
+
+const COOKIE_NOTICE_KEY = 'cooltek_cookie_notice_v1';
+
+function initCookieNotice() {
+    const notice = document.getElementById('cookie-notice');
+    if (!notice) return;
+
+    let dismissed = false;
+    try {
+        dismissed = window.localStorage.getItem(COOKIE_NOTICE_KEY) === 'ok';
+    } catch {
+        // Storage blocked: show the notice every time; nothing else breaks.
+    }
+
+    if (!dismissed) notice.hidden = false;
+
+    notice.querySelector('[data-dismiss]')?.addEventListener('click', () => {
+        try {
+            window.localStorage.setItem(COOKIE_NOTICE_KEY, 'ok');
+        } catch {
+            /* ignore */
+        }
+        notice.hidden = true;
+    });
+}
+
+/*
+ * Booking wizard: shows one step at a time (What → When → Your details).
+ * Without JavaScript all steps are shown as one form.
+ */
+function initWizard() {
+    const form = document.querySelector('[data-wizard]');
+    if (!form) return;
+
+    const steps = [...form.querySelectorAll('[data-step]')];
+    const bar = document.querySelector('[data-progress]');
+    const counter = document.querySelector('[data-step-counter]');
+    let current = 0;
+
+    form.querySelectorAll('[data-next], [data-back]').forEach((button) => {
+        button.hidden = false;
+    });
+    document.querySelectorAll('[data-wizard-only]').forEach((el) => {
+        el.hidden = false;
+    });
+
+    const show = (index, focus = true) => {
+        current = Math.max(0, Math.min(index, steps.length - 1));
+        steps.forEach((step, i) => step.classList.toggle('is-active', i === current));
+
+        if (bar) bar.style.width = `${((current + 1) / steps.length) * 100}%`;
+        if (counter) counter.textContent = `Step ${current + 1} of ${steps.length}`;
+
+        fillSummary();
+
+        if (focus) {
+            const heading = steps[current].querySelector('h2');
+            heading?.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
+    /* Native validation of the fields in the visible step only. */
+    const stepIsValid = (step) => {
+        const fields = [...step.querySelectorAll('input, select, textarea')].filter((f) => !f.disabled && f.type !== 'hidden');
+        for (const field of fields) {
+            if (!field.checkValidity()) {
+                field.reportValidity();
+                return false;
+            }
+        }
+        return true;
+    };
+
+    const fillSummary = () => {
+        const service = form.querySelector('input[name="service_type_id"]:checked');
+        const area = form.querySelector('input[name="area_id"]:checked');
+        const day = form.querySelector('input[name="preferred_date"]:checked');
+        const units = form.querySelector('#units_count');
+
+        const set = (key, value) => {
+            form.querySelectorAll(`[data-summary="${key}"]`).forEach((el) => {
+                el.textContent = value;
+            });
+        };
+
+        set('service', service ? service.dataset.name : '');
+        set('units', units ? `${units.value} ${units.value === '1' ? 'unit' : 'units'}` : '');
+        set('area', area ? area.dataset.name : '');
+        set('day', day ? day.dataset.long : '');
+    };
+
+    form.addEventListener('click', (event) => {
+        const next = event.target.closest('[data-next]');
+        const back = event.target.closest('[data-back]');
+        const jump = event.target.closest('[data-goto]');
+
+        if (next) {
+            event.preventDefault();
+            if (stepIsValid(steps[current])) show(current + 1);
+        } else if (back) {
+            event.preventDefault();
+            show(current - 1);
+        } else if (jump) {
+            event.preventDefault();
+            show(Number(jump.dataset.goto));
+        }
+    });
+
+    // After a server-side error, open the first step that has a problem.
+    const firstWithError = steps.findIndex((step) => step.querySelector('.field-error, [aria-invalid="true"]'));
+    show(firstWithError === -1 ? 0 : firstWithError, false);
+}
+
+/* Same words as DayLevel::shortLabel() in PHP. */
+const SHORT_LEVELS = { open: 'Open', busy: 'Busy', full: 'Full', closed: 'Closed' };
+
+/* Booking page: recolor the day picker when the service changes, and check coverage. */
+function initDayPicker() {
+    const dataEl = document.getElementById('availability-data');
+    const form = document.getElementById('booking-form');
+    if (!dataEl || !form) return;
+
+    const calendar = JSON.parse(dataEl.textContent || '{}');
+    const status = document.getElementById('day-status');
+    const unitsLabel = document.getElementById('units-label');
+    const areaHint = document.getElementById('area-hint');
+
+    const selectedService = () => form.querySelector('input[name="service_type_id"]:checked');
+
+    const describeDay = () => {
+        if (!status) return;
+        const day = form.querySelector('input[name="preferred_date"]:checked');
+        if (!day) {
+            status.hidden = true;
+            return;
+        }
+        const level = day.nextElementSibling?.dataset.level;
+        const messages = {
+            open: 'Open',
+            busy: 'Getting busy, you can still book',
+            full: 'Full: you will be put on the waiting list',
+            closed: 'Closed',
+        };
+        status.textContent = `${day.dataset.long} · ${messages[level] || ''}`;
+        status.dataset.level = level || '';
+        status.hidden = false;
+    };
+
+    const checkArea = () => {
+        if (!areaHint) return;
+        const service = selectedService();
+        const area = form.querySelector('input[name="area_id"]:checked');
+        const outsideServicing = area && area.dataset.servicing === '0';
+        const isInstall = service && service.dataset.install === '1';
+        areaHint.hidden = !(outsideServicing && !isInstall);
+    };
+
+    const applyService = () => {
+        const service = selectedService();
+        if (!service) return;
+
+        if (unitsLabel && service.dataset.unitsLabel) unitsLabel.textContent = service.dataset.unitsLabel;
+
+        const days = calendar[service.value] || [];
+        const byDate = Object.fromEntries(days.map((d) => [d.date, d]));
+
+        form.querySelectorAll('input[name="preferred_date"]').forEach((input) => {
+            const info = byDate[input.value];
+            const label = input.nextElementSibling;
+            if (!info || !label) return;
+
+            label.dataset.level = info.level;
+            const levelText = label.querySelector('.day-level');
+            if (levelText) levelText.textContent = SHORT_LEVELS[info.level] || info.label;
+
+            const closed = info.level === 'closed';
+            input.disabled = closed;
+            if (closed && input.checked) input.checked = false;
+        });
+
+        describeDay();
+        checkArea();
+    };
+
+    form.addEventListener('change', (event) => {
+        if (event.target.name === 'service_type_id') applyService();
+        if (event.target.name === 'preferred_date') describeDay();
+        if (event.target.name === 'area_id') checkArea();
+    });
+
+    applyService();
+}
+
+/* - / + buttons next to a number input: <div data-stepper> <button data-step-by="-1"> <input> <button data-step-by="1"> */
+function initSteppers() {
+    document.querySelectorAll('[data-stepper]').forEach((wrapper) => {
+        const input = wrapper.querySelector('input[type="number"]');
+        if (!input) return;
+
+        wrapper.querySelectorAll('[data-step-by]').forEach((button) => {
+            button.hidden = false;
+            button.addEventListener('click', () => {
+                const min = Number(input.min || 1);
+                const max = Number(input.max || 99);
+                const value = Number(input.value || min) + Number(button.dataset.stepBy);
+                input.value = String(Math.max(min, Math.min(max, value)));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        });
+    });
+}
+
+/* Ask before important actions: <form data-confirm="..."> or <button data-confirm="..."> */
+function initConfirmForms() {
+    document.addEventListener('submit', (event) => {
+        const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
+        if (message && !window.confirm(message)) event.preventDefault();
+    });
+}
+
+/* Show/hide password: <button data-toggle-password="password"> */
+function initPasswordToggles() {
+    document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+        const input = document.getElementById(button.dataset.togglePassword);
+        if (!input) return;
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            button.textContent = show ? 'Hide' : 'Show';
+            button.setAttribute('aria-pressed', String(show));
+        });
+    });
+}
+
+/* Job report: show the GCash reference only for GCash, and new-unit fields only for a new unit. */
+function initJobReport() {
+    const form = document.getElementById('job-report-form');
+    if (!form) return;
+
+    const gcashField = document.getElementById('gcash-field');
+    const newUnitFields = document.getElementById('new-unit-fields');
+    const price = document.getElementById('assessed_price');
+    const paid = document.getElementById('amount_paid');
+
+    const update = () => {
+        const method = form.querySelector('input[name="payment_method"]:checked')?.value;
+        if (gcashField) gcashField.hidden = method !== 'gcash';
+
+        const unit = form.querySelector('input[name="unit_id"]:checked');
+        if (newUnitFields) newUnitFields.hidden = Boolean(unit && unit.value !== '');
+    };
+
+    // Most customers pay the full price: copy it into "Amount paid" until the technician changes it.
+    if (price && paid) {
+        let paidTouched = paid.value !== '';
+        paid.addEventListener('input', () => {
+            paidTouched = true;
+        });
+        price.addEventListener('input', () => {
+            if (!paidTouched) paid.value = price.value;
+        });
+    }
+
+    form.addEventListener('change', update);
+    update();
+}
+
+/* Copy a value to the clipboard: <button data-copy="CT-4F9K2Q"> */
+function initCopyButtons() {
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+        if (!navigator.clipboard) return;
+        button.hidden = false;
+        const label = button.querySelector('[data-copy-label]') || button;
+        button.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(button.dataset.copy);
+                const original = label.textContent;
+                label.textContent = 'Copied!';
+                setTimeout(() => {
+                    label.textContent = original;
+                }, 2000);
+            } catch {
+                /* ignore */
+            }
+        });
+    });
+}
+
+/* Home page: open a gallery photo bigger. Without JavaScript the link opens the photo itself. */
+function initLightbox() {
+    const dialog = document.getElementById('lightbox');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+
+    const image = dialog.querySelector('img');
+
+    document.querySelectorAll('a[data-lightbox]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            event.preventDefault();
+            const thumb = link.querySelector('img');
+            image.src = link.href;
+            image.alt = thumb?.alt || '';
+            dialog.showModal();
+        });
+    });
+
+    // Tap outside the photo to close.
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+}
+
+/* Top banner video: honour "reduce motion" and offer a pause button (moving content longer than 5 s). */
+function initBackgroundVideo() {
+    const video = document.querySelector('video[data-background-video]');
+    if (!video) return;
+
+    const toggle = document.querySelector('[data-video-toggle]');
+    const label = toggle?.querySelector('[data-video-toggle-label]');
+
+    const update = () => {
+        if (label) label.textContent = video.paused ? 'Play video' : 'Pause video';
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        video.removeAttribute('autoplay');
+        video.pause();
+    }
+
+    if (toggle) {
+        toggle.hidden = false;
+        toggle.addEventListener('click', () => {
+            if (video.paused) video.play().catch(() => {});
+            else video.pause();
+        });
+    }
+
+    video.addEventListener('play', update);
+    video.addEventListener('pause', update);
+    update();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initCookieNotice();
+    initLightbox();
+    initBackgroundVideo();
+    initSteppers();
+    initDayPicker();
+    initWizard();
+    initConfirmForms();
+    initPasswordToggles();
+    initJobReport();
+    initCopyButtons();
+});

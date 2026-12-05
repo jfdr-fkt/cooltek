@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <!-- Placeholder banner drawn for Cooltek (original artwork). Replace it with a real photo or video in Admin > More > Photos & videos. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2545"/>
+      <stop offset="1" stop-color="#1b4f86"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.3" r="0.55">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="unit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbe4ee"/>
+    </linearGradient>
+    <style>
+      .air { fill: none; stroke: #9be7fb; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 46 34; opacity: .85; animation: flow 2.8s linear infinite; }
+      .air.b { animation-delay: -.7s; opacity: .6; }
+      .air.c { animation-delay: -1.4s; opacity: .7; }
+      .flake { fill: #e0f7ff; animation: fall 7s linear infinite; }
+      .f2 { animation-delay: -2s; } .f3 { animation-delay: -4s; } .f4 { animation-delay: -5.5s; } .f5 { animation-delay: -3s; }
+      @keyframes flow { to { stroke-dashoffset: -160; } }
+      @keyframes fall { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(380px); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .air, .flake { animation: none; } }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#glow)"/>
+  <g fill="#ffffff" opacity=".05">
+    <circle cx="180" cy="160" r="120"/><circle cx="1440" cy="220" r="160"/><circle cx="1320" cy="760" r="110"/><circle cx="260" cy="740" r="90"/>
+  </g>
+
+  <!-- Wall-mounted split-type unit -->
+  <g>
+    <rect x="490" y="168" width="620" height="200" rx="40" fill="#061a33" opacity=".35" transform="translate(10 18)"/>
+    <rect x="490" y="160" width="620" height="200" rx="40" fill="url(#unit)"/>
+    <rect x="530" y="300" width="540" height="26" rx="13" fill="#b9c6d6"/>
+    <path d="M540 334 Q800 360 1060 334" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+    <rect x="960" y="200" width="104" height="52" rx="12" fill="#0b2545"/>
+    <text x="1012" y="237" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="30" font-weight="700" fill="#5fe0ff" text-anchor="middle">24°</text>
+    <circle cx="540" cy="226" r="8" fill="#22c55e"/>
+    <path d="M590 210 h300" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Cool air -->
+  <path class="air" d="M580 380 C 560 450, 620 510, 580 590 S 560 700, 590 760"/>
+  <path class="air b" d="M700 384 C 680 460, 740 520, 700 600 S 680 710, 710 780"/>
+  <path class="air c" d="M820 386 C 800 460, 860 520, 820 600 S 800 710, 830 790"/>
+  <path class="air b" d="M940 384 C 920 460, 980 520, 940 600 S 920 710, 950 780"/>
+  <path class="air" d="M1040 380 C 1020 450, 1080 510, 1040 590 S 1020 700, 1050 760"/>
+
+  <!-- Snowflakes -->
+  <g class="flake"><path d="M640 400 l0 24 M628 412 l24 0 M631 403 l18 18 M649 403 l-18 18" stroke="#e0f7ff" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="flake f2"><path d="M880 420 l0 20 M870 430 l20 0 M873 423 l14 14 M887 423 l-14 14" stroke="#e0f7ff" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="flake f3"><path d="M1000 400 l0 24 M988 412 l24 0 M991 403 l18 18 M1009 403 l-18 18" stroke="#e0f7ff" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="flake f4"><path d="M760 410 l0 18 M751 419 l18 0" stroke="#e0f7ff" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="flake f5"><path d="M540 420 l0 18 M531 429 l18 0" stroke="#e0f7ff" stroke-width="4" stroke-linecap="round"/></g>
+</svg>

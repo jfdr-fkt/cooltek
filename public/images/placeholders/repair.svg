@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- Placeholder picture (original artwork): aircon repair. Replace with a real photo in Photos & videos. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8eefc"/><stop offset="1" stop-color="#c7d4f5"/></linearGradient>
+    <linearGradient id="unit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="120" cy="100" r="80" fill="#ffffff" opacity=".35"/>
+
+  <!-- Unit -->
+  <rect x="180" y="110" width="440" height="150" rx="30" fill="#0b2545" opacity=".12" transform="translate(8 12)"/>
+  <rect x="180" y="110" width="440" height="150" rx="30" fill="url(#unit)"/>
+  <rect x="210" y="222" width="380" height="18" rx="9" fill="#b9c6d6"/>
+  <rect x="520" y="140" width="70" height="36" rx="8" fill="#0b2545"/>
+  <path d="M540 158 h10 M556 158 h10" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="215" cy="160" r="6" fill="#f59e0b"/>
+
+  <!-- Pressure gauge -->
+  <g transform="translate(230 330)">
+    <circle cx="90" cy="90" r="90" fill="#1b3b64"/>
+    <circle cx="90" cy="90" r="72" fill="#ffffff"/>
+    <path d="M40 120 A 56 56 0 1 1 140 120" fill="none" stroke="#e2e8f0" stroke-width="12" stroke-linecap="round"/>
+    <path d="M40 120 A 56 56 0 0 1 70 42" fill="none" stroke="#22c55e" stroke-width="12" stroke-linecap="round"/>
+    <path d="M90 90 L130 60" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="90" cy="90" r="10" fill="#1b3b64"/>
+    <path d="M90 180 v40" stroke="#1b3b64" stroke-width="16"/>
+    <path d="M90 220 C 90 260, 180 250, 210 270" fill="none" stroke="#0ea5c6" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- Wrench -->
+  <g transform="translate(470 330) rotate(35 100 100)">
+    <rect x="80" y="40" width="40" height="190" rx="18" fill="#64748b"/>
+    <path d="M60 50 a50 50 0 1 1 80 0 l-18 -8 v-30 h-44 v30 Z" fill="#94a3b8"/>
+    <rect x="88" y="120" width="24" height="80" rx="10" fill="#475569"/>
+  </g>
+</svg>

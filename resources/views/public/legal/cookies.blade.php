@@ -1,0 +1,49 @@
+@extends('layouts.public')
+
+@section('title', 'Cookie Policy')
+
+@section('content')
+    <article class="prose-legal">
+        <h1 class="text-2xl font-bold">Cookie Policy</h1>
+        <p class="text-sm text-slate-600">Last updated: {{ \Carbon\Carbon::parse(config('cooltek.privacy.policy_updated'))->format('F j, Y') }}</p>
+
+        <p>
+            A cookie is a small file a website stores in your browser. Cooltek uses <strong>only cookies that are strictly
+            necessary</strong> for the website to work securely. We do not use analytics, advertising, social media or
+            tracking cookies, and no third party sets cookies through this website. Because of this, there is nothing to
+            switch on or off.
+        </p>
+
+        <table>
+            <thead>
+                <tr><th scope="col">Name</th><th scope="col">Purpose</th><th scope="col">How long</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>{{ $sessionCookie }}</code></td>
+                    <td>Keeps your session: remembers the booking you just sent or looked up, and keeps staff logged in. Encrypted and not readable by scripts.</td>
+                    <td>{{ $lifetime }} minutes after your last visit</td>
+                </tr>
+                <tr>
+                    <td><code>XSRF-TOKEN</code></td>
+                    <td>Security: proves that a form was sent from this website and not from another site (protection against cross-site request forgery).</td>
+                    <td>{{ $lifetime }} minutes</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Local storage</h2>
+        <p>
+            When you tap "OK" on the cookie notice, your browser remembers it in local storage (<code>cooltek_cookie_notice_v1</code>)
+            so the notice is not shown again. It contains no personal data and is never sent to us.
+        </p>
+
+        <h2>Blocking cookies</h2>
+        <p>
+            You can block or delete cookies in your browser settings. If you block the cookies above, the booking and tracking
+            forms will not work, because the website cannot confirm that the form came from you.
+        </p>
+
+        <p>Questions? See the <a class="link" href="{{ route('legal.privacy') }}">Privacy Policy</a> or contact the shop.</p>
+    </article>
+@endsection

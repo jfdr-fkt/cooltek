@@ -1,0 +1,227 @@
+@extends('layouts.public')
+
+@section('title', 'Book a service')
+
+@use('App\Enums\GuideUnit')
+@use('Carbon\CarbonImmutable')
+
+@section('content')
+    @if ($services->isEmpty())
+        <div class="card text-center">
+            <p class="text-lg font-bold">Online booking is closed right now.</p>
+            <p class="mt-1">Please call the shop.</p>
+        </div>
+    @else
+        @php
+            $days = $calendar[$selectedService] ?? reset($calendar);
+            $unitsLabels = $services->mapWithKeys(fn ($s) => [
+                $s->service_type_id => $s->guide_unit === GuideUnit::Units ? 'How many units to install?' : 'How many aircon units?',
+            ]);
+        @endphp
+
+        <h1 class="text-2xl font-extrabold">Book aircon service</h1>
+        <ul class="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
+            <li class="badge bg-white py-1.5 text-slate-800 ring-1 ring-slate-200"><x-icon name="cash" class="h-4 w-4 text-emerald-700" /> Pay after the job</li>
+            <li class="badge bg-white py-1.5 text-slate-800 ring-1 ring-slate-200"><x-icon name="x" class="h-4 w-4 text-emerald-700" /> Free to cancel</li>
+            <li class="badge bg-white py-1.5 text-slate-800 ring-1 ring-slate-200"><x-icon name="user" class="h-4 w-4 text-emerald-700" /> No account needed</li>
+        </ul>
+
+        {{-- Progress (only shown when the wizard runs) --}}
+        <div class="mt-5" data-wizard-only hidden>
+            <p class="mb-1.5 text-sm font-bold text-slate-600" data-step-counter aria-live="polite">Step 1 of 3</p>
+            <div class="progress"><span data-progress class="w-1/3"></span></div>
+        </div>
+
+        <div class="mt-5">
+            <x-error-summary />
+        </div>
+
+        <form id="booking-form" method="POST" action="{{ route('booking.store') }}" data-wizard>
+            @csrf
+            <x-bot-trap />
+
+            {{-- STEP 1: What --}}
+            <section data-step class="space-y-6" aria-labelledby="step-what">
+                <h2 id="step-what" tabindex="-1" class="text-xl font-extrabold outline-none">What do you need?</h2>
+
+                <fieldset>
+                    <legend class="sr-only">Service</legend>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        @foreach ($services as $service)
+                            <div>
+                                <input type="radio" class="peer sr-only" name="service_type_id"
+                                       id="service-{{ $service->service_type_id }}"
+                                       value="{{ $service->service_type_id }}"
+                                       data-name="{{ $service->type_name }}"
+                                       data-units-label="{{ $unitsLabels[$service->service_type_id] }}"
+                                       data-install="{{ $service->isInstallation() ? '1' : '0' }}"
+                                       @checked($selectedService === $service->service_type_id) required>
+                                <label for="service-{{ $service->service_type_id }}" class="tile">
+                                    <span class="tile-icon"><x-icon :name="$service->icon()" class="h-7 w-7" /></span>
+                                    <span class="text-sm leading-tight">{{ $service->type_name }}</span>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                    <x-field-error name="service_type_id" />
+                </fieldset>
+
+                <div>
+                    <label for="units_count" class="label" id="units-label">{{ $unitsLabels[$selectedService] ?? 'How many units?' }}</label>
+                    <div class="stepper" data-stepper>
+                        <button type="button" class="stepper-btn" data-step-by="-1" hidden aria-label="One less">
+                            <x-icon name="minus" />
+                        </button>
+                        <input type="number" id="units_count" name="units_count" class="input w-24 text-center text-xl font-bold" inputmode="numeric"
+                               min="1" max="{{ config('cooltek.booking.max_units') }}" value="{{ old('units_count', 1) }}" required
+                               @error('units_count') aria-invalid="true" aria-describedby="units_count-error" @enderror>
+                        <button type="button" class="stepper-btn" data-step-by="1" hidden aria-label="One more">
+                            <x-icon name="plus" />
+                        </button>
+                    </div>
+                    <x-field-error name="units_count" />
+                </div>
+
+                <fieldset>
+                    <legend class="label">Your town</legend>
+                    <div class="grid grid-cols-2 gap-2">
+                        @foreach ($areas as $area)
+                            <div>
+                                <input type="radio" class="peer sr-only" name="area_id" id="area-{{ $area->area_id }}" value="{{ $area->area_id }}"
+                                       data-name="{{ $area->area_name }}" data-servicing="{{ $area->servicing_covered ? '1' : '0' }}"
+                                       @checked((int) old('area_id') === $area->area_id) required>
+                                <label for="area-{{ $area->area_id }}" class="choice h-full">{{ $area->area_name }}</label>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p id="area-hint" class="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 font-semibold text-amber-950 ring-1 ring-amber-300" hidden>
+                        <x-icon name="info" class="text-amber-700" />
+                        Outside our towns we only do installation.
+                    </p>
+                    <x-field-error name="area_id" />
+                </fieldset>
+
+                <button type="button" class="btn btn-primary btn-lg w-full" data-next hidden>
+                    Next: pick a day <x-icon name="arrow-right" />
+                </button>
+            </section>
+
+            {{-- STEP 2: When --}}
+            <section data-step class="mt-8 space-y-4" aria-labelledby="step-when">
+                <h2 id="step-when" tabindex="-1" class="text-xl font-extrabold outline-none">Pick a day</h2>
+
+                <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-slate-700" aria-label="Colors">
+                    <li class="flex items-center gap-1.5"><span class="legend-dot bg-emerald-500"></span> Open</li>
+                    <li class="flex items-center gap-1.5"><span class="legend-dot bg-amber-500"></span> Getting busy</li>
+                    <li class="flex items-center gap-1.5"><span class="legend-dot bg-rose-500"></span> Full (waiting list)</li>
+                </ul>
+
+                <fieldset>
+                    <legend class="sr-only">Day</legend>
+                    <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
+                        @foreach ($days as $day)
+                            @php($date = CarbonImmutable::parse($day['date']))
+                            @if ($loop->first || $date->day === 1)
+                                <p class="col-span-full pt-1 font-bold text-slate-700" aria-hidden="true">{{ $date->format('F') }}</p>
+                            @endif
+                            <div>
+                                <input type="radio" class="peer sr-only" name="preferred_date"
+                                       id="day-{{ $day['date'] }}" value="{{ $day['date'] }}"
+                                       data-long="{{ $date->format('D, M j') }}"
+                                       @checked(old('preferred_date') === $day['date'])
+                                       @disabled($day['level'] === 'closed') required>
+                                <label for="day-{{ $day['date'] }}" class="day" data-level="{{ $day['level'] }}">
+                                    <span class="text-xs font-bold uppercase">{{ $date->format('D') }}<span class="sr-only"> {{ $date->format('F') }}</span></span>
+                                    <span class="text-2xl leading-tight font-extrabold">{{ $date->format('j') }}</span>
+                                    <span class="day-level text-xs font-bold">{{ \App\Enums\DayLevel::from($day['level'])->shortLabel() }}</span>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                </fieldset>
+                <p id="day-status" class="rounded-xl bg-white p-3 text-center font-bold ring-1 ring-slate-200" aria-live="polite" hidden></p>
+                <x-field-error name="preferred_date" />
+
+                <div class="flex gap-2">
+                    <button type="button" class="btn btn-secondary btn-lg flex-1" data-back hidden><x-icon name="chevron-left" /> Back</button>
+                    <button type="button" class="btn btn-primary btn-lg flex-[2]" data-next hidden>Next <x-icon name="arrow-right" /></button>
+                </div>
+            </section>
+
+            {{-- STEP 3: Who and where --}}
+            <section data-step class="mt-8 space-y-5" aria-labelledby="step-who">
+                <h2 id="step-who" tabindex="-1" class="text-xl font-extrabold outline-none">Your details</h2>
+
+                <div class="card space-y-1 bg-brand-50 ring-brand-100" data-wizard-only hidden>
+                    <button type="button" class="flex w-full items-center gap-3 text-left" data-goto="0">
+                        <x-icon name="clipboard" class="text-brand-700" />
+                        <span class="flex-1 font-semibold"><span data-summary="service"></span> · <span data-summary="units"></span> · <span data-summary="area"></span></span>
+                        <span class="text-sm font-bold text-brand-700 underline">Change</span>
+                    </button>
+                    <button type="button" class="flex w-full items-center gap-3 text-left" data-goto="1">
+                        <x-icon name="calendar" class="text-brand-700" />
+                        <span class="flex-1 font-semibold" data-summary="day"></span>
+                        <span class="text-sm font-bold text-brand-700 underline">Change</span>
+                    </button>
+                </div>
+
+                <div>
+                    <label for="full_name" class="label">Your name</label>
+                    <input type="text" id="full_name" name="full_name" class="input" autocomplete="name" maxlength="100"
+                           placeholder="Juan Dela Cruz" value="{{ old('full_name') }}" required
+                           @error('full_name') aria-invalid="true" aria-describedby="full_name-error" @enderror>
+                    <x-field-error name="full_name" />
+                </div>
+
+                <div>
+                    <label for="contact_number" class="label">Mobile number</label>
+                    <input type="tel" id="contact_number" name="contact_number" class="input" autocomplete="tel" inputmode="tel"
+                           placeholder="0917 123 4567" maxlength="16" value="{{ old('contact_number') }}" required
+                           @error('contact_number') aria-invalid="true" aria-describedby="contact_number-error" @enderror>
+                    <x-field-error name="contact_number" />
+                </div>
+
+                <div>
+                    <label for="service_address" class="label">Address</label>
+                    <textarea id="service_address" name="service_address" class="input" rows="2" autocomplete="street-address" maxlength="255" required
+                              placeholder="House no., street or purok, barangay, landmark"
+                              @error('service_address') aria-invalid="true" aria-describedby="service_address-error" @enderror>{{ old('service_address') }}</textarea>
+                    <x-field-error name="service_address" />
+                </div>
+
+                <div>
+                    <label for="problem_description" class="label">Problem <span class="font-normal text-slate-600">(optional)</span></label>
+                    <textarea id="problem_description" name="problem_description" class="input" rows="2" maxlength="1000"
+                              placeholder="e.g. not cooling, leaking water">{{ old('problem_description') }}</textarea>
+                    <x-field-error name="problem_description" />
+                </div>
+
+                <div class="card">
+                    <div class="flex items-start gap-3">
+                        <input type="checkbox" id="consent" name="consent" value="1" class="check" required
+                               @checked(old('consent')) @error('consent') aria-invalid="true" aria-describedby="consent-error" @enderror>
+                        <label for="consent">
+                            I am 18 or older and agree to the
+                            <a class="link" href="{{ route('legal.terms') }}" target="_blank" rel="noopener">Terms<span class="sr-only"> (opens in a new tab)</span></a>
+                            and
+                            <a class="link" href="{{ route('legal.privacy') }}" target="_blank" rel="noopener">Privacy Policy<span class="sr-only"> (opens in a new tab)</span></a>.
+                            My details are used only for this booking.
+                        </label>
+                    </div>
+                    <x-field-error name="consent" />
+                </div>
+
+                <x-field-error name="form" />
+
+                <div class="flex gap-2">
+                    <button type="button" class="btn btn-secondary btn-lg flex-1" data-back hidden><x-icon name="chevron-left" /> Back</button>
+                    <button type="submit" class="btn btn-success btn-lg flex-[2]">
+                        <x-icon name="check" /> Send request
+                    </button>
+                </div>
+            </section>
+        </form>
+
+        <script type="application/json" id="availability-data">@json($calendar)</script>
+    @endif
+@endsection

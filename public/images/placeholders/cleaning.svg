@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- Placeholder picture (original artwork): aircon cleaning. Replace with a real photo in Photos & videos. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dff6fd"/><stop offset="1" stop-color="#b8e6f7"/></linearGradient>
+    <linearGradient id="unit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="660" cy="110" r="90" fill="#ffffff" opacity=".35"/>
+
+  <!-- Unit with the front cover lifted -->
+  <rect x="140" y="150" width="440" height="150" rx="30" fill="#0b2545" opacity=".12" transform="translate(8 12)"/>
+  <rect x="140" y="150" width="440" height="150" rx="30" fill="url(#unit)"/>
+  <path d="M150 160 L170 90 H560 L575 160 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="4" stroke-linejoin="round"/>
+  <g stroke="#94a3b8" stroke-width="3">
+    <path d="M180 180 H540 M180 200 H540 M180 220 H540 M180 240 H540"/>
+    <path d="M200 175 V250 M240 175 V250 M280 175 V250 M320 175 V250 M360 175 V250 M400 175 V250 M440 175 V250 M480 175 V250 M520 175 V250"/>
+  </g>
+  <rect x="170" y="262" width="380" height="18" rx="9" fill="#b9c6d6"/>
+
+  <!-- Spray bottle -->
+  <g transform="translate(560 300)">
+    <path d="M20 70 h80 v170 a20 20 0 0 1 -20 20 h-40 a20 20 0 0 1 -20 -20 Z" fill="#0ea5c6"/>
+    <rect x="34" y="120" width="52" height="70" rx="10" fill="#ffffff" opacity=".85"/>
+    <path d="M40 70 v-26 h40 v26" fill="#1b3b64"/>
+    <path d="M40 44 h-30 l-12 -16 h56 l6 16" fill="#1b3b64"/>
+    <path d="M80 50 l22 22" stroke="#1b3b64" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <!-- Spray mist and droplets -->
+  <g fill="#38bdf8" opacity=".8">
+    <circle cx="530" cy="318" r="7"/><circle cx="505" cy="300" r="5"/><circle cx="512" cy="334" r="6"/><circle cx="485" cy="318" r="4"/><circle cx="470" cy="296" r="5"/>
+  </g>
+  <g fill="#0ea5c6">
+    <path d="M240 360 q12 18 0 30 q-12 -12 0 -30 Z"/><path d="M300 390 q10 16 0 26 q-10 -10 0 -26 Z"/><path d="M360 368 q12 18 0 30 q-12 -12 0 -30 Z"/>
+  </g>
+  <!-- Sparkles -->
+  <g fill="#ffffff">
+    <path d="M120 420 l10 26 26 10 -26 10 -10 26 -10 -26 -26 -10 26 -10 Z"/>
+    <path d="M440 460 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7 Z"/>
+    <path d="M640 220 l6 15 15 6 -15 6 -6 15 -6 -15 -15 -6 15 -6 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Providers;
+
+use App\Enums\BookingStatus;
+use App\Models\Booking;
+use App\Support\PhoneNumber;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        $production = $this->app->isProduction();
+
+        // Development guard rails: fail loudly on N+1 queries (lazy loading),
+        // on attributes that are silently dropped, and on typos in attribute names.
+        Model::shouldBeStrict(! $production);
+
+        // Block migrate:fresh, db:wipe and similar commands on the live server.
+        DB::prohibitDestructiveCommands($production);
+
+        // Generate https:// links in production.
+        URL::forceHttps($production);
+
+        Password::defaults(fn () => Password::min(10)->letters()->numbers());
+
+        $this->configureRateLimiting();
+        $this->shareStaffNavigationCounts();
+    }
+
+    /** Red number on the "Requests" tab: one indexed COUNT, only for administrators. */
+    private function shareStaffNavigationCounts(): void
+    {
+        View::composer('layouts.staff', function (\Illuminate\View\View $view): void {
+            $user = auth()->user();
+
+            $view->with('pendingRequestCount', $user?->isAdmin()
+                ? Booking::query()->where('status', BookingStatus::Pending)->count()
+                : 0);
+        });
+    }
+
+    private function configureRateLimiting(): void
+    {
+        $tooMany = fn (string $message) => fn (Request $request, array $headers) => back()
+            ->withInput($request->except(['password', '_started', 'website']))
+            ->withErrors(['form' => $message])
+            ->withHeaders($headers);
+
+        // Booking requests: stops a script from flooding the schedule.
+        RateLimiter::for('booking', fn (Request $request) => [
+            Limit::perMinutes(10, 5)->by('ip:'.$request->ip())
+                ->response($tooMany('Too many requests from this device. Please wait a few minutes.')),
+            Limit::perDay(5)->by('phone:'.PhoneNumber::normalize((string) $request->input('contact_number')))
+                ->response($tooMany('This mobile number already sent several requests today. Please call the shop.')),
+        ]);
+
+        // Tracking, data requests: stops guessing reference codes or phone numbers.
+        RateLimiter::for('lookup', fn (Request $request) => Limit::perMinute(6)->by('ip:'.$request->ip())
+            ->response($tooMany('Too many attempts. Please wait a minute and try again.')));
+
+        // Staff login has its own per-account lockout (see LoginRequest); this caps a single device.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('ip:'.$request->ip()));
+    }
+}

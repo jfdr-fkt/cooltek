@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- Placeholder picture (original artwork): outdoor units on a wall. Replace with a real photo in Photos & videos. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <circle cx="680" cy="100" r="56" fill="#fde68a"/>
+  <!-- Building wall -->
+  <rect x="80" y="80" width="560" height="520" fill="#f8fafc"/>
+  <g fill="#e2e8f0"><rect x="80" y="80" width="560" height="14"/><rect x="80" y="330" width="560" height="10"/></g>
+  <g fill="#bae6fd" stroke="#94a3b8" stroke-width="5"><rect x="120" y="130" width="130" height="150" rx="6"/><rect x="470" y="380" width="130" height="150" rx="6"/></g>
+  <!-- Two condensers -->
+  <g>
+    <rect x="300" y="160" width="220" height="140" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="5"/>
+    <circle cx="385" cy="230" r="50" fill="#e2e8f0" stroke="#94a3b8" stroke-width="5"/>
+    <path d="M335 230 H435 M385 180 V280" stroke="#94a3b8" stroke-width="4"/>
+    <circle cx="385" cy="230" r="9" fill="#1b3b64"/>
+    <path d="M300 310 H520 M320 310 L300 330 M500 310 L520 330" stroke="#475569" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <g>
+    <rect x="140" y="400" width="220" height="140" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="5"/>
+    <circle cx="225" cy="470" r="50" fill="#e2e8f0" stroke="#94a3b8" stroke-width="5"/>
+    <path d="M175 470 H275 M225 420 V520" stroke="#94a3b8" stroke-width="4"/>
+    <circle cx="225" cy="470" r="9" fill="#1b3b64"/>
+    <path d="M140 550 H360 M160 550 L140 570 M340 550 L360 570" stroke="#475569" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <path d="M520 200 H560 V100" fill="none" stroke="#b45309" stroke-width="9" stroke-linecap="round"/>
+</svg>
