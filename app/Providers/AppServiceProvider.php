@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Support\PhoneNumber;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -36,10 +37,25 @@ class AppServiceProvider extends ServiceProvider
         // Generate https:// links in production.
         URL::forceHttps($production);
 
+        $this->configureTrustedProxies();
+
         Password::defaults(fn () => Password::min(10)->letters()->numbers());
 
         $this->configureRateLimiting();
         $this->shareStaffNavigationCounts();
+    }
+
+    /**
+     * Trust X-Forwarded-* headers only from the configured hosting proxy, so HTTPS is
+     * detected behind it and rate limits use the visitor's IP instead of the proxy's.
+     */
+    private function configureTrustedProxies(): void
+    {
+        $proxies = config('cooltek.security.trusted_proxies');
+
+        if (is_string($proxies) && $proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
     }
 
     /** Red number on the "Requests" tab: one indexed COUNT, only for administrators. */

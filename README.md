@@ -73,7 +73,22 @@ On the live server, add the scheduler to cron (it refreshes warranty statuses da
 
 ### Going live
 
-Set `APP_ENV=production`, `APP_DEBUG=false`, an `https://` `APP_URL`, `SESSION_SECURE_COOKIE=true` and `LOG_LEVEL=warning`. Then run `php artisan config:cache route:cache view:cache` and `npm run build`. Never change `BLIND_INDEX_KEY` or `APP_KEY` after go-live: encrypted data and phone lookups depend on them.
+Set `APP_ENV=production`, `APP_DEBUG=false`, an `https://` `APP_URL`, `SESSION_SECURE_COOKIE=true` and `LOG_LEVEL=warning`. Then run `php artisan config:cache route:cache view:cache` and `npm run build`. Never change `BLIND_INDEX_KEY` or `APP_KEY` after go-live: encrypted data and phone lookups depend on them. Behind a proxy that handles HTTPS (load balancer, Render, Cloudflare), set `TRUSTED_PROXIES` (`*` or the proxy IPs).
+
+### Online demo (Render, free)
+
+For showing the system on phones. `render.yaml` and the `Dockerfile` set everything up.
+
+1. On [render.com](https://render.com), sign in with GitHub.
+2. **New → Blueprint**, pick this repository.
+3. Enter `DEMO_STAFF_PASSWORD` (12+ characters, letters and numbers). All 5 starter staff accounts (`09170000001` to `09170000005`) use it.
+4. **Apply**. The first build takes about 10 minutes; the address is shown at the top of the service page.
+
+How the demo differs from a real installation (`COOLTEK_DEMO=true`):
+
+- A yellow banner says it is a demo, and search engines are asked not to list it.
+- The free plan has no permanent disk. After 15 minutes without visitors the service sleeps; the next visit takes about a minute and starts with a fresh database (starter data plus the fictional `DemoSeeder` bookings). Bookings and uploads made during a visit are lost when it sleeps.
+- `APP_KEY` and `BLIND_INDEX_KEY` are generated at each start unless set on Render.
 
 ## Security and compliance checklist
 
@@ -99,7 +114,7 @@ How each "floor" item is handled. **N/A** means the feature does not exist in th
 | Restrict file uploads | Home page media only, admins only (`role:admin` + `StoreMediaRequest::authorize`). Allowed: JPG/PNG/WebP photos up to 10 MB and MP4/WebM videos up to 40 MB, typed by content (finfo), not by name; SVG, HTML, PHP and everything else are refused. Photos are decoded and re-encoded to WebP with GD, so EXIF/GPS data and anything hidden in the file are dropped; pixel count is capped. Videos must also start with a real MP4/WebM signature. Stored names are random. `public/media/.htaccess` turns off script execution and directory listing and sends `nosniff` and a locked-down CSP (on nginx, add the same rules to the server block). Every upload, edit and delete is in the activity log. |
 | Trim responses | Views receive only needed columns; models hide encrypted fields; the public calendar exposes only date and level. |
 | Security headers | Strict CSP with nonce (no `unsafe-eval`, no inline scripts), `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, COOP/CORP, and HSTS in production. `X-Powered-By` removed. `app/Http/Middleware/SecurityHeaders.php` |
-| Force HTTPS | Redirect plus `URL::forceHttps()` in production. |
+| Force HTTPS | Redirect plus `URL::forceHttps()` in production (after the trusted-proxy check, so it works behind a hosting proxy); HSTS header. The `/up` health check is exempt. |
 | Scan dependencies | `composer audit` and `npm audit`: 0 known vulnerabilities at the time of writing. |
 | Other | Row locks (`SELECT … FOR UPDATE`) on booking decisions; `no-store` on staff pages; generic login/lookup errors; activity log with masked personal data; destructive DB commands blocked in production; strict Eloquent mode (no lazy loading) outside production. |
 

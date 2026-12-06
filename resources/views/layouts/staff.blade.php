@@ -27,6 +27,7 @@
 @endphp
 <body class="flex min-h-screen flex-col font-sans text-slate-900 antialiased">
     <a href="#main" class="skip-link">Skip to main content</a>
+    @include('partials.demo-banner')
 
     <header class="sticky top-0 z-30 bg-brand-800 text-white shadow">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5">

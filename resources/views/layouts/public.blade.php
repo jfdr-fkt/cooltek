@@ -6,6 +6,9 @@
     <meta name="theme-color" content="#1b3b64">
     <meta name="description" content="Book aircon cleaning, repair and installation with {{ config('cooltek.business.name') }} in Tagum City. No account needed.">
     <title>@yield('title') · Cooltek · {{ config('cooltek.business.short_name') }}</title>
+    @if (config('cooltek.demo.enabled'))
+        <meta name="robots" content="noindex, nofollow">
+    @endif
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @include('partials.js-flag')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -21,6 +24,7 @@
 @endphp
 <body class="flex min-h-screen flex-col font-sans text-slate-900 antialiased">
     <a href="#main" class="skip-link">Skip to main content</a>
+    @include('partials.demo-banner')
 
     <header class="bg-brand-800 text-white">
         <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 pt-3 pb-2">

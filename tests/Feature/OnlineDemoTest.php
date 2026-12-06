@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Booking;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Database\Seeders\StaffSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Testing\TestResponse;
+use RuntimeException;
+use Tests\TestCase;
+
+/** Online demo on a host such as Render: HTTPS behind the proxy, demo banner, demo seeding. */
+class OnlineDemoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedReferenceData();
+    }
+
+    protected function tearDown(): void
+    {
+        putenv('TRUSTED_PROXIES');
+        TrustProxies::flushState();
+
+        parent::tearDown();
+    }
+
+    private function actAsProduction(): void
+    {
+        $this->app['env'] = 'production';
+    }
+
+    /**
+     * On the server every request starts in a fresh PHP process, but in tests the trusted
+     * proxy list (static) survives from the previous request. Clear it to match the server.
+     * Full http:// URLs are used because the test client otherwise reuses the last scheme.
+     *
+     * @param  array<string, string>  $headers
+     */
+    private function getAsNewProcess(string $url, array $headers = []): TestResponse
+    {
+        Request::setTrustedProxies([], 0);
+
+        return $this->get($url, $headers);
+    }
+
+    private function assertRedirectsToHttps(TestResponse $response): void
+    {
+        $response->assertStatus(301);
+        $this->assertStringStartsWith('https://', (string) $response->headers->get('Location'));
+    }
+
+    /** Same command as docker-entrypoint.sh (--force skips the production prompt). */
+    private function seedDemoBookings(): void
+    {
+        $this->artisan('db:seed', ['--class' => DemoSeeder::class, '--force' => true])->run();
+    }
+
+    public function test_https_from_a_trusted_proxy_is_accepted_and_health_check_is_not_redirected(): void
+    {
+        putenv('TRUSTED_PROXIES=*');
+        $this->refreshApplication();
+        $this->actAsProduction();
+
+        $this->getAsNewProcess('http://localhost/up')->assertOk();
+        $this->assertRedirectsToHttps($this->getAsNewProcess('http://localhost/track'));
+        $this->getAsNewProcess('http://localhost/track', ['X-Forwarded-Proto' => 'https'])->assertOk();
+    }
+
+    public function test_proxy_headers_are_ignored_when_no_proxy_is_trusted(): void
+    {
+        $this->actAsProduction();
+
+        $this->assertRedirectsToHttps($this->getAsNewProcess('http://localhost/track', ['X-Forwarded-Proto' => 'https']));
+    }
+
+    public function test_demo_banner_and_noindex_show_only_on_the_demo(): void
+    {
+        $this->get(route('home'))->assertDontSee('Demo for a school project');
+
+        config(['cooltek.demo.enabled' => true]);
+
+        $this->get(route('home'))
+            ->assertSee('Demo for a school project')
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
+
+    public function test_demo_staff_accounts_use_the_shared_demo_password(): void
+    {
+        config(['cooltek.demo.enabled' => true, 'cooltek.demo.staff_password' => 'Cooltek-demo-2026']);
+
+        $this->seed(StaffSeeder::class);
+
+        $admin = User::where('contact_number', '09170000001')->sole();
+        $this->assertTrue(Hash::check('Cooltek-demo-2026', $admin->password_hash));
+        $this->assertFalse($admin->must_change_password);
+    }
+
+    public function test_weak_demo_password_is_refused(): void
+    {
+        config(['cooltek.demo.enabled' => true, 'cooltek.demo.staff_password' => 'password']);
+
+        $this->expectException(RuntimeException::class);
+        $this->seed(StaffSeeder::class);
+    }
+
+    public function test_demo_password_is_ignored_outside_the_demo(): void
+    {
+        config(['cooltek.demo.staff_password' => 'Cooltek-demo-2026']);
+
+        $this->seed(StaffSeeder::class);
+
+        $admin = User::where('contact_number', '09170000001')->sole();
+        $this->assertFalse(Hash::check('Cooltek-demo-2026', $admin->password_hash));
+        $this->assertTrue($admin->must_change_password);
+    }
+
+    public function test_demo_bookings_need_demo_mode_in_production_and_are_added_once(): void
+    {
+        $this->seed(StaffSeeder::class);
+        $this->actAsProduction();
+
+        $refused = false;
+        try {
+            $this->seedDemoBookings();
+        } catch (RuntimeException) {
+            $refused = true;
+        }
+        $this->assertTrue($refused, 'DemoSeeder ran in production without demo mode.');
+        $this->assertSame(0, Booking::count());
+
+        config(['cooltek.demo.enabled' => true]);
+        $this->seedDemoBookings();
+        $count = Booking::count();
+        $this->seedDemoBookings();
+
+        $this->assertGreaterThan(0, $count);
+        $this->assertSame($count, Booking::count());
+    }
+}

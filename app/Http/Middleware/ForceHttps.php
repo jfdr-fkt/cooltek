@@ -6,12 +6,15 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** In production every plain HTTP request is redirected to HTTPS. */
+/**
+ * In production every plain HTTP request is redirected to HTTPS, except the /up health
+ * check, which the host calls over its internal network (it returns no data).
+ */
 class ForceHttps
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (app()->isProduction() && ! $request->isSecure()) {
+        if (app()->isProduction() && ! $request->isSecure() && ! $request->is('up')) {
             return redirect()->secure($request->getRequestUri(), 301);
         }
 

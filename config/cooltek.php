@@ -63,6 +63,10 @@ return [
         // Secret key for the phone-number lookup hash (blind index). Keep it in .env only.
         // It is separate from APP_KEY so that rotating APP_KEY does not break phone lookups.
         'blind_index_key' => env('BLIND_INDEX_KEY'),
+
+        // Hosting proxy that terminates HTTPS in front of the app (e.g. Render): "*" or a
+        // comma-separated list of IPs. Empty (default): no proxy headers are trusted.
+        'trusted_proxies' => env('TRUSTED_PROXIES'),
     ],
 
     'privacy' => [
@@ -72,6 +76,15 @@ return [
         'response_days' => (int) env('PRIVACY_RESPONSE_DAYS', 15),
         'policy_updated' => '2026-12-05',
         'minimum_age' => 18,
+    ],
+
+    'demo' => [
+        // Online demo for presentations: shows a "not a real shop" banner, hides the
+        // site from search engines and allows the fictional demo bookings to be seeded.
+        'enabled' => (bool) env('COOLTEK_DEMO', false),
+        // Shared password for the starter staff accounts on the demo (set as a secret on
+        // the host, never in Git). Empty: each account gets a random one-time password.
+        'staff_password' => env('DEMO_STAFF_PASSWORD'),
     ],
 
 ];

@@ -15,14 +15,21 @@ use RuntimeException;
 
 /**
  * Fictional demo data for presentations and testing. All names and numbers are made up.
- * Refuses to run in production.
+ * Refuses to run in production unless the site is an online demo (COOLTEK_DEMO=true),
+ * and does nothing if bookings already exist.
  */
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction() && ! config('cooltek.demo.enabled')) {
             throw new RuntimeException('DemoSeeder must not run in production.');
+        }
+
+        if (Booking::query()->exists()) {
+            $this->command?->info('Bookings already exist; demo bookings skipped.');
+
+            return;
         }
 
         $cleaning = ServiceType::where('type_name', 'Cleaning')->firstOrFail();

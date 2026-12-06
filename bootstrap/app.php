@@ -18,7 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->prepend(ForceHttps::class);
+        // Appended, so it runs after TrustProxies: behind a hosting proxy, HTTPS is only known
+        // once the proxy's X-Forwarded-Proto header has been trusted.
+        $middleware->append(ForceHttps::class);
         $middleware->append(SecurityHeaders::class);
 
         $middleware->alias([
