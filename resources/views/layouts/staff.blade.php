@@ -29,7 +29,7 @@
     <a href="#main" class="skip-link">Skip to main content</a>
     @include('partials.demo-banner')
 
-    <header class="sticky top-0 z-30 bg-brand-800 text-white shadow">
+    <header class="sticky top-0 z-30 bg-brand-900/95 text-white shadow-lg backdrop-blur">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
             <a href="{{ $user->isAdmin() ? route('admin.today') : route('tech.jobs.index') }}" class="flex items-center gap-2.5 rounded-lg">
                 @include('partials.logo')
@@ -56,10 +56,10 @@
                     @php($active = request()->routeIs(...$tab['match']))
                     <li class="flex flex-1">
                         <a href="{{ route($tab['route']) }}" class="bottom-nav-item" @if ($active) aria-current="page" @endif>
-                            <span class="relative">
-                                <x-icon :name="$tab['icon']" class="h-7 w-7" />
+                            <span class="nav-pill">
+                                <x-icon :name="$tab['icon']" class="h-6 w-6" />
                                 @if (! empty($tab['count']))
-                                    <span class="count-dot absolute -top-1.5 -right-3">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
+                                    <span class="count-dot absolute -top-1.5 right-1 ring-2 ring-white">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
                                 @endif
                             </span>
                             {{ $tab['label'] }}

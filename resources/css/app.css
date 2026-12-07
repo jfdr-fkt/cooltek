@@ -28,6 +28,13 @@
     --color-cool-100: #cff4fe;
     --color-cool-500: #0ea5c6;
     --color-cool-600: #0b87a5;
+
+    /* Page background: a faint cool grey so white cards stand out. */
+    --color-canvas: #f2f5f9;
+
+    /* Layered shadows: a hairline plus a soft drop, so cards look lifted, not boxed. */
+    --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.05), 0 10px 28px -14px rgb(15 23 42 / 0.18);
+    --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.06), 0 18px 36px -16px rgb(15 23 42 / 0.28);
 }
 
 @layer base {
@@ -39,7 +46,7 @@
     }
 
     body {
-        @apply bg-slate-100;
+        @apply bg-canvas;
     }
 
     /* A clearly visible focus ring for keyboard users on every interactive element. */
@@ -75,11 +82,16 @@
     /* ---------- Surfaces ---------- */
 
     .card {
-        @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200;
+        @apply rounded-3xl bg-white p-4 shadow-soft ring-1 ring-slate-900/5;
     }
 
     .card-link {
-        @apply block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:ring-2 hover:ring-brand-500 active:scale-[0.99];
+        @apply block rounded-3xl bg-white p-4 shadow-soft ring-1 ring-slate-900/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift hover:ring-brand-200 active:scale-[0.99];
+    }
+
+    /* Rounded square holding an icon. Colour comes from utilities next to it. */
+    .icon-chip {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl;
     }
 
     .section-title {
@@ -127,11 +139,11 @@
     }
 
     .btn-primary {
-        @apply bg-brand-700 text-white shadow-sm hover:bg-brand-800;
+        @apply bg-linear-to-b from-brand-600 to-brand-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.25),0_6px_16px_-8px_rgb(35_77_130/0.7)] hover:from-brand-700 hover:to-brand-800;
     }
 
     .btn-secondary {
-        @apply bg-white text-slate-900 ring-2 ring-slate-300 ring-inset hover:bg-slate-50;
+        @apply bg-white text-slate-900 shadow-sm ring-2 ring-slate-200 ring-inset hover:bg-slate-50 hover:ring-slate-300;
     }
 
     .btn-soft {
@@ -174,11 +186,11 @@
 
     /* Big service tile with an icon. */
     .tile {
-        @apply flex h-full min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-white p-3 text-center font-bold text-slate-900 shadow-sm transition;
+        @apply flex h-full min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-transparent bg-white p-3 text-center font-bold text-slate-900 shadow-soft ring-1 ring-slate-900/5 transition;
     }
 
     .tile-icon {
-        @apply flex h-12 w-12 items-center justify-center rounded-full bg-cool-50 text-cool-600;
+        @apply flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-cool-50 to-brand-50 text-cool-600;
     }
 
     .peer:checked + .tile {
@@ -186,7 +198,7 @@
     }
 
     .peer:checked + .tile .tile-icon {
-        @apply bg-brand-700 text-white;
+        @apply bg-brand-700 bg-none text-white;
     }
 
     .peer:focus-visible + .choice,
@@ -269,15 +281,15 @@
     /* ---------- Lists ---------- */
 
     .list {
-        @apply divide-y divide-slate-200 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200;
+        @apply divide-y divide-slate-100 overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-slate-900/5;
     }
 
     .list-row {
-        @apply flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50;
+        @apply flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50;
     }
 
     .list-icon {
-        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700;
+        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-brand-50 to-cool-50 text-brand-700;
     }
 
     /* ---------- App navigation ---------- */
@@ -287,16 +299,36 @@
     }
 
     .bottom-nav-item {
-        @apply relative flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold text-slate-600;
+        @apply relative flex min-h-17 flex-1 flex-col items-center justify-center gap-1 text-xs font-bold text-slate-600;
+    }
+
+    /* The active tab's icon sits in a tinted pill (shape + colour + bold label, not colour alone). */
+    .nav-pill {
+        @apply relative flex h-8 w-16 items-center justify-center rounded-full transition-colors duration-200;
     }
 
     .bottom-nav-item[aria-current='page'] {
-        @apply text-brand-700;
+        @apply text-brand-800;
     }
 
-    .bottom-nav-item[aria-current='page']::before {
+    .bottom-nav-item[aria-current='page'] .nav-pill {
+        @apply bg-brand-100;
+    }
+
+    /* ---------- Status pill dot ("live" statuses pulse; reduced motion turns it off) ---------- */
+
+    .live-dot {
+        @apply relative flex h-2 w-2;
+    }
+
+    .live-dot::before,
+    .live-dot::after {
         content: '';
-        @apply absolute top-0 h-1 w-10 rounded-b-full bg-brand-700;
+        @apply absolute inset-0 rounded-full bg-current;
+    }
+
+    .live-dot[data-pulse]::before {
+        @apply animate-ping opacity-60;
     }
 
     /* ---------- Legal pages ---------- */

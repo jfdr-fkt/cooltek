@@ -9,7 +9,7 @@
     [$clock, $meridiem] = $job->scheduled_time ? explode(' ', $job->timeLabel()) : ['—', ''];
 @endphp
 <a href="{{ $href }}" class="card-link flex items-stretch gap-3">
-    <span class="flex w-18 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 py-2 text-brand-800">
+    <span class="flex w-18 shrink-0 flex-col items-center justify-center rounded-2xl bg-linear-to-b from-brand-50 to-cool-50 py-2 text-brand-800 ring-1 ring-brand-100">
         @if ($showDate && $job->scheduled_date)
             <span class="text-xs font-bold uppercase">{{ $job->scheduled_date->format('M j') }}</span>
         @endif

@@ -2,42 +2,55 @@
 
 @section('title', 'Today')
 
+{{-- Stat tiles follow the KPI-card pattern of "Admin Dashboard Cards" (wrapcoders) and "Dashboard Overview" (uniquesonu) on 21st.dev. --}}
 @section('content')
-    <div class="flex items-end justify-between gap-3">
-        <div>
-            <p class="font-semibold text-slate-600">{{ $today->format('l, F j') }}</p>
-            <h1 class="text-2xl font-extrabold">Hi, {{ auth()->user()->firstName() }}</h1>
-        </div>
-        <a href="{{ route('admin.bookings.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="h-5 w-5" /> New booking</a>
-    </div>
+    @php
+        $hour = now()->hour;
+        $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+        $openJobs = $jobs->filter(fn ($job) => ! $job->status->isFinal())->count();
+        $summary = $jobs->count().' '.Str::plural('job', $jobs->count()).' today'.($openJobs ? " · {$openJobs} still to do" : '');
+        $tiles = [
+            ['href' => route('admin.requests.index'), 'count' => $pendingCount, 'label' => 'New '.Str::plural('request', $pendingCount), 'icon' => 'inbox', 'chip' => 'bg-amber-100 text-amber-800', 'alert' => 'ring-amber-300 bg-amber-50'],
+            ['href' => route('admin.schedule'), 'count' => $unassignedCount, 'label' => 'Need a technician', 'icon' => 'user', 'chip' => 'bg-rose-100 text-rose-800', 'alert' => 'ring-rose-300 bg-rose-50'],
+            ['href' => route('admin.requests.index', ['tab' => 'waitlist']), 'count' => $waitlistCount, 'label' => 'Waiting list', 'icon' => 'hourglass', 'chip' => 'bg-orange-100 text-orange-800', 'alert' => ''],
+        ];
+    @endphp
 
-    {{-- What needs attention, biggest first --}}
-    <div class="mt-4 grid grid-cols-3 gap-2">
-        <a href="{{ route('admin.requests.index') }}"
-           @class(['card-link text-center', 'bg-amber-50 ring-amber-300' => $pendingCount > 0])>
-            <span class="block text-3xl font-extrabold">{{ $pendingCount }}</span>
-            <span class="font-semibold text-slate-700">New {{ Str::plural('request', $pendingCount) }}</span>
+    {{-- Greeting --}}
+    <section class="relative overflow-hidden rounded-3xl bg-linear-to-br from-brand-700 via-brand-800 to-brand-900 p-5 text-white shadow-lift">
+        <span class="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-cool-500/25 blur-2xl" aria-hidden="true"></span>
+        <p class="relative font-semibold text-brand-100">{{ $today->format('l, F j') }}</p>
+        <h1 class="relative text-2xl font-extrabold">{{ $greeting }}, {{ auth()->user()->firstName() }}</h1>
+        <p class="relative mt-1 text-brand-100">{{ $summary }}</p>
+        <a href="{{ route('admin.bookings.create') }}" class="btn btn-sm relative mt-4 bg-white text-brand-800 hover:bg-brand-50">
+            <x-icon name="plus" class="h-5 w-5" /> New booking
         </a>
-        <a href="{{ route('admin.schedule') }}"
-           @class(['card-link text-center', 'bg-rose-50 ring-rose-300' => $unassignedCount > 0])>
-            <span class="block text-3xl font-extrabold">{{ $unassignedCount }}</span>
-            <span class="font-semibold text-slate-700">Need a technician</span>
-        </a>
-        <a href="{{ route('admin.requests.index', ['tab' => 'waitlist']) }}" class="card-link text-center">
-            <span class="block text-3xl font-extrabold">{{ $waitlistCount }}</span>
-            <span class="font-semibold text-slate-700">Waiting list</span>
-        </a>
+    </section>
+
+    {{-- What needs attention --}}
+    <div class="mt-4 grid grid-cols-3 gap-2.5">
+        @foreach ($tiles as $tile)
+            <a href="{{ $tile['href'] }}" @class(['card-link flex flex-col gap-2 p-3', $tile['alert'] => $tile['count'] > 0 && $tile['alert']])>
+                <span class="icon-chip h-10 w-10 {{ $tile['chip'] }}"><x-icon :name="$tile['icon']" class="h-5 w-5" /></span>
+                <span class="text-3xl leading-none font-extrabold">{{ $tile['count'] }}</span>
+                <span class="text-sm leading-tight font-semibold text-slate-700">{{ $tile['label'] }}</span>
+            </a>
+        @endforeach
     </div>
 
     <section class="mt-6" aria-labelledby="agenda">
-        <h2 id="agenda" class="section-title">Today's jobs · {{ $jobs->count() }}</h2>
+        <div class="mb-2 flex items-center justify-between">
+            <h2 id="agenda" class="section-title mb-0">Today's jobs · {{ $jobs->count() }}</h2>
+            <a href="{{ route('admin.schedule') }}" class="text-sm font-bold text-brand-700">Full schedule</a>
+        </div>
         <div class="space-y-3">
             @forelse ($jobs as $job)
                 @include('partials.job-card', ['job' => $job, 'href' => route('admin.bookings.show', $job)])
             @empty
                 <div class="card py-8 text-center">
-                    <x-icon name="calendar" class="mx-auto h-10 w-10 text-slate-400" />
-                    <p class="mt-2 font-semibold text-slate-700">No jobs today</p>
+                    <span class="icon-chip mx-auto h-14 w-14 bg-slate-100 text-slate-500"><x-icon name="calendar" class="h-7 w-7" /></span>
+                    <p class="mt-3 font-bold text-slate-800">No jobs today</p>
+                    <p class="text-slate-600">New requests appear under Requests.</p>
                 </div>
             @endforelse
         </div>
