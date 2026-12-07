@@ -32,42 +32,40 @@
 
     <article class="card p-5">
         {{-- Header: code, copy, live status --}}
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
             <div>
-                <p class="text-sm font-semibold text-slate-500">Booking code</p>
-                <h1 class="font-mono text-2xl font-extrabold tracking-wide">{{ $booking->reference_code }}</h1>
-                <button type="button" class="mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-sm font-bold text-slate-700 hover:bg-slate-200"
-                        data-copy="{{ $booking->reference_code }}" hidden>
-                    <x-icon name="copy" class="h-4 w-4" /> <span data-copy-label>Copy code</span>
-                </button>
+                <p class="text-sm text-slate-600">Booking code</p>
+                <h1 class="font-mono text-2xl font-semibold tracking-wide">{{ $booking->reference_code }}</h1>
             </div>
-            <x-status-badge :status="$status" :pulse="! $status->isFinal()" class="mt-1 px-3 py-1.5 text-sm" />
+            <x-status-badge :status="$status" :pulse="! $status->isFinal()" class="mt-1 px-3 py-1" />
         </div>
+        <button type="button" class="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200"
+                data-copy="{{ $booking->reference_code }}" hidden>
+            <x-icon name="copy" class="h-4 w-4" /> <span data-copy-label>Copy code</span>
+        </button>
 
-        <p class="mt-2 text-slate-700">{{ $status->customerMessage() }}</p>
+        <p class="mt-3 text-slate-700">{{ $status->customerMessage() }}</p>
 
         {{-- What and when --}}
-        <div class="mt-4 flex items-center gap-3 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-900/5">
-            <span class="icon-chip bg-linear-to-br from-cool-100 to-brand-100 text-brand-700">
-                <x-icon :name="$booking->serviceType->icon()" />
-            </span>
-            <span class="min-w-0 flex-1">
-                <span class="block truncate font-bold">{{ $booking->serviceType->type_name }}</span>
-                <span class="block text-sm text-slate-600">{{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }} · {{ $booking->area->area_name }}</span>
-            </span>
-            <span class="text-right">
-                <span class="block text-xs font-semibold text-slate-500">{{ $hasVisit ? 'Visit' : 'Preferred day' }}</span>
-                <span @class(['block font-extrabold', 'text-emerald-700' => $completed, 'text-slate-900' => ! $completed])>{{ $visitDay }}</span>
+        <dl class="mt-4 grid grid-cols-2 gap-4 border-y border-line py-4">
+            <div>
+                <dt class="text-sm text-slate-600">Service</dt>
+                <dd class="font-semibold">{{ $booking->serviceType->type_name }}</dd>
+                <dd class="text-sm text-slate-600">{{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }} · {{ $booking->area->area_name }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm text-slate-600">{{ $hasVisit ? 'Visit' : 'Preferred day' }}</dt>
+                <dd @class(['font-semibold', 'text-emerald-700' => $completed])>{{ $visitDay }}</dd>
                 @if ($visitTime)
-                    <span class="block text-sm font-semibold text-slate-700">{{ $visitTime }}</span>
+                    <dd class="text-sm text-slate-600">{{ $visitTime }}</dd>
                 @endif
-            </span>
-        </div>
+            </div>
+        </dl>
 
         @if ($stopped)
-            <div class="mt-4 flex items-center gap-3 rounded-2xl bg-slate-100 p-3 text-slate-700">
+            <div class="mt-4 flex items-start gap-3 rounded-xl bg-slate-100 p-3 text-slate-700">
                 <x-icon name="ban" class="h-6 w-6 shrink-0" />
-                <p class="font-semibold">This booking is closed. Need help? Call or message the shop below.</p>
+                <p>This booking is closed. Need help? Call or message the shop below.</p>
             </div>
         @else
             {{-- Progress --}}
@@ -75,7 +73,7 @@
                 <span @class([$barWidth, 'bg-linear-to-r from-cool-500 to-emerald-500'])></span>
             </div>
 
-            <ol class="mt-4" aria-label="Progress">
+            <ol class="mt-5" aria-label="Progress">
                 @foreach ($timeline as $number => [$title, $detail])
                     @php
                         $done = $number < $step || $completed;
@@ -88,21 +86,21 @@
 
                         <span class="relative flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
                             @if ($done)
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white">
                                     <x-icon name="check" class="h-4.5 w-4.5" />
                                 </span>
                             @elseif ($current)
-                                <span class="absolute inset-0 animate-ping rounded-full bg-cool-500/30"></span>
-                                <span class="relative flex h-8 w-8 items-center justify-center rounded-full bg-white ring-[3px] ring-cool-500">
+                                <span class="absolute inset-0 animate-ping rounded-full bg-cool-500/25"></span>
+                                <span class="relative flex h-8 w-8 items-center justify-center rounded-full bg-white ring-[3px] ring-cool-500 ring-inset">
                                     <span class="h-2.5 w-2.5 rounded-full bg-cool-500"></span>
                                 </span>
                             @else
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-400 ring-2 ring-slate-200">{{ $number }}</span>
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-sm font-medium text-slate-500 ring-2 ring-slate-200 ring-inset">{{ $number }}</span>
                             @endif
                         </span>
 
                         <span class="min-w-0 flex-1 pt-0.5">
-                            <span @class(['block font-bold', 'text-slate-900' => $done || $current, 'text-slate-500' => ! $done && ! $current])>{{ $title }}</span>
+                            <span @class(['block', 'font-semibold text-ink' => $current, 'font-medium text-ink' => $done, 'text-slate-500' => ! $done && ! $current])>{{ $title }}</span>
                             <span @class(['block text-sm', 'text-slate-600' => $done || $current, 'text-slate-500' => ! $done && ! $current])>{{ $done || $current ? $detail : 'Not yet' }}</span>
                         </span>
                         <span class="sr-only">{{ $done ? '(done)' : ($current ? '(now)' : '(not yet)') }}</span>
@@ -112,8 +110,8 @@
         @endif
 
         {{-- Who to contact --}}
-        <div class="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-600 to-brand-800 text-lg font-extrabold text-white" aria-hidden="true">
+        <div class="mt-5 flex items-center gap-3 border-t border-line pt-4">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-lg font-semibold text-brand-700" aria-hidden="true">
                 @if ($technicians->isNotEmpty() && ! $status->isFinal())
                     {{ mb_substr($technicians->first(), 0, 1) }}
                 @else
@@ -122,20 +120,20 @@
             </span>
             <span class="min-w-0 flex-1">
                 @if ($technicians->isNotEmpty() && ! $status->isFinal())
-                    <span class="block truncate font-bold">{{ $technicians->join(', ') }}</span>
+                    <span class="block font-semibold">{{ $technicians->join(', ') }}</span>
                     <span class="block text-sm text-slate-600">Your {{ Str::plural('technician', $technicians->count()) }}</span>
                 @else
-                    <span class="block truncate font-bold">{{ config('cooltek.business.short_name') }}</span>
+                    <span class="block font-semibold">{{ config('cooltek.business.short_name') }}</span>
                     <span class="block text-sm text-slate-600">Questions? Contact the shop</span>
                 @endif
             </span>
             @if ($messenger)
-                <a href="{{ $messenger }}" target="_blank" rel="noopener" class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-700 ring-2 ring-slate-200 ring-inset hover:bg-slate-50">
+                <a href="{{ $messenger }}" target="_blank" rel="noopener" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-slate-300 ring-inset transition-colors hover:bg-slate-50">
                     <x-icon name="message" /><span class="sr-only">Message the shop on Messenger</span>
                 </a>
             @endif
             @if ($phone)
-                <a href="tel:{{ preg_replace('/\D/', '', $phone) }}" class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-sm hover:bg-brand-800">
+                <a href="tel:{{ preg_replace('/\D/', '', $phone) }}" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white transition-colors hover:bg-brand-800">
                     <x-icon name="phone" /><span class="sr-only">Call the shop</span>
                 </a>
             @endif
@@ -144,9 +142,9 @@
 
     @if ($status->customerCanCancel())
         <details class="card group mt-4">
-            <summary class="flex cursor-pointer list-none items-center justify-between font-bold text-rose-800">
+            <summary class="flex min-h-8 cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 Cancel this booking
-                <x-icon name="chevron-right" class="transition group-open:rotate-90" />
+                <x-icon name="chevron-right" class="transition-transform duration-300 group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('track.cancel') }}" class="mt-4 space-y-4"
                   data-confirm="Cancel booking {{ $booking->reference_code }}?">

@@ -21,30 +21,28 @@
 
     {{-- Where and when --}}
     <section class="card" aria-labelledby="job-heading">
-        <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-                <p class="text-xl font-extrabold text-brand-800">{{ $booking->scheduled_date?->format('D, M j') }} · {{ $booking->timeLabel() }}</p>
-                <h1 id="job-heading" class="mt-1 text-2xl font-extrabold">{{ $booking->customer->full_name }}</h1>
-            </div>
-            <x-status-badge :status="$status" class="text-sm" />
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p class="text-lg font-medium text-brand-800">{{ $booking->scheduled_date?->format('D, M j') }} · {{ $booking->timeLabel() }}</p>
+            <x-status-badge :status="$status" />
         </div>
+        <h1 id="job-heading" class="mt-1 text-2xl leading-tight font-semibold">{{ $booking->customer->full_name }}</h1>
 
         <ul class="mt-4 space-y-3">
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon :name="$booking->serviceType->icon()" /></span>
-                <span class="font-semibold">{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</span>
+                <span>{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</span>
             </li>
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="map-pin" /></span>
-                <span>
-                    <span class="block font-semibold">{{ $booking->service_address }}</span>
+                <span class="min-w-0">
+                    <span class="block">{{ $booking->service_address }}</span>
                     <span class="block text-sm text-slate-600">{{ $booking->area->area_name }}</span>
                 </span>
             </li>
             @if ($booking->technicians->count() > 1)
                 <li class="flex items-center gap-3">
                     <span class="list-icon"><x-icon name="users" /></span>
-                    <span class="font-semibold">{{ $booking->technicians->pluck('full_name')->join(', ') }}</span>
+                    <span>{{ $booking->technicians->pluck('full_name')->join(', ') }}</span>
                 </li>
             @endif
         </ul>
@@ -62,14 +60,14 @@
 
         @if ($booking->problem_description)
             <div class="mt-4 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
-                <p class="text-sm font-bold text-amber-900">Customer says</p>
+                <p class="text-sm font-semibold text-amber-900">Customer says</p>
                 <p class="whitespace-pre-line">{{ $booking->problem_description }}</p>
             </div>
         @endif
 
         @if ($booking->customer->units->isNotEmpty())
             <div class="mt-4">
-                <p class="text-sm font-bold text-slate-600">Units on record</p>
+                <p class="text-sm font-semibold text-slate-600">Units on record</p>
                 <ul class="mt-1 space-y-1">
                     @foreach ($booking->customer->units as $unit)
                         <li class="flex items-center gap-2"><x-icon name="aircon" class="h-5 w-5 text-cool-600" /> {{ $unit->label() }}</li>
@@ -95,7 +93,7 @@
             {{-- 1. Unit --}}
             <fieldset class="card">
                 <legend class="sr-only">Which unit</legend>
-                <h2 class="mb-3 flex items-center gap-2 text-lg font-extrabold" aria-hidden="true">
+                <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold" aria-hidden="true">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white">1</span> Which unit?
                 </h2>
                 <div class="space-y-2">
@@ -130,7 +128,7 @@
                     <div class="flex items-center gap-3">
                         <input type="hidden" name="bought_at_citi" value="0">
                         <input type="checkbox" id="bought_at_citi" name="bought_at_citi" value="1" class="check mt-0" @checked(old('bought_at_citi'))>
-                        <label for="bought_at_citi" class="font-semibold">Bought at Citi Hardware</label>
+                        <label for="bought_at_citi" class="font-medium">Bought at Citi Hardware</label>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -148,7 +146,7 @@
                         <div class="flex items-center gap-3">
                             <input type="hidden" name="installed_by_shop" value="0">
                             <input type="checkbox" id="installed_by_shop" name="installed_by_shop" value="1" class="check mt-0" @checked(old('installed_by_shop'))>
-                            <label for="installed_by_shop" class="font-semibold">We installed it</label>
+                            <label for="installed_by_shop" class="font-medium">We installed it</label>
                         </div>
                         <div>
                             <label for="install_date" class="label">Installed on</label>
@@ -161,7 +159,7 @@
 
             {{-- 2. Work --}}
             <div class="card space-y-4">
-                <h2 class="flex items-center gap-2 text-lg font-extrabold">
+                <h2 class="flex items-center gap-2 text-lg font-semibold">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden="true">2</span> What did you do?
                 </h2>
                 <div>
@@ -178,19 +176,19 @@
 
             {{-- 3. Payment --}}
             <div class="card space-y-4">
-                <h2 class="flex items-center gap-2 text-lg font-extrabold">
+                <h2 class="flex items-center gap-2 text-lg font-semibold">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden="true">3</span> Payment
                 </h2>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="assessed_price" class="label">Price (₱)</label>
-                        <input type="number" id="assessed_price" name="assessed_price" class="input text-lg font-bold" inputmode="decimal" min="0" max="500000" step="0.01"
+                        <input type="number" id="assessed_price" name="assessed_price" class="input text-lg font-semibold" inputmode="decimal" min="0" max="500000" step="0.01"
                                value="{{ old('assessed_price', $report?->assessed_price) }}">
                         <x-field-error name="assessed_price" />
                     </div>
                     <div>
                         <label for="amount_paid" class="label">Paid (₱)</label>
-                        <input type="number" id="amount_paid" name="amount_paid" class="input text-lg font-bold" inputmode="decimal" min="0" max="500000" step="0.01"
+                        <input type="number" id="amount_paid" name="amount_paid" class="input text-lg font-semibold" inputmode="decimal" min="0" max="500000" step="0.01"
                                value="{{ old('amount_paid', $report?->amount_paid) }}">
                         <x-field-error name="amount_paid" />
                     </div>
@@ -230,7 +228,7 @@
 
     @if ($canStart || $canReport)
         <details class="card group mt-4">
-            <summary class="flex cursor-pointer list-none items-center justify-between font-bold text-rose-800">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 <span class="flex items-center gap-2"><x-icon name="x" /> Customer cancelled</span>
                 <x-icon name="chevron-right" class="transition group-open:rotate-90" />
             </summary>
@@ -245,7 +243,7 @@
 
     @if ($status === BookingStatus::Completed && $report)
         <section class="card mt-4">
-            <h2 class="mb-2 text-lg font-extrabold">Job report</h2>
+            <h2 class="mb-2 text-lg font-semibold">Job report</h2>
             @include('partials.job-report-summary', ['booking' => $booking])
         </section>
     @endif

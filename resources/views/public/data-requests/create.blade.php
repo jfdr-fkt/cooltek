@@ -3,7 +3,7 @@
 @section('title', 'Your data rights')
 
 @section('content')
-    <h1 class="text-2xl font-bold">Your data rights</h1>
+    <h1 class="text-2xl font-semibold">Your data rights</h1>
     <p class="mt-1 text-slate-700">
         Under the Data Privacy Act of 2012 (Republic Act No. 10173) you can ask for a copy of your personal data,
         ask us to correct it, or ask us to delete it. See the <a class="link" href="{{ route('legal.privacy') }}">Privacy Policy</a>.

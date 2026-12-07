@@ -3,41 +3,39 @@
 @section('title', 'Request received')
 
 @section('content')
-    <div class="card text-center">
-        <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <x-icon name="check" class="h-11 w-11" />
+    <div class="text-center">
+        <div class="rise mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+            <x-icon name="check" class="h-9 w-9" />
         </div>
-        <h1 class="mt-3 text-2xl font-extrabold">Request sent!</h1>
-        <p class="mt-1 text-slate-700">{{ $booking->status->customerMessage() }}</p>
-
-        <div class="mt-5 rounded-2xl bg-slate-100 p-4">
-            <p class="font-semibold text-slate-700">Your booking code</p>
-            <p class="mt-1 font-mono text-4xl font-extrabold tracking-widest text-brand-800">{{ $booking->reference_code }}</p>
-            <button type="button" class="btn btn-sm btn-soft mt-3" data-copy="{{ $booking->reference_code }}" hidden>
-                <x-icon name="copy" class="h-5 w-5" /> <span data-copy-label>Copy code</span>
-            </button>
-        </div>
-        <p class="mt-3 font-semibold text-amber-900">Take a screenshot or save this code.</p>
+        <h1 class="rise mt-4 text-[1.75rem] leading-tight font-semibold [animation-delay:80ms]">Request sent</h1>
+        <p class="rise mt-1 text-slate-600 [animation-delay:140ms]">{{ $booking->status->customerMessage() }}</p>
     </div>
 
-    <div class="card mt-4">
-        <ul class="space-y-3">
-            <li class="flex items-center gap-3">
-                <span class="list-icon"><x-icon :name="$booking->serviceType->icon()" /></span>
-                <span class="font-semibold">{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</span>
-            </li>
-            <li class="flex items-center gap-3">
-                <span class="list-icon"><x-icon name="calendar" /></span>
-                <span class="font-semibold">{{ $booking->preferred_date->format('l, F j') }}</span>
-            </li>
-            <li class="flex items-center gap-3">
-                <span class="list-icon"><x-icon name="map-pin" /></span>
-                <span class="font-semibold">{{ $booking->area->area_name }}</span>
-            </li>
-        </ul>
+    <div class="rise mt-6 rounded-2xl bg-slate-50 p-5 text-center ring-1 ring-line [animation-delay:200ms]">
+        <p class="text-slate-600">Your booking code</p>
+        <p class="mt-1 font-mono text-[2rem] font-semibold tracking-widest text-brand-800">{{ $booking->reference_code }}</p>
+        <button type="button" class="btn btn-sm btn-soft mt-3" data-copy="{{ $booking->reference_code }}" hidden>
+            <x-icon name="copy" class="h-5 w-5" /> <span data-copy-label>Copy code</span>
+        </button>
+        <p class="mt-3 text-sm font-medium text-amber-900">Take a screenshot or save this code.</p>
     </div>
 
-    <div class="mt-5 grid gap-3">
+    <dl class="rise mt-6 divide-y divide-line border-y border-line [animation-delay:260ms]">
+        <div class="flex justify-between gap-4 py-3">
+            <dt class="text-slate-600">Service</dt>
+            <dd class="text-right font-medium">{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</dd>
+        </div>
+        <div class="flex justify-between gap-4 py-3">
+            <dt class="text-slate-600">Preferred day</dt>
+            <dd class="text-right font-medium">{{ $booking->preferred_date->format('l, F j') }}</dd>
+        </div>
+        <div class="flex justify-between gap-4 py-3">
+            <dt class="text-slate-600">Town</dt>
+            <dd class="text-right font-medium">{{ $booking->area->area_name }}</dd>
+        </div>
+    </dl>
+
+    <div class="mt-6 grid gap-2.5">
         <a href="{{ route('track.show') }}" class="btn btn-primary btn-lg">See my booking</a>
         <a href="{{ route('booking.create') }}" class="btn btn-secondary">Book another</a>
     </div>

@@ -23,8 +23,8 @@
 
     <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-            <h1 class="text-2xl font-extrabold">{{ $booking->customer->full_name }}</h1>
-            <p class="font-mono font-semibold text-slate-600">{{ $booking->reference_code }}</p>
+            <h1 class="text-2xl font-semibold">{{ $booking->customer->full_name }}</h1>
+            <p class="font-mono text-slate-600">{{ $booking->reference_code }}</p>
         </div>
         <x-status-badge :status="$status" class="text-sm" />
     </div>
@@ -46,47 +46,47 @@
         <ul class="space-y-3">
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon :name="$booking->serviceType->icon()" /></span>
-                <span class="font-semibold">{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</span>
+                <span>{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</span>
             </li>
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="calendar" /></span>
                 <span>
                     @if ($booking->scheduled_date)
-                        <span class="block font-semibold">{{ $booking->scheduled_date->format('D, M j') }} · {{ $booking->timeLabel() }}</span>
+                        <span class="block">{{ $booking->scheduled_date->format('D, M j') }} · {{ $booking->timeLabel() }}</span>
                         <span class="block text-sm text-slate-600">Asked for {{ $booking->preferred_date->format('D, M j') }}</span>
                     @else
-                        <span class="block font-semibold">Asked for {{ $booking->preferred_date->format('D, M j') }}</span>
+                        <span class="block">Asked for {{ $booking->preferred_date->format('D, M j') }}</span>
                     @endif
                 </span>
             </li>
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="map-pin" /></span>
                 <span>
-                    <span class="block font-semibold">{{ $booking->service_address }}</span>
+                    <span class="block">{{ $booking->service_address }}</span>
                     <span class="block text-sm text-slate-600">{{ $booking->area->area_name }}</span>
                 </span>
             </li>
             @if ($phone)
                 <li class="flex items-center gap-3">
                     <span class="list-icon"><x-icon name="phone" /></span>
-                    <span class="font-semibold">{{ PhoneNumber::format($phone) }}</span>
+                    <span>{{ PhoneNumber::format($phone) }}</span>
                 </li>
             @endif
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="user" /></span>
-                <span class="font-semibold">{{ $booking->technicians->pluck('full_name')->join(', ') ?: 'No technician yet' }}</span>
+                <span>{{ $booking->technicians->pluck('full_name')->join(', ') ?: 'No technician yet' }}</span>
             </li>
         </ul>
 
         @if ($booking->problem_description)
             <div class="mt-4 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
-                <p class="text-sm font-bold text-amber-900">Customer says</p>
+                <p class="text-sm font-semibold text-amber-900">Customer says</p>
                 <p class="whitespace-pre-line">{{ $booking->problem_description }}</p>
             </div>
         @endif
         @if ($booking->admin_note)
             <div class="mt-3 rounded-xl bg-slate-100 p-3">
-                <p class="text-sm font-bold text-slate-700">Staff note</p>
+                <p class="text-sm font-semibold text-slate-700">Staff note</p>
                 <p>{{ $booking->admin_note }}</p>
             </div>
         @endif
@@ -98,7 +98,7 @@
 
     @unless ($status->isFinal())
         <section class="card mt-4" aria-labelledby="day-heading">
-            <h2 id="day-heading" class="mb-2 font-bold">{{ $booking->effectiveDate()->format('l, M j') }}</h2>
+            <h2 id="day-heading" class="mb-2 font-semibold">{{ $booking->effectiveDate()->format('l, M j') }}</h2>
             <x-level-bar :info="$dayInfo" :service="$booking->serviceType" />
         </section>
     @endunless
@@ -106,7 +106,7 @@
     {{-- New request: confirm, waitlist or decline --}}
     @if ($isNew)
         <section class="card mt-4 ring-2 ring-brand-600" aria-labelledby="confirm-heading">
-            <h2 id="confirm-heading" class="text-lg font-extrabold">Accept this job</h2>
+            <h2 id="confirm-heading" class="text-lg font-semibold">Accept this job</h2>
             <form method="POST" action="{{ route('admin.bookings.confirm', $booking) }}" class="mt-3 space-y-4">
                 @csrf
                 <div class="grid grid-cols-2 gap-3">
@@ -136,7 +136,7 @@
                 @if ($dayIsFull || $errors->has('override'))
                     <div class="flex items-start gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
                         <input type="checkbox" id="override" name="override" value="1" class="check" @checked(old('override'))>
-                        <label for="override" class="font-semibold text-amber-950">The day is {{ strtolower($dayInfo['level']->label()) }}. Accept anyway.</label>
+                        <label for="override" class="font-medium text-amber-950">The day is {{ strtolower($dayInfo['level']->label()) }}. Accept anyway.</label>
                     </div>
                     <x-field-error name="override" />
                 @endif
@@ -153,7 +153,7 @@
         @endif
 
         <details class="card group mt-3" @if ($errors->has('reason')) open @endif>
-            <summary class="flex cursor-pointer list-none items-center justify-between font-bold text-rose-800">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 <span class="flex items-center gap-2"><x-icon name="x" /> Decline request</span>
                 <x-icon name="chevron-right" class="transition group-open:rotate-90" />
             </summary>
@@ -170,7 +170,7 @@
     {{-- On the schedule: technician, move, cancel --}}
     @if ($onSchedule)
         <section @class(['card mt-4', 'ring-2 ring-rose-400' => ! $assignedId]) aria-labelledby="assign-heading">
-            <h2 id="assign-heading" class="text-lg font-extrabold">{{ $assignedId ? 'Technician' : 'Pick a technician' }}</h2>
+            <h2 id="assign-heading" class="text-lg font-semibold">{{ $assignedId ? 'Technician' : 'Pick a technician' }}</h2>
             <form method="POST" action="{{ route('admin.bookings.assign', $booking) }}" class="mt-3 flex gap-2">
                 @csrf
                 <label for="assign-technician" class="sr-only">Technician</label>
@@ -185,7 +185,7 @@
         </section>
 
         <details class="card group mt-3" @if ($errors->has('override')) open @endif>
-            <summary class="flex cursor-pointer list-none items-center justify-between font-bold">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-medium">
                 <span class="flex items-center gap-2"><x-icon name="calendar" class="text-brand-700" /> Move to another day or time</span>
                 <x-icon name="chevron-right" class="transition group-open:rotate-90" />
             </summary>
@@ -205,7 +205,7 @@
                 @if ($errors->has('override'))
                     <div class="flex items-start gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
                         <input type="checkbox" id="re-override" name="override" value="1" class="check">
-                        <label for="re-override" class="font-semibold text-amber-950">That day is full. Move it anyway.</label>
+                        <label for="re-override" class="font-medium text-amber-950">That day is full. Move it anyway.</label>
                     </div>
                 @endif
                 <button type="submit" class="btn btn-primary w-full">Save new time</button>
@@ -215,7 +215,7 @@
 
     @if ($onSchedule || $status === BookingStatus::InProgress)
         <details class="card group mt-3">
-            <summary class="flex cursor-pointer list-none items-center justify-between font-bold text-rose-800">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 <span class="flex items-center gap-2"><x-icon name="x" /> Cancel booking</span>
                 <x-icon name="chevron-right" class="transition group-open:rotate-90" />
             </summary>
@@ -231,7 +231,7 @@
     {{-- Completed job --}}
     @if ($booking->report && $status === BookingStatus::Completed)
         <section class="card mt-4" aria-labelledby="report-heading">
-            <h2 id="report-heading" class="mb-2 text-lg font-extrabold">Job report</h2>
+            <h2 id="report-heading" class="mb-2 text-lg font-semibold">Job report</h2>
             @include('partials.job-report-summary', ['booking' => $booking])
         </section>
     @endif
@@ -244,7 +244,7 @@
                     <li>
                         <a href="{{ route('admin.bookings.show', $previous) }}" class="list-row">
                             <span class="flex-1">
-                                <span class="block font-semibold">{{ $previous->serviceType->type_name }} · {{ $previous->effectiveDate()->format('M j, Y') }}</span>
+                                <span class="block">{{ $previous->serviceType->type_name }} · {{ $previous->effectiveDate()->format('M j, Y') }}</span>
                                 <span class="block font-mono text-sm text-slate-600">{{ $previous->reference_code }}</span>
                             </span>
                             <x-status-badge :status="$previous->status" />

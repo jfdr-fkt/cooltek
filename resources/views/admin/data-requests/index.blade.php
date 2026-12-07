@@ -4,7 +4,7 @@
 
 @section('content')
     <x-back :href="route('menu')" label="More" />
-    <h1 class="text-2xl font-extrabold">Privacy requests</h1>
+    <h1 class="text-2xl font-semibold">Privacy requests</h1>
 
     <nav aria-label="Request status" class="seg mt-4">
         @foreach (['pending' => 'Pending', 'completed' => 'Done', 'rejected' => 'Rejected'] as $value => $label)

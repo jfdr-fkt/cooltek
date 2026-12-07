@@ -6,6 +6,9 @@
  * The server validates everything again.
  */
 
+/* Lets the layouts preload the self-hosted font with Vite::asset() (the file stays in our own domain). */
+import.meta.glob('../fonts/*.woff2');
+
 const COOKIE_NOTICE_KEY = 'cooltek_cookie_notice_v1';
 
 function initCookieNotice() {
@@ -52,7 +55,10 @@ function initWizard() {
     });
 
     const show = (index, focus = true) => {
-        current = Math.max(0, Math.min(index, steps.length - 1));
+        const target = Math.max(0, Math.min(index, steps.length - 1));
+        // The CSS slides the new step in from the side it comes from.
+        form.dataset.animate = target < current ? 'back' : 'forward';
+        current = target;
         steps.forEach((step, i) => step.classList.toggle('is-active', i === current));
 
         if (bar) bar.style.width = `${((current + 1) / steps.length) * 100}%`;
@@ -117,6 +123,8 @@ function initWizard() {
     // After a server-side error, open the first step that has a problem.
     const firstWithError = steps.findIndex((step) => step.querySelector('.field-error, [aria-invalid="true"]'));
     show(firstWithError === -1 ? 0 : firstWithError, false);
+    // The first step is already in place when the page opens; only later changes slide.
+    delete form.dataset.animate;
 }
 
 /* Same words as DayLevel::shortLabel() in PHP. */
@@ -223,6 +231,43 @@ function initConfirmForms() {
     document.addEventListener('submit', (event) => {
         const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
         if (message && !window.confirm(message)) event.preventDefault();
+    });
+}
+
+/*
+ * After a form is sent, its button shows a spinner and further taps are ignored, so a slow
+ * connection cannot send the same booking twice. The button is not disabled, because a
+ * disabled button would leave its own name and value out of the request.
+ */
+function initSubmitFeedback() {
+    const reset = (form) => {
+        delete form.dataset.sending;
+        form.querySelectorAll('[data-loading]').forEach((button) => {
+            delete button.dataset.loading;
+            button.removeAttribute('aria-busy');
+        });
+    };
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (event.defaultPrevented || form.method === 'dialog') return;
+
+        if (form.dataset.sending) {
+            event.preventDefault();
+            return;
+        }
+        form.dataset.sending = '1';
+
+        const button = event.submitter ?? form.querySelector('[type="submit"]');
+        if (button?.classList.contains('btn')) {
+            button.dataset.loading = '';
+            button.setAttribute('aria-busy', 'true');
+        }
+    });
+
+    // Coming back with the Back button can show the page from memory, spinner and all.
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) document.querySelectorAll('form[data-sending]').forEach(reset);
     });
 }
 
@@ -356,6 +401,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDayPicker();
     initWizard();
     initConfirmForms();
+    initSubmitFeedback();
     initPasswordToggles();
     initJobReport();
     initCopyButtons();

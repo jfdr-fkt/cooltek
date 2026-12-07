@@ -8,7 +8,7 @@
             <x-back :href="route('menu')" label="More" />
         @endunless
 
-        <h1 class="text-2xl font-extrabold">{{ $forced ? 'Make your own password' : 'Change password' }}</h1>
+        <h1 class="text-2xl font-semibold">{{ $forced ? 'Make your own password' : 'Change password' }}</h1>
         @if ($forced)
             <p class="mt-2 flex items-start gap-2 rounded-2xl bg-amber-50 p-3 font-semibold text-amber-950 ring-1 ring-amber-300">
                 <x-icon name="lock" class="text-amber-700" /> First, replace your temporary password.

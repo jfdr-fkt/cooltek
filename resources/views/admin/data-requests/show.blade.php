@@ -11,7 +11,7 @@
 
     <div class="flex items-start justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold">{{ $dataRequest->request_type->label() }}</h1>
+            <h1 class="text-2xl font-semibold">{{ $dataRequest->request_type->label() }}</h1>
             <p class="font-mono text-slate-700">{{ $dataRequest->reference_code }}</p>
         </div>
         <span class="badge {{ $dataRequest->status->badgeClasses() }}">{{ $dataRequest->status->label() }}</span>

@@ -3,11 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#1b3b64">
+    <meta name="theme-color" content="#ffffff">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title') · Cooltek Staff</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @include('partials.js-flag')
+    @include('partials.font-preload')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 @php
@@ -25,26 +26,27 @@
             ['route' => 'menu', 'match' => ['menu', 'password.*'], 'label' => 'More', 'icon' => 'menu'],
         ];
 @endphp
-<body class="flex min-h-screen flex-col font-sans text-slate-900 antialiased">
+<body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased">
     <a href="#main" class="skip-link">Skip to main content</a>
     @include('partials.demo-banner')
 
-    <header class="sticky top-0 z-30 bg-brand-900/95 text-white shadow-lg backdrop-blur">
-        <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
+    <header class="site-header">
+        <div class="mx-auto flex h-15 max-w-3xl items-center justify-between gap-3 px-4">
             <a href="{{ $user->isAdmin() ? route('admin.today') : route('tech.jobs.index') }}" class="flex items-center gap-2.5 rounded-lg">
                 @include('partials.logo')
-                <span class="text-lg font-extrabold">Cooltek</span>
+                <span class="text-lg font-semibold tracking-tight">Cooltek</span>
+                <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">Staff</span>
             </a>
             @if ($showNav)
-                <a href="{{ route('menu') }}" class="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 font-semibold hover:bg-white/20">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white font-bold text-brand-800" aria-hidden="true">{{ mb_substr($user->firstName(), 0, 1) }}</span>
-                    <span>{{ $user->firstName() }}</span>
+                <a href="{{ route('menu') }}" class="flex min-w-0 items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-slate-700 transition-colors hover:bg-slate-100">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-700" aria-hidden="true">{{ mb_substr($user->firstName(), 0, 1) }}</span>
+                    <span class="truncate max-[359px]:sr-only">{{ $user->firstName() }}</span>
                 </a>
             @endif
         </div>
     </header>
 
-    <main id="main" @class(['mx-auto w-full max-w-3xl flex-1 px-4 pt-4', 'pb-28' => $showNav, 'pb-8' => ! $showNav]) tabindex="-1">
+    <main id="main" @class(['mx-auto w-full max-w-3xl flex-1 px-4 pt-5', 'pb-28' => $showNav, 'pb-10' => ! $showNav]) tabindex="-1">
         @include('partials.flash')
         @yield('content')
     </main>
@@ -59,7 +61,7 @@
                             <span class="nav-pill">
                                 <x-icon :name="$tab['icon']" class="h-6 w-6" />
                                 @if (! empty($tab['count']))
-                                    <span class="count-dot absolute -top-1.5 right-1 ring-2 ring-white">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
+                                    <span class="count-dot absolute -top-1.5 right-0.5 ring-2 ring-white">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
                                 @endif
                             </span>
                             {{ $tab['label'] }}

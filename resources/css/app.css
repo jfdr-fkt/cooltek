@@ -6,12 +6,24 @@
 @source '../../app';
 
 /*
- * System font stack: no web fonts are downloaded, so there are no font licences
- * to manage and no requests to third-party font servers.
+ * Typeface: Figtree, self-hosted (SIL Open Font License 1.1, see resources/fonts/OFL.txt).
+ * One 20 KB variable file covers every weight. It comes from our own domain, so there are no
+ * requests to font servers and the Content Security Policy keeps font-src 'self'.
+ * "swap" shows text straight away in the system font while the file loads.
  */
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 300 900;
+    font-display: swap;
+    src: url('../fonts/figtree-latin-wght.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
-    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
-        sans-serif;
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
     /* Brand navy. White text on brand-700 and darker has a contrast ratio above 7:1. */
     --color-brand-50: #eef5fc;
@@ -23,18 +35,24 @@
     --color-brand-800: #1b3b64;
     --color-brand-900: #132a48;
 
-    /* "Cool" accent used for highlights and selected states. */
+    /* "Cool" accent, used sparingly (logo, hero wash, live progress). */
     --color-cool-50: #ecfbff;
     --color-cool-100: #cff4fe;
     --color-cool-500: #0ea5c6;
     --color-cool-600: #0b87a5;
 
-    /* Page background: a faint cool grey so white cards stand out. */
-    --color-canvas: #f2f5f9;
+    /* Calm neutrals: one text colour, one hairline colour, one page tint for the staff app. */
+    --color-ink: #0f1b2d;
+    --color-line: #e3e8ef;
+    --color-canvas: #f4f6f9;
+    /* Form field borders: 3:1 against white, as WCAG 1.4.11 asks for. */
+    --color-field: #8592a6;
 
-    /* Layered shadows: a hairline plus a soft drop, so cards look lifted, not boxed. */
-    --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.05), 0 10px 28px -14px rgb(15 23 42 / 0.18);
-    --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.06), 0 18px 36px -16px rgb(15 23 42 / 0.28);
+    /* Only things that float above the page (bars, dialogs) get a shadow. */
+    --shadow-float: 0 1px 2px rgb(15 23 42 / 0.06), 0 12px 32px -12px rgb(15 23 42 / 0.24);
+
+    /* Decelerating curve used by every movement, so the whole app moves the same way. */
+    --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -46,7 +64,26 @@
     }
 
     body {
-        @apply bg-canvas;
+        line-height: 1.55;
+        /* Long names, addresses and codes wrap instead of running out of their box on small phones. */
+        overflow-wrap: break-word;
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.015em;
+        text-wrap: balance;
+    }
+
+    p,
+    li,
+    dd {
+        text-wrap: pretty;
+    }
+
+    ::selection {
+        background-color: var(--color-brand-100);
     }
 
     /* A clearly visible focus ring for keyboard users on every interactive element. */
@@ -63,6 +100,12 @@
         text-underline-offset: 3px;
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -76,32 +119,32 @@
 
 @layer components {
     .skip-link {
-        @apply absolute top-2 left-2 z-50 -translate-y-24 rounded-lg bg-white px-4 py-2 font-semibold text-brand-800 shadow focus:translate-y-0;
+        @apply absolute top-2 left-2 z-50 -translate-y-24 rounded-lg bg-white px-4 py-2 font-semibold text-brand-800 shadow-float focus:translate-y-0;
     }
 
-    /* ---------- Surfaces ---------- */
+    /* ---------- Surfaces: flat, with a hairline instead of a shadow ---------- */
 
     .card {
-        @apply rounded-3xl bg-white p-4 shadow-soft ring-1 ring-slate-900/5;
+        @apply rounded-2xl border border-line bg-white p-4;
     }
 
     .card-link {
-        @apply block rounded-3xl bg-white p-4 shadow-soft ring-1 ring-slate-900/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift hover:ring-brand-200 active:scale-[0.99];
+        @apply block rounded-2xl border border-line bg-white p-4 transition duration-200 ease-soft hover:border-brand-200 hover:bg-brand-50/40 active:scale-[0.99];
     }
 
-    /* Rounded square holding an icon. Colour comes from utilities next to it. */
+    /* Rounded square holding an icon. Neutral unless a colour is set next to it. */
     .icon-chip {
-        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl;
+        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700;
     }
 
     .section-title {
-        @apply mb-2 text-sm font-bold tracking-wide text-slate-600 uppercase;
+        @apply mb-2 text-[0.9375rem] font-medium text-slate-600;
     }
 
     /* ---------- Forms ---------- */
 
     .label {
-        @apply mb-1.5 block font-semibold text-slate-900;
+        @apply mb-1.5 block font-medium text-ink;
     }
 
     .help {
@@ -109,15 +152,15 @@
     }
 
     .input {
-        @apply block min-h-13 w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none;
+        @apply block min-h-13 w-full rounded-xl border border-field bg-white px-3.5 py-2 text-base text-ink transition-colors placeholder:text-slate-500 focus:border-brand-600 focus:ring-4 focus:ring-brand-100 focus:outline-none;
     }
 
     .input[aria-invalid='true'] {
-        @apply border-rose-700 ring-2 ring-rose-200;
+        @apply border-rose-700 ring-4 ring-rose-100;
     }
 
     .field-error {
-        @apply mt-1.5 flex items-start gap-1 text-sm font-semibold text-rose-800;
+        @apply mt-1.5 flex items-start gap-1 text-sm font-medium text-rose-800;
     }
 
     .check {
@@ -127,23 +170,23 @@
     /* ---------- Buttons ---------- */
 
     .btn {
-        @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-xl px-5 py-2 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-xl px-5 py-2 text-center text-base font-semibold transition duration-150 ease-soft select-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .btn-lg {
-        @apply min-h-15 text-lg;
+        @apply min-h-14 text-[1.0625rem];
     }
 
     .btn-sm {
-        @apply min-h-11 gap-1.5 px-3.5 text-sm;
+        @apply min-h-11 gap-1.5 rounded-lg px-3.5 text-[0.9375rem];
     }
 
     .btn-primary {
-        @apply bg-linear-to-b from-brand-600 to-brand-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.25),0_6px_16px_-8px_rgb(35_77_130/0.7)] hover:from-brand-700 hover:to-brand-800;
+        @apply bg-brand-700 text-white hover:bg-brand-800;
     }
 
     .btn-secondary {
-        @apply bg-white text-slate-900 shadow-sm ring-2 ring-slate-200 ring-inset hover:bg-slate-50 hover:ring-slate-300;
+        @apply bg-white text-ink ring-1 ring-slate-300 ring-inset hover:bg-slate-50;
     }
 
     .btn-soft {
@@ -151,58 +194,77 @@
     }
 
     .btn-danger {
-        @apply bg-white text-rose-800 ring-2 ring-rose-300 ring-inset hover:bg-rose-50;
+        @apply bg-white text-rose-800 ring-1 ring-rose-300 ring-inset hover:bg-rose-50;
     }
 
     .btn-success {
-        @apply bg-emerald-700 text-white shadow-sm hover:bg-emerald-800;
+        @apply bg-emerald-700 text-white hover:bg-emerald-800;
+    }
+
+    /* After a tap the button shows a spinner until the next page arrives (set by app.js). */
+    .btn[data-loading] {
+        @apply pointer-events-none opacity-85;
+    }
+
+    .btn[data-loading] > svg {
+        display: none;
+    }
+
+    .btn[data-loading]::before {
+        content: '';
+        @apply h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent;
     }
 
     .icon-btn {
-        @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200;
+        @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100;
     }
 
     .badge {
-        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap;
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap;
     }
 
     .count-dot {
-        @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white;
+        @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-semibold text-white;
     }
 
     .link {
-        @apply font-semibold text-brand-700 underline hover:text-brand-900;
+        @apply font-medium text-brand-700 underline decoration-brand-200 decoration-2 hover:decoration-brand-700;
     }
 
-    /* ---------- Choice tiles: a real radio/checkbox styled as a big button ---------- */
+    /* ---------- Choices: a real radio or checkbox styled as a button ---------- */
 
     .choice {
-        @apply flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-center font-semibold text-slate-800 transition;
+        @apply flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center font-medium text-ink transition duration-150 ease-soft hover:border-slate-400;
     }
 
     .peer:checked + .choice {
         @apply border-brand-700 bg-brand-700 text-white;
     }
 
-    /* Big service tile with an icon. */
-    .tile {
-        @apply flex h-full min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-transparent bg-white p-3 text-center font-bold text-slate-900 shadow-soft ring-1 ring-slate-900/5 transition;
+    /* A full-width row with an icon, a name and a short description (used to pick a service). */
+    .option {
+        @apply flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-300 bg-white p-3.5 text-left transition duration-150 ease-soft hover:border-slate-400;
     }
 
-    .tile-icon {
-        @apply flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-cool-50 to-brand-50 text-cool-600;
+    .option-icon {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-colors;
     }
 
-    .peer:checked + .tile {
-        @apply border-brand-700 bg-brand-50 ring-2 ring-brand-700;
+    .option-mark {
+        @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 text-transparent transition-colors;
     }
 
-    .peer:checked + .tile .tile-icon {
-        @apply bg-brand-700 bg-none text-white;
+    .peer:checked + .option {
+        @apply border-brand-700 bg-brand-50 ring-1 ring-brand-700;
+    }
+
+    .peer:checked + .option .option-icon,
+    .peer:checked + .option .option-mark {
+        @apply border-brand-700 bg-brand-700 text-white;
     }
 
     .peer:focus-visible + .choice,
-    .peer:focus-visible + .tile,
+    .peer:focus-visible + .option,
     .peer:focus-visible + .day {
         outline: 3px solid #b45309;
         outline-offset: 2px;
@@ -210,15 +272,15 @@
 
     /* Segmented control (tabs) */
     .seg {
-        @apply grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-slate-200/80 p-1;
+        @apply grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-slate-200/70 p-1;
     }
 
     .seg-item {
-        @apply flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 font-bold text-slate-700;
+        @apply flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 font-medium text-slate-700 transition-colors;
     }
 
     .seg-item[aria-current='page'] {
-        @apply bg-white text-brand-800 shadow-sm;
+        @apply bg-white font-semibold text-ink shadow-sm;
     }
 
     /* Number stepper (- 2 +) */
@@ -227,33 +289,48 @@
     }
 
     .stepper-btn {
-        @apply flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-white text-brand-800 ring-2 ring-slate-300 ring-inset active:bg-slate-100;
+        @apply flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-white text-brand-800 ring-1 ring-slate-300 ring-inset transition active:scale-95 active:bg-slate-100;
     }
 
-    /* ---------- Day picker: color AND a text label, so color is never the only signal ---------- */
+    /* ---------- Day picker: a coloured dot AND a word, so colour is never the only signal ---------- */
 
     .day {
-        @apply flex min-h-22 cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-1 py-2 text-center transition;
+        @apply flex min-h-20 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-300 bg-white px-1 py-2 text-center text-ink transition duration-150 ease-soft;
     }
 
-    .day[data-level='open'] {
-        @apply border-emerald-300 bg-emerald-50 text-emerald-900;
+    .day-level {
+        @apply inline-flex items-center gap-1 text-xs font-medium text-slate-600;
     }
 
-    .day[data-level='busy'] {
-        @apply border-amber-300 bg-amber-50 text-amber-900;
+    .day-level::before {
+        content: '';
+        @apply h-1.5 w-1.5 shrink-0 rounded-full bg-current;
     }
 
-    .day[data-level='full'] {
-        @apply border-rose-300 bg-rose-50 text-rose-900;
+    .day[data-level='open'] .day-level {
+        @apply text-emerald-700;
+    }
+
+    .day[data-level='busy'] .day-level {
+        @apply text-amber-700;
+    }
+
+    .day[data-level='full'] .day-level {
+        @apply text-rose-700;
     }
 
     .day[data-level='closed'] {
-        @apply cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500;
+        @apply cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500;
     }
 
-    .peer:checked + .day {
+    .peer:checked + .day,
+    .day[aria-current] {
         @apply border-brand-700 bg-brand-700 text-white;
+    }
+
+    .peer:checked + .day .day-level,
+    .day[aria-current] .day-level {
+        @apply text-white;
     }
 
     .peer:disabled + .day {
@@ -261,7 +338,7 @@
     }
 
     .legend-dot {
-        @apply inline-block h-3 w-3 rounded-full;
+        @apply inline-block h-2.5 w-2.5 rounded-full;
     }
 
     /* ---------- Booking wizard (steps are shown one at a time only when JavaScript runs) ---------- */
@@ -271,44 +348,56 @@
     }
 
     .progress {
-        @apply h-2 overflow-hidden rounded-full bg-slate-200;
+        @apply h-1.5 overflow-hidden rounded-full bg-slate-200;
     }
 
     .progress > span {
-        @apply block h-full rounded-full bg-brand-600 transition-all duration-300;
+        @apply block h-full rounded-full bg-brand-600 transition-[width] duration-500 ease-soft;
     }
 
     /* ---------- Lists ---------- */
 
     .list {
-        @apply divide-y divide-slate-100 overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-slate-900/5;
+        @apply divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white;
     }
 
     .list-row {
-        @apply flex min-h-15 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50;
+        @apply flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 active:bg-slate-100;
     }
 
     .list-icon {
-        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-brand-50 to-cool-50 text-brand-700;
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700;
     }
 
-    /* ---------- App navigation ---------- */
+    /* ---------- App bars ---------- */
+
+    .site-header {
+        @apply sticky top-0 z-30 border-b border-line bg-white;
+        view-transition-name: site-header;
+    }
+
+    /* Shadow layer under the header; it fades in on scroll (see Motion). */
+    .site-header::after {
+        content: '';
+        @apply pointer-events-none absolute inset-0 opacity-0 shadow-float;
+    }
 
     .bottom-nav {
-        @apply fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur;
+        @apply fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)];
+        view-transition-name: bottom-nav;
     }
 
     .bottom-nav-item {
-        @apply relative flex min-h-17 flex-1 flex-col items-center justify-center gap-1 text-xs font-bold text-slate-600;
+        @apply relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium text-slate-600 transition-colors;
     }
 
-    /* The active tab's icon sits in a tinted pill (shape + colour + bold label, not colour alone). */
+    /* The active tab's icon sits in a tinted pill (shape + colour + heavier label, not colour alone). */
     .nav-pill {
-        @apply relative flex h-8 w-16 items-center justify-center rounded-full transition-colors duration-200;
+        @apply relative flex h-8 w-14 items-center justify-center rounded-full;
     }
 
     .bottom-nav-item[aria-current='page'] {
-        @apply text-brand-800;
+        @apply font-semibold text-brand-800;
     }
 
     .bottom-nav-item[aria-current='page'] .nav-pill {
@@ -334,11 +423,11 @@
     /* ---------- Legal pages ---------- */
 
     .prose-legal h2 {
-        @apply mt-8 mb-2 text-lg font-bold text-slate-900;
+        @apply mt-8 mb-2 text-lg font-semibold text-ink;
     }
 
     .prose-legal h3 {
-        @apply mt-4 mb-1 font-semibold text-slate-900;
+        @apply mt-4 mb-1 font-semibold text-ink;
     }
 
     .prose-legal p,
@@ -369,5 +458,183 @@
         width: 1px;
         height: 1px;
         overflow: hidden;
+    }
+}
+
+/*
+ * ---------- Motion ----------
+ * Everything here is decoration: pages work the same without it, browsers that lack a feature
+ * simply skip it, and "reduce motion" in the phone's settings turns all of it off.
+ * Only opacity and transform are animated, which phones can do without redrawing the page.
+ */
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes step-in {
+    from {
+        opacity: 0;
+        transform: translateX(28px);
+    }
+}
+
+@keyframes step-in-back {
+    from {
+        opacity: 0;
+        transform: translateX(-28px);
+    }
+}
+
+@keyframes pop {
+    40% {
+        transform: scale(0.96);
+    }
+}
+
+@keyframes pill-in {
+    from {
+        opacity: 0;
+        transform: scaleX(0.4);
+    }
+}
+
+@keyframes zoom-in {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+}
+
+@keyframes header-lift {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes grow-x {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Moving between pages: header and tab bar stay put while the page underneath fades up. */
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition-old(root) {
+        animation: fade-out 0.15s ease-in both;
+    }
+
+    ::view-transition-new(root) {
+        animation: page-in 0.32s var(--ease-soft) both;
+    }
+}
+
+/* In the components layer so utilities such as [animation-delay:120ms] can still adjust them. */
+@layer components {
+    @media (prefers-reduced-motion: no-preference) {
+        /* Things that appear when a page opens. Add a delay class to stagger them. */
+        .rise {
+            animation: rise 0.7s var(--ease-soft) both;
+        }
+
+        /* Wizard steps slide in from the side they come from. */
+        .js [data-wizard][data-animate] [data-step].is-active {
+            animation: step-in 0.38s var(--ease-soft) both;
+        }
+
+        .js [data-wizard][data-animate='back'] [data-step].is-active {
+            animation-name: step-in-back;
+        }
+
+        /* A small press when a choice is picked. */
+        .peer:checked + .choice,
+        .peer:checked + .option,
+        .peer:checked + .day {
+            animation: pop 0.26s var(--ease-soft);
+        }
+
+        .bottom-nav-item[aria-current='page'] .nav-pill {
+            animation: pill-in 0.4s var(--ease-soft) both;
+        }
+
+        /* Progress bars fill up when the page opens. */
+        .progress > span {
+            transform-origin: left;
+            animation: grow-x 0.9s var(--ease-soft) 0.15s both;
+        }
+
+        dialog[open] {
+            animation: zoom-in 0.28s var(--ease-soft);
+        }
+
+        dialog[open]::backdrop {
+            animation: fade-in 0.28s ease-out;
+        }
+
+        /* Scroll-linked effects (Chrome, Edge, Samsung Internet, Safari 26+). */
+        @supports (animation-timeline: view()) {
+            /* Sections ease in as they scroll into view. */
+            .reveal {
+                animation-name: rise;
+                animation-fill-mode: both;
+                animation-timing-function: var(--ease-soft);
+                animation-timeline: view();
+                animation-range: entry 0% entry 70%;
+            }
+
+            /* The header gains a soft shadow once the page scrolls under it. */
+            .site-header::after {
+                animation-name: header-lift;
+                animation-fill-mode: both;
+                animation-timing-function: linear;
+                animation-timeline: scroll();
+                animation-range: 0 64px;
+            }
+        }
+
+        /* "Cancel booking" and similar panels open smoothly instead of jumping. */
+        @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+            details {
+                interpolate-size: allow-keywords;
+            }
+
+            details::details-content {
+                height: 0;
+                overflow: clip;
+                transition:
+                    height 0.32s var(--ease-soft),
+                    content-visibility 0.32s allow-discrete;
+            }
+
+            details[open]::details-content {
+                height: auto;
+            }
+        }
     }
 }

@@ -4,7 +4,7 @@
 
 @section('content')
     <article class="prose-legal">
-        <h1 class="text-2xl font-bold">Cookie Policy</h1>
+        <h1 class="text-2xl font-semibold">Cookie Policy</h1>
         <p class="text-sm text-slate-600">Last updated: {{ \Carbon\Carbon::parse(config('cooltek.privacy.policy_updated'))->format('F j, Y') }}</p>
 
         <p>

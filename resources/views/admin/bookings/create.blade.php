@@ -5,7 +5,7 @@
 @section('content')
     <x-back :href="url()->previous() !== url()->current() ? url()->previous() : route('admin.today')" />
 
-    <h1 class="text-2xl font-extrabold">New booking</h1>
+    <h1 class="text-2xl font-semibold">New booking</h1>
     <p class="font-semibold text-slate-600">From a phone call or Messenger</p>
 
     <div class="mt-4">
@@ -30,14 +30,15 @@
 
             <fieldset>
                 <legend class="label">Service</legend>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="space-y-2">
                     @foreach ($services as $service)
                         <div>
                             <input type="radio" class="peer sr-only" id="service-{{ $service->service_type_id }}" name="service_type_id" value="{{ $service->service_type_id }}"
                                    @checked((int) old('service_type_id', $services->first()->service_type_id) === $service->service_type_id) required>
-                            <label for="service-{{ $service->service_type_id }}" class="tile min-h-24">
-                                <span class="tile-icon h-10 w-10"><x-icon :name="$service->icon()" /></span>
-                                <span class="text-sm leading-tight">{{ $service->type_name }}</span>
+                            <label for="service-{{ $service->service_type_id }}" class="option min-h-14 py-2.5">
+                                <span class="option-icon h-9 w-9"><x-icon :name="$service->icon()" class="h-5 w-5" /></span>
+                                <span class="min-w-0 flex-1 font-semibold">{{ $service->type_name }}</span>
+                                <span class="option-mark" aria-hidden="true"><x-icon name="check" class="h-4 w-4" /></span>
                             </label>
                         </div>
                     @endforeach

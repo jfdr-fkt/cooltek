@@ -9,8 +9,8 @@
 </head>
 <body class="flex min-h-screen items-center justify-center bg-slate-50 p-6 font-sans text-slate-900">
     <main class="w-full max-w-md text-center">
-        <p class="text-6xl font-bold text-brand-800">@yield('code')</p>
-        <h1 class="mt-3 text-2xl font-bold">@yield('title')</h1>
+        <p class="text-6xl font-semibold text-brand-800">@yield('code')</p>
+        <h1 class="mt-3 text-2xl font-semibold">@yield('title')</h1>
         <p class="mt-2 text-slate-700">@yield('message')</p>
         <div class="mt-6 grid gap-2">
             <a href="{{ url('/') }}" class="btn btn-primary">Go to the booking page</a>

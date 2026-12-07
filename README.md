@@ -128,9 +128,9 @@ How each "floor" item is handled. **N/A** means the feature does not exist in th
 | Data minimization | Only what is needed to do the job: no email, birthday or ID |
 | Data deletion and access requests | `/privacy/request`. The administrator verifies the person by phone, then anonymizes them (job and payment counts stay correct) |
 | Business details | Name, address, phone and owner in the footer and on the legal pages |
-| Third-party SDKs | None: no CDNs, web fonts, analytics or chat widgets (system font stack) |
+| Third-party SDKs | None: no CDNs, font servers, analytics or chat widgets. The one typeface (Figtree, SIL Open Font License, 20 KB) is self-hosted in `resources/fonts` |
 | Dark patterns | No pre-ticked boxes, hidden fees or fake reviews; prices are assessed on site, as stated in the terms |
-| Accessibility | Labels on all fields, skip link, visible focus outline, keyboard-usable controls, AA color contrast, status shown as text and not by color alone, `alt`/`aria-hidden` on images and icons |
+| Accessibility | Labels on all fields, skip link, visible focus outline, keyboard-usable controls, AA color contrast, status shown as text and not by color alone, `alt`/`aria-hidden` on images and icons; all animation stops when the phone is set to reduce motion |
 | Unsubscribe links | N/A: the system sends no marketing email |
 
 ## Deviations from the proposal

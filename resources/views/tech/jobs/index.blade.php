@@ -4,7 +4,7 @@
 
 @section('content')
     <p class="font-semibold text-slate-600">{{ $today->format('l, F j') }}</p>
-    <h1 class="text-2xl font-extrabold">My jobs today</h1>
+    <h1 class="text-2xl font-semibold">My jobs today</h1>
 
     @if ($overdue->isNotEmpty())
         <section class="mt-4" aria-labelledby="overdue-heading">

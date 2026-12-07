@@ -8,14 +8,14 @@
 @php
     $acceptAll = implode(',', [...StoreMediaRequest::IMAGE_TYPES, ...StoreMediaRequest::VIDEO_TYPES]);
     $acceptImages = implode(',', StoreMediaRequest::IMAGE_TYPES);
-    $fileInput = 'block w-full rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-2 text-sm text-slate-700 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-700 file:px-4 file:font-bold file:text-white';
+    $fileInput = 'block w-full rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-2 text-sm text-slate-700 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-700 file:px-4 file:font-semibold file:text-white';
 @endphp
 
 @section('content')
     <x-back :href="route('menu')" label="More" />
 
     <div class="flex items-center justify-between gap-3">
-        <h1 class="text-2xl font-extrabold">Photos &amp; videos</h1>
+        <h1 class="text-2xl font-semibold">Photos &amp; videos</h1>
         <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm">View site<span class="sr-only"> (opens in a new tab)</span></a>
     </div>
 
@@ -25,7 +25,7 @@
 
     {{-- 1. Top banner --}}
     <section id="hero" class="card scroll-mt-20" aria-labelledby="hero-heading">
-        <h2 id="hero-heading" class="text-lg font-extrabold">Top banner</h2>
+        <h2 id="hero-heading" class="text-lg font-semibold">Top banner</h2>
         <p class="font-semibold text-slate-600">The first thing customers see. Photo or video.</p>
 
         <div class="relative mt-3 overflow-hidden rounded-xl bg-slate-900">
@@ -65,7 +65,7 @@
             @foreach ($services as $service)
                 @php($photo = $servicePhotos->get($service->service_type_id))
                 <div class="card">
-                    <h3 class="flex items-center gap-2 font-extrabold">
+                    <h3 class="flex items-center gap-2 font-semibold">
                         <span class="list-icon"><x-icon :name="$service->icon()" /></span> {{ $service->type_name }}
                     </h3>
                     <div class="relative mt-3 overflow-hidden rounded-xl">

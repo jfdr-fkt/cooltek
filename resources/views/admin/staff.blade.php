@@ -4,7 +4,7 @@
 
 @section('content')
     <x-back :href="route('menu')" label="More" />
-    <h1 class="text-2xl font-extrabold">Staff accounts</h1>
+    <h1 class="text-2xl font-semibold">Staff accounts</h1>
 
     @if (session('temporary_password'))
         @php($temp = session('temporary_password'))

@@ -4,7 +4,7 @@
 
 @section('content')
     <x-back :href="route('menu')" label="More" />
-    <h1 class="text-2xl font-extrabold">Activity log</h1>
+    <h1 class="text-2xl font-semibold">Activity log</h1>
 
     <form method="GET" action="{{ route('admin.activity') }}" class="card mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div>

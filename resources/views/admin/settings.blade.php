@@ -4,7 +4,7 @@
 
 @section('content')
     <x-back :href="route('menu')" label="More" />
-    <h1 class="text-2xl font-extrabold">Services, towns and busy days</h1>
+    <h1 class="text-2xl font-semibold">Services, towns and busy days</h1>
 
     <div class="mt-4">
         <x-error-summary />
@@ -18,12 +18,11 @@
                 <form method="POST" action="{{ route('admin.settings.services.update', $service) }}" class="card">
                     @csrf
                     @method('PUT')
-                    <div class="flex items-center gap-3">
-                        <span class="list-icon"><x-icon :name="$service->icon()" /></span>
-                        <h3 class="flex-1 font-bold">{{ $service->type_name }}</h3>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <h3 class="flex-1 font-semibold">{{ $service->type_name }}</h3>
                         <span class="badge bg-slate-100 text-slate-700">{{ $service->guideText() }}</span>
                     </div>
-                    <div class="mt-3 grid grid-cols-3 gap-2">
+                    <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                         <div>
                             <label for="guide-{{ $service->service_type_id }}" class="label">Per day</label>
                             <input type="number" id="guide-{{ $service->service_type_id }}" name="daily_guide" class="input" min="1" max="50" inputmode="numeric"
@@ -36,7 +35,7 @@
                                 <option value="units" @selected($service->guide_unit->value === 'units')>Units</option>
                             </select>
                         </div>
-                        <div>
+                        <div class="col-span-2 sm:col-span-1">
                             <label for="status-{{ $service->service_type_id }}" class="label">Status</label>
                             <select id="status-{{ $service->service_type_id }}" name="status" class="input">
                                 <option value="active" @selected($service->status->value === 'active')>Active</option>

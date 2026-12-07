@@ -12,23 +12,23 @@
 
 @section('content')
     <div class="flex items-center justify-between gap-3">
-        <h1 class="text-2xl font-extrabold">Schedule</h1>
+        <h1 class="text-2xl font-semibold">Schedule</h1>
         <a href="{{ route('admin.bookings.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="h-5 w-5" /> New booking</a>
     </div>
 
     {{-- Week switcher --}}
     <div class="mt-4 flex items-center justify-between gap-2">
-        <a class="icon-btn bg-white ring-1 ring-slate-200" href="{{ route('admin.schedule', ['date' => $weekStart->subWeek()->format('Y-m-d')]) }}" aria-label="Previous week">
+        <a class="icon-btn bg-white ring-1 ring-line" href="{{ route('admin.schedule', ['date' => $weekStart->subWeek()->format('Y-m-d')]) }}" aria-label="Previous week">
             <x-icon name="chevron-left" />
         </a>
-        <p class="font-bold">{{ $weekStart->format('M j') }} – {{ $weekEnd->format($weekStart->month === $weekEnd->month ? 'j' : 'M j') }}</p>
-        <a class="icon-btn bg-white ring-1 ring-slate-200" href="{{ route('admin.schedule', ['date' => $weekStart->addWeek()->format('Y-m-d')]) }}" aria-label="Next week">
+        <p class="font-semibold">{{ $weekStart->format('M j') }} – {{ $weekEnd->format($weekStart->month === $weekEnd->month ? 'j' : 'M j') }}</p>
+        <a class="icon-btn bg-white ring-1 ring-line" href="{{ route('admin.schedule', ['date' => $weekStart->addWeek()->format('Y-m-d')]) }}" aria-label="Next week">
             <x-icon name="chevron-right" />
         </a>
     </div>
 
     {{-- Week overview: the busiest level of any service on each day --}}
-    <nav aria-label="Days of the week" class="mt-3 grid grid-cols-7 gap-1.5">
+    <nav aria-label="Days of the week" class="mt-3 grid grid-cols-7 gap-1">
         @for ($i = 0; $i < 7; $i++)
             @php
                 $d = $weekStart->addDays($i);
@@ -36,13 +36,15 @@
                 $worst = collect($week)->map(fn ($days) => $days[$key]['level'])->sortByDesc(fn ($l) => $rank[$l->value])->first() ?? DayLevel::Open;
                 $isCurrent = $d->isSameDay($day);
             @endphp
-            <a href="{{ route('admin.schedule', ['date' => $key]) }}"
-               @class(['day min-h-20 px-0', 'border-brand-700! bg-brand-700! text-white!' => $isCurrent])
+            <a href="{{ route('admin.schedule', ['date' => $key]) }}" class="day relative min-h-20 px-0"
                data-level="{{ $worst->value }}"
                @if ($isCurrent) aria-current="date" @endif>
-                <span class="text-xs font-bold uppercase">{{ $d->isToday() ? 'Today' : $d->format('D') }}</span>
-                <span class="text-xl leading-tight font-extrabold">{{ $d->format('j') }}</span>
-                <span class="text-[0.7rem] font-bold">{{ $worst->shortLabel() }}</span>
+                <span class="text-xs font-medium">{{ $d->format('D') }}@if ($d->isToday())<span class="sr-only"> (today)</span>@endif</span>
+                <span class="text-xl leading-tight font-semibold">{{ $d->format('j') }}</span>
+                <span class="day-level text-[0.7rem] before:hidden">{{ $worst->shortLabel() }}</span>
+                @if ($d->isToday())
+                    <span class="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-cool-500" aria-hidden="true"></span>
+                @endif
             </a>
         @endfor
     </nav>
@@ -87,7 +89,7 @@
 
     <section class="card mt-6 space-y-3" aria-labelledby="busy-heading">
         <div class="flex items-center justify-between gap-2">
-            <h2 id="busy-heading" class="font-bold">How busy</h2>
+            <h2 id="busy-heading" class="font-semibold">How busy</h2>
             <a class="btn btn-soft btn-sm" href="{{ route('admin.settings', ['date' => $day->format('Y-m-d')]) }}#mark-day">Mark this day</a>
         </div>
         @foreach ($services as $service)

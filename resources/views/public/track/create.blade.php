@@ -3,13 +3,14 @@
 @section('title', 'Track my booking')
 
 @section('content')
-    <h1 class="text-2xl font-extrabold">Track my booking</h1>
+    <h1 class="text-[1.75rem] leading-tight font-semibold">Track my booking</h1>
+    <p class="mt-1 text-slate-600">Use the code you got after booking and the same mobile number.</p>
 
-    <div class="mt-4">
+    <div class="mt-5">
         <x-error-summary />
     </div>
 
-    <form method="POST" action="{{ route('track.lookup') }}" class="card space-y-5">
+    <form method="POST" action="{{ route('track.lookup') }}" class="space-y-5">
         @csrf
         <div>
             <label for="reference_code" class="label">Booking code</label>
@@ -29,4 +30,8 @@
         <x-field-error name="form" />
         <button type="submit" class="btn btn-primary btn-lg w-full"><x-icon name="search" /> Find my booking</button>
     </form>
+
+    <p class="mt-6 text-center text-slate-600">
+        Not booked yet? <a href="{{ route('booking.create') }}" class="link">Book a service</a>
+    </p>
 @endsection

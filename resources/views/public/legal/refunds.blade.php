@@ -4,7 +4,7 @@
 
 @section('content')
     <article class="prose-legal">
-        <h1 class="text-2xl font-bold">Refunds and Cancellations</h1>
+        <h1 class="text-2xl font-semibold">Refunds and Cancellations</h1>
         <p class="text-sm text-slate-600">Last updated: {{ \Carbon\Carbon::parse(config('cooltek.privacy.policy_updated'))->format('F j, Y') }}</p>
 
         <h2>Nothing is paid online</h2>

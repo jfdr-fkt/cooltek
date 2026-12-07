@@ -4,12 +4,12 @@
     links to the full policy. Dismissing it is remembered in localStorage, not in a cookie.
 --}}
 <div id="cookie-notice" hidden role="region" aria-label="Cookie notice"
-     class="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl rounded-2xl bg-slate-900 p-4 text-white shadow-xl">
+     class="rise fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl rounded-2xl border border-line bg-white py-2 pr-2 pl-4 shadow-float">
     <div class="flex items-center gap-3">
-        <p class="flex-1">
-            Only cookies needed for the site to work. No tracking.
-            <a class="font-semibold underline" href="{{ route('legal.cookies') }}">Details</a>
+        <p class="flex-1 text-sm text-slate-700">
+            Only cookies the site needs. No tracking.
+            <a class="link" href="{{ route('legal.cookies') }}">Details</a>
         </p>
-        <button type="button" data-dismiss class="btn btn-sm shrink-0 bg-white text-slate-900">OK</button>
+        <button type="button" data-dismiss class="btn btn-soft btn-sm shrink-0">OK</button>
     </div>
 </div>
