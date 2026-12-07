@@ -28,10 +28,10 @@
         <h2 id="hero-heading" class="text-lg font-semibold">Top banner</h2>
         <p class="font-semibold text-slate-600">The first thing customers see. Photo or video.</p>
 
-        <div class="relative mt-3 overflow-hidden rounded-xl bg-slate-900">
+        <div class="relative mt-3 overflow-hidden rounded-xl bg-black">
             <x-media :item="$hero" placeholder="hero" alt="Sample banner" class="aspect-video w-full object-cover" />
             @unless ($hero)
-                <span class="badge absolute top-2 left-2 bg-amber-400 text-amber-950">Sample picture</span>
+                <span class="badge absolute top-2 left-2 bg-[#fbbf24] text-[#451a03]">Sample picture</span>
             @endunless
         </div>
 
@@ -71,7 +71,7 @@
                     <div class="relative mt-3 overflow-hidden rounded-xl">
                         <x-media :item="$photo" :placeholder="$service->placeholder()" :alt="'Sample '.$service->type_name.' picture'" class="aspect-[4/3] w-full object-cover" />
                         @unless ($photo)
-                            <span class="badge absolute top-2 left-2 bg-amber-400 text-amber-950">Sample picture</span>
+                            <span class="badge absolute top-2 left-2 bg-[#fbbf24] text-[#451a03]">Sample picture</span>
                         @endunless
                     </div>
 
@@ -131,7 +131,7 @@
                 @foreach ($gallery as $item)
                     <li @class(['card', 'opacity-60' => ! $item->is_visible])>
                         <div class="flex gap-3">
-                            <div class="w-28 shrink-0 overflow-hidden rounded-xl bg-slate-900">
+                            <div class="w-28 shrink-0 overflow-hidden rounded-xl bg-black">
                                 @if ($item->isVideo())
                                     <video src="{{ $item->url() }}#t=0.1" preload="metadata" muted playsinline class="aspect-square w-full object-cover" aria-label="{{ $item->alt_text }}"></video>
                                 @else

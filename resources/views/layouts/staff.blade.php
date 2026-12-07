@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#111a27">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title') · Cooltek Staff</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
@@ -37,12 +37,15 @@
                 <span class="text-lg font-semibold tracking-tight">Cooltek</span>
                 <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">Staff</span>
             </a>
-            @if ($showNav)
-                <a href="{{ route('menu') }}" class="flex min-w-0 items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-slate-700 transition-colors hover:bg-slate-100">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-700" aria-hidden="true">{{ mb_substr($user->firstName(), 0, 1) }}</span>
-                    <span class="truncate max-[359px]:sr-only">{{ $user->firstName() }}</span>
-                </a>
-            @endif
+            <div class="flex min-w-0 items-center gap-1">
+                @include('partials.theme-toggle')
+                @if ($showNav)
+                    <a href="{{ route('menu') }}" class="flex min-w-0 items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-slate-700 transition-colors hover:bg-slate-100">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-700" aria-hidden="true">{{ mb_substr($user->firstName(), 0, 1) }}</span>
+                        <span class="truncate max-[359px]:sr-only">{{ $user->firstName() }}</span>
+                    </a>
+                @endif
+            </div>
         </div>
     </header>
 

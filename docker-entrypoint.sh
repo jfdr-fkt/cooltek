@@ -22,6 +22,11 @@ fi
 APP_URL="${APP_URL:-${RENDER_EXTERNAL_URL:-http://localhost}}"
 export APP_URL
 
+# Optional extras script kept out of Git (see config/cooltek.php): on Render it is a Secret File.
+if [ -f /etc/secrets/extras.js ]; then
+    cp /etc/secrets/extras.js public/extras.js
+fi
+
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
     touch "${DB_DATABASE:-database/database.sqlite}"
 fi

@@ -35,7 +35,8 @@
         <h2>Local storage</h2>
         <p>
             When you tap "OK" on the cookie notice, your browser remembers it in local storage (<code>cooltek_cookie_notice_v1</code>)
-            so the notice is not shown again. It contains no personal data and is never sent to us.
+            so the notice is not shown again. If you use the light/dark switch, your choice is remembered the same way
+            (<code>cooltek_theme</code>). Neither contains personal data, and neither is ever sent to us.
         </p>
 
         <h2>Blocking cookies</h2>

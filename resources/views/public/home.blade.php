@@ -17,14 +17,14 @@
     <section class="bg-linear-to-b from-cool-50 to-white" aria-labelledby="hero-title">
         <div class="mx-auto max-w-xl px-4 pt-8">
             <p class="rise text-[0.9375rem] font-medium text-brand-700">Tagum City and nearby towns</p>
-            <h1 id="hero-title" class="rise mt-2 text-[2.375rem] leading-[1.08] font-semibold [animation-delay:60ms]">
+            <h1 id="hero-title" class="rise mt-2 text-[2.375rem] leading-[1.08] font-semibold [animation-delay:40ms]">
                 Cool, clean aircon. <span class="text-brand-600">Done right.</span>
             </h1>
-            <p class="rise mt-3 text-lg text-slate-600 [animation-delay:120ms]">
+            <p class="rise mt-3 text-lg text-slate-600 [animation-delay:80ms]">
                 Cleaning, repair and installation by {{ config('cooltek.business.short_name') }}. You pay after the job.
             </p>
 
-            <div class="rise mt-6 grid gap-2.5 [animation-delay:180ms]">
+            <div class="rise mt-6 grid gap-2.5 [animation-delay:120ms]">
                 <a href="{{ route('booking.create') }}" class="btn btn-primary btn-lg">
                     Book a service <x-icon name="arrow-right" />
                 </a>
@@ -34,22 +34,22 @@
                     </a>
                 @endif
             </div>
-            <p class="rise mt-4 text-center [animation-delay:220ms]">
+            <p class="rise mt-4 text-center [animation-delay:140ms]">
                 <a href="{{ route('track.create') }}" class="link">Already booked? Track it</a>
             </p>
 
-            <div class="rise relative mt-7 overflow-hidden rounded-3xl bg-brand-900 [animation-delay:260ms]">
+            <div class="rise relative mt-7 overflow-hidden rounded-3xl bg-slate-100 [animation-delay:160ms]">
                 <x-media :item="$hero" placeholder="hero" alt="" background eager sizes="(min-width: 640px) 578px, calc(100vw - 2rem)"
                          class="aspect-[4/3] w-full object-cover" />
                 @if ($hero?->isVideo())
-                    <button type="button" class="absolute bottom-3 left-3 inline-flex min-h-9 items-center gap-2 rounded-full bg-black/55 px-3 text-sm font-medium text-white" data-video-toggle hidden>
+                    <button type="button" class="absolute bottom-3 left-3 inline-flex min-h-9 items-center gap-2 rounded-full bg-black/55 px-3 text-sm font-medium text-[#fff]" data-video-toggle hidden>
                         <span data-video-toggle-label>Pause video</span>
                     </button>
                 @endif
             </div>
 
             {{-- Why us --}}
-            <ul class="rise mt-6 grid grid-cols-3 divide-x divide-line text-center [animation-delay:300ms]">
+            <ul class="rise mt-6 grid grid-cols-3 divide-x divide-line text-center [animation-delay:180ms]">
                 <li class="px-2">
                     <span class="block text-lg font-semibold min-[360px]:text-xl">{{ $years }}+ years</span>
                     <span class="block text-sm text-slate-600">in Tagum</span>

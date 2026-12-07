@@ -108,6 +108,12 @@
         @case('ban')
             <circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>
             @break
+        @case('moon')
+            <path d="M20.5 12.6A8.5 8.5 0 1 1 11.4 3.5a6.5 6.5 0 0 0 9.1 9.1z"/>
+            @break
+        @case('sun')
+            <circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>
+            @break
         @default
             <circle cx="12" cy="12" r="9"/>
     @endswitch

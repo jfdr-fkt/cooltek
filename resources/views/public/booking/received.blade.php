@@ -7,11 +7,11 @@
         <div class="rise mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
             <x-icon name="check" class="h-9 w-9" />
         </div>
-        <h1 class="rise mt-4 text-[1.75rem] leading-tight font-semibold [animation-delay:80ms]">Request sent</h1>
-        <p class="rise mt-1 text-slate-600 [animation-delay:140ms]">{{ $booking->status->customerMessage() }}</p>
+        <h1 class="rise mt-4 text-[1.75rem] leading-tight font-semibold [animation-delay:50ms]">Request sent</h1>
+        <p class="rise mt-1 text-slate-600 [animation-delay:100ms]">{{ $booking->status->customerMessage() }}</p>
     </div>
 
-    <div class="rise mt-6 rounded-2xl bg-slate-50 p-5 text-center ring-1 ring-line [animation-delay:200ms]">
+    <div class="rise mt-6 rounded-2xl bg-slate-50 p-5 text-center ring-1 ring-line [animation-delay:150ms]">
         <p class="text-slate-600">Your booking code</p>
         <p class="mt-1 font-mono text-[2rem] font-semibold tracking-widest text-brand-800">{{ $booking->reference_code }}</p>
         <button type="button" class="btn btn-sm btn-soft mt-3" data-copy="{{ $booking->reference_code }}" hidden>
@@ -20,7 +20,7 @@
         <p class="mt-3 text-sm font-medium text-amber-900">Take a screenshot or save this code.</p>
     </div>
 
-    <dl class="rise mt-6 divide-y divide-line border-y border-line [animation-delay:260ms]">
+    <dl class="rise mt-6 divide-y divide-line border-y border-line [animation-delay:200ms]">
         <div class="flex justify-between gap-4 py-3">
             <dt class="text-slate-600">Service</dt>
             <dd class="text-right font-medium">{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</dd>

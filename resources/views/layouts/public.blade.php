@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#111a27">
     <meta name="description" content="Book aircon cleaning, repair and installation with {{ config('cooltek.business.name') }} in Tagum City. No account needed.">
     <title>@yield('title') · Cooltek · {{ config('cooltek.business.short_name') }}</title>
     @if (config('cooltek.demo.enabled'))
@@ -13,6 +13,7 @@
     @include('partials.js-flag')
     @include('partials.font-preload')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.extras')
 </head>
 @php($phone = config('cooltek.business.phone'))
 <body class="flex min-h-screen flex-col bg-white font-sans text-ink antialiased">
@@ -25,14 +26,17 @@
                 @include('partials.logo')
                 <span class="leading-tight">
                     <span class="block text-lg font-semibold tracking-tight">Cooltek</span>
-                    <span class="block text-xs text-slate-600">{{ config('cooltek.business.short_name') }}<span class="max-[359px]:hidden"> · Tagum City</span></span>
+                    <span class="block text-xs text-slate-600">{{ config('cooltek.business.short_name') }}<span class="hidden sm:inline"> · Tagum City</span></span>
                 </span>
             </a>
-            @if ($phone)
-                <a href="tel:{{ preg_replace('/\D/', '', $phone) }}" class="btn btn-soft btn-sm shrink-0">
-                    <x-icon name="phone" class="h-5 w-5" /> Call
-                </a>
-            @endif
+            <div class="flex shrink-0 items-center gap-1.5">
+                @include('partials.theme-toggle')
+                @if ($phone)
+                    <a href="tel:{{ preg_replace('/\D/', '', $phone) }}" class="btn btn-soft btn-sm">
+                        <x-icon name="phone" class="h-5 w-5" /> Call
+                    </a>
+                @endif
+            </div>
         </div>
     </header>
 

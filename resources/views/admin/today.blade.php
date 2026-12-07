@@ -29,17 +29,17 @@
     </div>
 
     {{-- What needs attention --}}
-    <div class="mt-5 grid grid-cols-3 gap-2.5">
+    <div class="mt-5 grid grid-cols-3 gap-2 min-[360px]:gap-2.5">
         @foreach ($tiles as $tile)
             @php($needsAttention = $tile['count'] > 0 && $tile['alert'])
-            <a href="{{ $tile['href'] }}" @class(['card-link flex flex-col p-3', $tile['alert'] => $needsAttention])>
+            <a href="{{ $tile['href'] }}" @class(['card-link flex flex-col p-2.5 min-[360px]:p-3', $tile['alert'] => $needsAttention])>
                 <span class="flex items-center gap-1.5 text-[1.75rem] leading-none font-semibold">
                     {{ $tile['count'] }}
                     @if ($needsAttention)
                         <span class="h-2 w-2 rounded-full {{ $tile['dot'] }}" aria-hidden="true"></span>
                     @endif
                 </span>
-                <span class="mt-2 text-sm leading-snug text-slate-700">{{ $tile['label'] }}</span>
+                <span class="mt-2 text-[0.8125rem] leading-snug hyphens-auto text-slate-700 min-[360px]:text-sm">{{ $tile['label'] }}</span>
             </a>
         @endforeach
     </div>

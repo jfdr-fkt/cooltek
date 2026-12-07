@@ -34,6 +34,91 @@ function initCookieNotice() {
     });
 }
 
+const THEME_KEY = 'cooltek_theme';
+
+/*
+ * Light/dark switch in the header. Until the person taps it, the page follows the phone's own
+ * setting (partials/js-flag applies it before the page is drawn). A tap saves the choice in this
+ * browser only (localStorage: no cookie, never sent to the server).
+ */
+function initThemeToggle() {
+    const buttons = [...document.querySelectorAll('[data-theme-toggle]')];
+    if (!buttons.length) return;
+
+    const root = document.documentElement;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const phoneIsDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const saved = () => {
+        try {
+            return window.localStorage.getItem(THEME_KEY);
+        } catch {
+            return null;
+        }
+    };
+    const wantsDark = () => {
+        const choice = saved();
+        return choice === 'dark' || (choice !== 'light' && phoneIsDark.matches);
+    };
+
+    const apply = (dark) => {
+        root.classList.toggle('dark', dark);
+        if (meta?.dataset.dark) meta.content = dark ? meta.dataset.dark : meta.dataset.light;
+        buttons.forEach((button) => button.setAttribute('aria-pressed', String(dark)));
+    };
+
+    /* The new colours spread out in a circle from the switch; an instant change with "reduce motion". */
+    const switchTo = (dark, button) => {
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (calm || typeof document.startViewTransition !== 'function') {
+            apply(dark);
+            return;
+        }
+
+        const box = button.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+        root.classList.add('theme-switching');
+        const transition = document.startViewTransition(() => apply(dark));
+        transition.ready
+            .then(() => {
+                root.animate(
+                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                    { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
+                );
+            })
+            .catch(() => {});
+        const done = () => root.classList.remove('theme-switching');
+        transition.finished.then(done, done);
+    };
+
+    buttons.forEach((button) => {
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            const dark = !root.classList.contains('dark');
+            try {
+                window.localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+            } catch {
+                /* Storage blocked: the switch still works on this page. */
+            }
+            switchTo(dark, button);
+        });
+    });
+
+    // Keep in step with the phone's setting (until a choice is made), other tabs, and the Back button.
+    phoneIsDark.addEventListener('change', () => apply(wantsDark()));
+    window.addEventListener('storage', (event) => {
+        if (event.key === THEME_KEY) apply(wantsDark());
+    });
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) apply(wantsDark());
+    });
+
+    apply(root.classList.contains('dark'));
+}
+
 /*
  * Booking wizard: shows one step at a time (What → When → Your details).
  * Without JavaScript all steps are shown as one form.
@@ -394,6 +479,7 @@ function initBackgroundVideo() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    initThemeToggle();
     initCookieNotice();
     initLightbox();
     initBackgroundVideo();

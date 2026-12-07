@@ -51,6 +51,9 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 # Apache: serve only public/, allow the .htaccess rules (routing, media lock-down),
 # hide version details, listen on the port the host gives ($PORT), and cap workers
 # so a small (512 MB) instance cannot run out of memory.
+# Built CSS/JS/fonts have a content hash in their names (a change means a new name), so
+# phones may keep them for a year without asking again; the sample pictures for a week.
+# A missing file is answered by Laravel (index.php), so a 404 is never cached this way.
 ENV PORT=10000
 RUN sed -ri 's!DocumentRoot /var/www/html!DocumentRoot /var/www/html/public!' /etc/apache2/sites-available/000-default.conf \
     && sed -ri 's!<VirtualHost \*:80>!<VirtualHost *:${PORT}>!' /etc/apache2/sites-available/000-default.conf \
@@ -65,6 +68,14 @@ RUN sed -ri 's!DocumentRoot /var/www/html!DocumentRoot /var/www/html/public!' /e
         '    AllowOverride All' \
         '    Require all granted' \
         '</Directory>' \
+        '<IfModule headers_module>' \
+        '    <Directory /var/www/html/public/build/assets>' \
+        '        Header set Cache-Control "public, max-age=31536000, immutable"' \
+        '    </Directory>' \
+        '    <Directory /var/www/html/public/images>' \
+        '        Header set Cache-Control "public, max-age=604800"' \
+        '    </Directory>' \
+        '</IfModule>' \
         > /etc/apache2/conf-available/zz-cooltek.conf \
     && a2enconf zz-cooltek \
     && a2enmod rewrite headers
