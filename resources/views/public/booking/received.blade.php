@@ -2,6 +2,8 @@
 
 @section('title', 'Request received')
 
+@use('App\Models\Booking')
+
 @section('content')
     <div class="text-center">
         <div class="rise mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
@@ -22,16 +24,20 @@
 
     <dl class="rise mt-6 divide-y divide-line border-y border-line [animation-delay:200ms]">
         <div class="flex justify-between gap-4 py-3">
-            <dt class="text-slate-600">Service</dt>
-            <dd class="text-right font-medium">{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</dd>
+            <dt class="text-slate-600">{{ Str::plural('Service', $booking->services->count()) }}</dt>
+            <dd class="text-right font-medium">
+                @foreach ($booking->services as $service)
+                    <span class="block">{{ $service->type_name }} · {{ Booking::unitsText($service->pivot->units_count) }}</span>
+                @endforeach
+            </dd>
         </div>
         <div class="flex justify-between gap-4 py-3">
             <dt class="text-slate-600">Preferred day</dt>
             <dd class="text-right font-medium">{{ $booking->preferred_date->format('l, F j') }}</dd>
         </div>
         <div class="flex justify-between gap-4 py-3">
-            <dt class="text-slate-600">Town</dt>
-            <dd class="text-right font-medium">{{ $booking->area->area_name }}</dd>
+            <dt class="text-slate-600">Place</dt>
+            <dd class="text-right font-medium">{{ collect([$booking->barangay?->barangay_name, $booking->area->area_name])->filter()->join(', ') }}</dd>
         </div>
     </dl>
 

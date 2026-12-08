@@ -29,7 +29,7 @@
                 @endforeach
             </select>
         </div>
-        <div class="flex items-end gap-2">
+        <div class="col-span-2 flex items-end gap-2 md:col-span-1">
             <button type="submit" class="btn btn-primary flex-1">Filter</button>
             <a href="{{ route('admin.activity') }}" class="btn btn-secondary">Clear</a>
         </div>

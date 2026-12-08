@@ -2,6 +2,8 @@
 
 @section('title', 'New booking')
 
+@use('App\Support\BookingWindow')
+
 @section('content')
     <x-back :href="url()->previous() !== url()->current() ? url()->previous() : route('admin.today')" />
 
@@ -29,44 +31,14 @@
             </fieldset>
 
             <fieldset>
-                <legend class="label">Service</legend>
-                <div class="space-y-2">
-                    @foreach ($services as $service)
-                        <div>
-                            <input type="radio" class="peer sr-only" id="service-{{ $service->service_type_id }}" name="service_type_id" value="{{ $service->service_type_id }}"
-                                   @checked((int) old('service_type_id', $services->first()->service_type_id) === $service->service_type_id) required>
-                            <label for="service-{{ $service->service_type_id }}" class="option min-h-14 py-2.5">
-                                <span class="option-icon h-9 w-9"><x-icon :name="$service->icon()" class="h-5 w-5" /></span>
-                                <span class="min-w-0 flex-1 font-semibold">{{ $service->type_name }}</span>
-                                <span class="option-mark" aria-hidden="true"><x-icon name="check" class="h-4 w-4" /></span>
-                            </label>
-                        </div>
-                    @endforeach
-                </div>
-                <x-field-error name="service_type_id" />
+                <legend class="label">Services <span class="font-normal text-slate-600">(tick all they need)</span></legend>
+                <x-service-picker :services="$services" :selected="old('services', [$services->first()?->service_type_id])" compact />
             </fieldset>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label for="area_id" class="label">Town</label>
-                    <select id="area_id" name="area_id" class="input" required>
-                        <option value="">Choose…</option>
-                        @foreach ($areas as $area)
-                            <option value="{{ $area->area_id }}" @selected((int) old('area_id') === $area->area_id)>{{ $area->area_name }}{{ $area->servicing_covered ? '' : ' (install only)' }}</option>
-                        @endforeach
-                    </select>
-                    <x-field-error name="area_id" />
-                </div>
-                <div>
-                    <label for="units_count" class="label">Units</label>
-                    <input type="number" id="units_count" name="units_count" class="input" inputmode="numeric" min="1" max="{{ config('cooltek.booking.max_units') }}" value="{{ old('units_count', 1) }}" required>
-                    <x-field-error name="units_count" />
-                </div>
-            </div>
-
             <div>
-                <label for="preferred_date" class="label">Day they want</label>
-                <input type="date" id="preferred_date" name="preferred_date" class="input" required min="{{ now()->format('Y-m-d') }}" value="{{ old('preferred_date') }}">
+                <label for="preferred_date" class="label">Day they want <span class="font-normal text-slate-600">(up to {{ BookingWindow::aheadLabel() }} ahead)</span></label>
+                <input type="date" id="preferred_date" name="preferred_date" class="input" required
+                       min="{{ now()->format('Y-m-d') }}" max="{{ BookingWindow::lastDay()->format('Y-m-d') }}" value="{{ old('preferred_date') }}">
                 <x-field-error name="preferred_date" />
             </div>
         </div>
@@ -85,10 +57,20 @@
             </div>
 
             <div>
-                <label for="service_address" class="label">Address</label>
-                <textarea id="service_address" name="service_address" class="input" rows="2" maxlength="255" placeholder="House no., street or purok, barangay, landmark" required>{{ old('service_address') }}</textarea>
-                <x-field-error name="service_address" />
+                <label for="area_id" class="label">Town</label>
+                <select id="area_id" name="area_id" class="input" required>
+                    <option value="">Choose…</option>
+                    @foreach ($areas as $area)
+                        <option value="{{ $area->area_id }}" data-locality="{{ $area->locality }}" data-servicing="{{ $area->servicing_covered ? '1' : '0' }}"
+                                @selected((int) old('area_id') === $area->area_id)>{{ $area->area_name }}{{ $area->servicing_covered ? '' : ' (install only)' }}</option>
+                    @endforeach
+                </select>
+                <x-field-error name="area_id" />
             </div>
+
+            <x-barangay-select :areas="$areas" />
+
+            <x-address-field :areas="$areas" />
 
             <div>
                 <label for="problem_description" class="label">Notes <span class="font-normal text-slate-600">(optional)</span></label>

@@ -2,7 +2,8 @@
 
 @section('title', 'Book a service')
 
-@use('App\Enums\GuideUnit')
+@use('App\Enums\DayLevel')
+@use('App\Support\BookingWindow')
 @use('Carbon\CarbonImmutable')
 
 @section('content')
@@ -13,17 +14,22 @@
         </div>
     @else
         @php
-            $days = $calendar[$selectedService] ?? reset($calendar);
-            $unitsLabels = $services->mapWithKeys(fn ($s) => [
-                $s->service_type_id => $s->guide_unit === GuideUnit::Units ? 'How many units to install?' : 'How many aircon units?',
-            ]);
+            // The days as busy as the busiest service picked (app.js redoes this on every tick).
+            $dates = array_column(reset($calendar), 'date');
+            $days = array_map(fn (string $date): array => [
+                'date' => $date,
+                'level' => DayLevel::worst(...array_map(
+                    fn (int $id): DayLevel => DayLevel::from(collect($calendar[$id] ?? [])->firstWhere('date', $date)['level'] ?? 'open'),
+                    $selectedServices,
+                )),
+            ], $dates);
 
             // The wizard opens on the first step with an error after a failed send, else on step 1
             // (app.js decides the same). Drawn that way from the start, so nothing moves on load.
             $stepFields = [
-                ['service_type_id', 'units_count', 'area_id'],
+                ['services', 'services.*', 'units', 'units.*', 'area_id'],
                 ['preferred_date'],
-                ['full_name', 'contact_number', 'service_address', 'problem_description', 'consent', 'form'],
+                ['full_name', 'contact_number', 'barangay_id', 'service_address', 'problem_description', 'consent', 'form'],
             ];
             $startStep = collect($stepFields)->search(fn (array $fields): bool => $errors->hasAny($fields)) ?: 0;
         @endphp
@@ -41,7 +47,8 @@
             <x-error-summary />
         </div>
 
-        <form id="booking-form" method="POST" action="{{ route('booking.store') }}" class="overflow-x-clip" data-wizard>
+        {{-- The clip keeps sliding steps from widening the page; the 8px margin around it leaves room for rings and focus outlines. --}}
+        <form id="booking-form" method="POST" action="{{ route('booking.store') }}" class="-mx-2 overflow-x-clip px-2" data-wizard>
             @csrf
             <x-bot-trap />
 
@@ -50,48 +57,9 @@
                 <h2 id="step-what" tabindex="-1" class="text-xl font-semibold outline-none">What do you need?</h2>
 
                 <fieldset>
-                    <legend class="sr-only">Service</legend>
-                    <div class="space-y-2.5">
-                        @foreach ($services as $service)
-                            <div>
-                                <input type="radio" class="peer sr-only" name="service_type_id"
-                                       id="service-{{ $service->service_type_id }}"
-                                       value="{{ $service->service_type_id }}"
-                                       data-name="{{ $service->type_name }}"
-                                       data-units-label="{{ $unitsLabels[$service->service_type_id] }}"
-                                       data-install="{{ $service->isInstallation() ? '1' : '0' }}"
-                                       @checked($selectedService === $service->service_type_id) required>
-                                <label for="service-{{ $service->service_type_id }}" class="option">
-                                    <span class="option-icon"><x-icon :name="$service->icon()" /></span>
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block font-semibold">{{ $service->type_name }}</span>
-                                        @if ($service->description)
-                                            <span class="block text-sm text-slate-600">{{ $service->description }}</span>
-                                        @endif
-                                    </span>
-                                    <span class="option-mark" aria-hidden="true"><x-icon name="check" class="h-4 w-4" /></span>
-                                </label>
-                            </div>
-                        @endforeach
-                    </div>
-                    <x-field-error name="service_type_id" />
+                    <legend class="mb-3 text-slate-600">Tick everything you need. One visit can do several.</legend>
+                    <x-service-picker :services="$services" :selected="$selectedServices" />
                 </fieldset>
-
-                <div>
-                    <label for="units_count" class="label" id="units-label">{{ $unitsLabels[$selectedService] ?? 'How many units?' }}</label>
-                    <div class="stepper" data-stepper>
-                        <button type="button" class="stepper-btn js-only" data-step-by="-1" aria-label="One less">
-                            <x-icon name="minus" />
-                        </button>
-                        <input type="number" id="units_count" name="units_count" class="input w-24 text-center text-xl font-semibold" inputmode="numeric"
-                               min="1" max="{{ config('cooltek.booking.max_units') }}" value="{{ old('units_count', 1) }}" required
-                               @error('units_count') aria-invalid="true" aria-describedby="units_count-error" @enderror>
-                        <button type="button" class="stepper-btn js-only" data-step-by="1" aria-label="One more">
-                            <x-icon name="plus" />
-                        </button>
-                    </div>
-                    <x-field-error name="units_count" />
-                </div>
 
                 <fieldset>
                     <legend class="label">Your town</legend>
@@ -99,7 +67,7 @@
                         @foreach ($areas as $area)
                             <div>
                                 <input type="radio" class="peer sr-only" name="area_id" id="area-{{ $area->area_id }}" value="{{ $area->area_id }}"
-                                       data-name="{{ $area->area_name }}" data-servicing="{{ $area->servicing_covered ? '1' : '0' }}"
+                                       data-name="{{ $area->area_name }}" data-locality="{{ $area->locality }}" data-servicing="{{ $area->servicing_covered ? '1' : '0' }}"
                                        @checked((int) old('area_id') === $area->area_id) required>
                                 <label for="area-{{ $area->area_id }}" class="choice h-full">{{ $area->area_name }}</label>
                             </div>
@@ -122,6 +90,13 @@
                 <h2 id="step-when" tabindex="-1" class="text-xl font-semibold outline-none">Pick a day</h2>
 
                 <p class="text-slate-600">Pick the day that suits you. We call or text to set the time.</p>
+                <p class="flex items-start gap-2 text-sm text-slate-600">
+                    <x-icon name="clock" class="h-5 w-5 shrink-0 text-slate-500" />
+                    <span>
+                        Up to {{ BookingWindow::aheadLabel() }} ahead.
+                        Requests for the next day close at {{ BookingWindow::cutoffLabel() }}@if ($pastCutoff), so the first open day is {{ CarbonImmutable::parse($dates[0])->format('l') }}@endif.
+                    </span>
+                </p>
 
                 {{-- Only days that need a warning are marked; the others are plain. --}}
                 <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700" aria-label="Marks">
@@ -142,11 +117,11 @@
                                        id="day-{{ $day['date'] }}" value="{{ $day['date'] }}"
                                        data-long="{{ $date->format('D, M j') }}"
                                        @checked(old('preferred_date') === $day['date'])
-                                       @disabled($day['level'] === 'closed') required>
-                                <label for="day-{{ $day['date'] }}" class="day" data-level="{{ $day['level'] }}">
+                                       @disabled($day['level'] === DayLevel::Closed) required>
+                                <label for="day-{{ $day['date'] }}" class="day" data-level="{{ $day['level']->value }}">
                                     <span class="text-xs font-medium">{{ $date->format('D') }}<span class="sr-only"> {{ $date->format('F') }}</span></span>
                                     <span class="text-2xl leading-tight font-semibold">{{ $date->format('j') }}</span>
-                                    <span class="day-level">@if ($day['level'] !== 'open'){{ \App\Enums\DayLevel::from($day['level'])->shortLabel() }}@endif</span>
+                                    <span class="day-level">@if ($day['level'] !== DayLevel::Open){{ $day['level']->shortLabel() }}@endif</span>
                                 </label>
                             </div>
                         @endforeach
@@ -167,7 +142,7 @@
 
                 <div class="js-only divide-y divide-line rounded-2xl bg-slate-50 px-4 ring-1 ring-line">
                     <button type="button" class="flex w-full items-center gap-3 py-3 text-left" data-goto="0">
-                        <span class="min-w-0 flex-1"><span data-summary="service"></span> · <span data-summary="units"></span> · <span data-summary="area"></span></span>
+                        <span class="min-w-0 flex-1"><span data-summary="services"></span> · <span data-summary="area"></span></span>
                         <span class="shrink-0 text-sm font-medium text-brand-700 underline">Change</span>
                     </button>
                     <button type="button" class="flex w-full items-center gap-3 py-3 text-left" data-goto="1">
@@ -192,13 +167,9 @@
                     <x-field-error name="contact_number" />
                 </div>
 
-                <div>
-                    <label for="service_address" class="label">Address</label>
-                    <textarea id="service_address" name="service_address" class="input" rows="2" autocomplete="street-address" maxlength="255" required
-                              placeholder="House no., street or purok, barangay, landmark"
-                              @error('service_address') aria-invalid="true" aria-describedby="service_address-error" @enderror>{{ old('service_address') }}</textarea>
-                    <x-field-error name="service_address" />
-                </div>
+                <x-barangay-select :areas="$areas" />
+
+                <x-address-field :areas="$areas" autocomplete="street-address" />
 
                 <div>
                     <label for="problem_description" class="label">Problem <span class="font-normal text-slate-600">(optional)</span></label>

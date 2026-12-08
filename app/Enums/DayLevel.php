@@ -58,4 +58,25 @@ enum DayLevel: string
     {
         return $this !== self::Closed;
     }
+
+    /**
+     * The most limiting of the given levels (Open, then Getting busy, Full, Closed). A booking with
+     * several services needs room in each of them, so its day is as busy as its busiest service.
+     */
+    public static function worst(self ...$levels): self
+    {
+        $order = self::cases();
+
+        return array_reduce(
+            $levels,
+            fn (self $worst, self $level): self => array_search($level, $order, true) > array_search($worst, $order, true) ? $level : $worst,
+            self::Open,
+        );
+    }
+
+    /** Staff must tick "Accept anyway" to put a job on a Full or Closed day. */
+    public function needsOverride(): bool
+    {
+        return $this === self::Full || $this === self::Closed;
+    }
 }

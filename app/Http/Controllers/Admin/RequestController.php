@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\BookingStatus;
+use App\Enums\DayLevel;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\ServiceType;
@@ -22,19 +23,27 @@ class RequestController extends Controller
         $status = $tab === 'waitlist' ? BookingStatus::Waitlisted : BookingStatus::Pending;
 
         $requests = Booking::query()
-            ->with(['customer:customer_id,full_name', 'serviceType', 'area:area_id,area_name'])
+            ->with(['customer:customer_id,full_name', 'services', 'area:area_id,area_name'])
             ->status($status)
             ->orderBy('created_at')
             ->orderBy('booking_id')
             ->paginate(15)
             ->withQueryString();
 
-        // One availability calculation for all days on this page (no query per card).
+        // One availability calculation for all days on this page (no query per card). Each request
+        // shows the level of its day for its busiest service.
         $levels = [];
         if ($requests->isNotEmpty()) {
             $dates = $requests->getCollection()->map->preferred_date;
-            $services = ServiceType::whereIn('service_type_id', $requests->getCollection()->pluck('service_type_id')->unique())->get();
-            $levels = $availability->range($dates->min(), $dates->max(), $services);
+            $services = $requests->getCollection()->flatMap->services->unique('service_type_id')->values();
+            $range = $availability->range($dates->min(), $dates->max(), $services);
+
+            foreach ($requests as $booking) {
+                $day = $booking->preferred_date->format('Y-m-d');
+                $levels[$booking->booking_id] = DayLevel::worst(...$booking->services->map(
+                    fn (ServiceType $service): DayLevel => $range[$service->service_type_id][$day]['level'],
+                )->all());
+            }
         }
 
         $counts = Booking::query()

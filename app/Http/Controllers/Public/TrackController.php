@@ -52,7 +52,7 @@ class TrackController extends Controller
             return redirect()->route('track.create');
         }
 
-        $booking->load(['serviceType', 'area', 'technicians']);
+        $booking->load(['services', 'area', 'technicians']);
 
         return view('public.track.show', ['booking' => $booking]);
     }

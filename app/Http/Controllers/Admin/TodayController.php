@@ -19,7 +19,7 @@ class TodayController extends Controller
         $services = ServiceType::active()->orderBy('service_type_id')->get();
 
         $jobs = Booking::query()
-            ->with(['customer:customer_id,full_name', 'serviceType:service_type_id,type_name', 'area:area_id,area_name', 'technicians:user_id,full_name'])
+            ->with(['customer:customer_id,full_name', 'services', 'area:area_id,area_name', 'technicians:user_id,full_name'])
             ->status(...BookingStatus::onAgenda())
             ->onDate($today)
             ->agendaOrder()

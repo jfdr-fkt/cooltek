@@ -35,53 +35,66 @@ class DemoSeeder extends Seeder
         $cleaning = ServiceType::where('type_name', 'Cleaning')->firstOrFail();
         $repair = ServiceType::where('type_name', 'like', 'Repair%')->firstOrFail();
         $install = ServiceType::where('type_name', 'Installation')->firstOrFail();
-        $areas = ServiceArea::pluck('area_id', 'area_name');
+        $areas = ServiceArea::with('barangays')->get()->keyBy('area_name');
         $techs = User::where('role', 'technician')->orderBy('user_id')->pluck('user_id')->all();
         $admin = User::where('role', 'admin')->orderBy('user_id')->value('user_id');
         $today = CarbonImmutable::today();
 
         $demo = [
-            // name, phone, area, service, offset days, status, time, units, tech index
-            ['Sample Customer A', '09990000101', 'Tagum', $cleaning, 0, BookingStatus::Completed, '09:00', 1, 0],
-            ['Sample Customer B', '09990000102', 'Tagum', $cleaning, 0, BookingStatus::InProgress, '11:00', 2, 1],
-            ['Sample Customer C', '09990000103', 'Mawab', $install, 0, BookingStatus::Scheduled, '14:00', 1, 0],
-            ['Sample Customer D', '09990000104', 'Mabini', $cleaning, 0, BookingStatus::Confirmed, '16:30', 1, null],
-            ['Sample Customer E', '09990000105', 'Panabo', $cleaning, 1, BookingStatus::Scheduled, '09:00', 1, 2],
-            ['Sample Customer F', '09990000106', 'Panabo', $cleaning, 1, BookingStatus::Scheduled, '10:30', 1, 2],
-            ['Sample Customer G', '09990000107', 'Tagum', $cleaning, 1, BookingStatus::Confirmed, '13:00', 1, null],
-            ['Sample Customer H', '09990000108', 'Maco', $repair, 2, BookingStatus::Pending, null, 1, null],
-            ['Sample Customer I', '09990000109', 'Other location', $install, 3, BookingStatus::Pending, null, 2, null],
-            ['Sample Customer J', '09990000110', 'Pantukan', $cleaning, 1, BookingStatus::Waitlisted, null, 1, null],
+            // name, phone, area, [service id => units], offset days, status, time, tech indexes (a crew when several)
+            ['Sample Customer A', '09990000101', 'Tagum', [$cleaning->service_type_id => 1], 0, BookingStatus::Completed, '09:00', [0]],
+            ['Sample Customer B', '09990000102', 'Tagum', [$cleaning->service_type_id => 2], 0, BookingStatus::InProgress, '11:00', [1]],
+            ['Sample Customer C', '09990000103', 'Mawab', [$install->service_type_id => 1], 0, BookingStatus::Scheduled, '14:00', [0, 1]],
+            ['Sample Customer D', '09990000104', 'Mabini', [$cleaning->service_type_id => 1], 0, BookingStatus::Confirmed, '16:30', []],
+            ['Sample Customer E', '09990000105', 'Panabo', [$cleaning->service_type_id => 1], 1, BookingStatus::Scheduled, '09:00', [2]],
+            ['Sample Customer F', '09990000106', 'Panabo', [$cleaning->service_type_id => 1], 1, BookingStatus::Scheduled, '10:30', [2]],
+            ['Sample Customer G', '09990000107', 'Tagum', [$cleaning->service_type_id => 1], 1, BookingStatus::Confirmed, '13:00', []],
+            ['Sample Customer H', '09990000108', 'Maco', [$repair->service_type_id => 1], 2, BookingStatus::Pending, null, []],
+            ['Sample Customer I', '09990000109', 'Other location', [$install->service_type_id => 2], 3, BookingStatus::Pending, null, []],
+            ['Sample Customer J', '09990000110', 'Pantukan', [$cleaning->service_type_id => 1], 1, BookingStatus::Waitlisted, null, []],
+            // One visit, three jobs: cleaning of the old units, a repair, and installation in the new rooms.
+            ['Sample Customer K', '09990000111', 'Tagum', [$cleaning->service_type_id => 3, $repair->service_type_id => 1, $install->service_type_id => 2], 2, BookingStatus::Pending, null, []],
         ];
 
-        foreach ($demo as [$name, $phone, $area, $service, $offset, $status, $time, $units, $tech]) {
-            $customer = Customer::findByPhone($phone) ?? Customer::create([
-                'area_id' => $areas[$area],
-                'full_name' => $name,
-                'contact_number' => $phone,
-                'address' => 'Purok 1, Sample Barangay, '.$area,
-            ]);
+        foreach ($demo as [$name, $phone, $areaName, $services, $offset, $status, $time, $crew]) {
+            $area = $areas[$areaName];
+            // A real barangay of the town (the first on its list); "Other location" has none.
+            $barangay = $area->barangays->first();
+            $street = $barangay ? 'Purok 1' : 'Purok 1, Sample Barangay, Sample Town';
+            ksort($services);
 
             $date = $today->addDays($offset);
             $booking = new Booking([
-                'customer_id' => $customer->customer_id,
-                'service_type_id' => $service->service_type_id,
-                'area_id' => $areas[$area],
+                'service_type_id' => array_key_first($services),
+                'area_id' => $area->area_id,
+                'barangay_id' => $barangay?->barangay_id,
                 'source' => $offset % 2 === 0 ? 'link' : 'messenger',
-                'service_address' => 'Purok 1, Sample Barangay, '.$area,
+                'service_address' => $street,
                 'preferred_date' => $date,
                 'scheduled_date' => $time ? $date : null,
                 'scheduled_time' => $time,
-                'units_count' => $units,
-                'problem_description' => $service->is($repair) ? 'Not cooling, makes a loud noise.' : null,
+                'units_count' => array_sum($services),
+                'problem_description' => isset($services[$repair->service_type_id]) ? 'Not cooling, makes a loud noise.' : null,
             ]);
+
+            $customer = Customer::findByPhone($phone) ?? Customer::create([
+                'area_id' => $area->area_id,
+                'full_name' => $name,
+                'contact_number' => $phone,
+                'address' => $booking->fullAddress(),
+            ]);
+
+            $booking->customer_id = $customer->customer_id;
             $booking->status = $status;
             $booking->confirmed_by = $time ? $admin : null;
             $booking->reference_code = ReferenceCode::generate('CT', fn ($c) => Booking::where('reference_code', $c)->exists());
             $booking->save();
 
-            if ($tech !== null && isset($techs[$tech])) {
-                $booking->technicians()->attach($techs[$tech], ['assigned_at' => now()]);
+            $booking->services()->attach(array_map(fn (int $units): array => ['units_count' => $units], $services));
+
+            $members = array_values(array_filter(array_map(fn (int $index): ?int => $techs[$index] ?? null, $crew)));
+            if ($members !== []) {
+                $booking->technicians()->attach(array_fill_keys($members, ['assigned_at' => now()]));
             }
         }
 

@@ -4,17 +4,17 @@
 
 @use('App\Enums\BookingStatus')
 @use('App\Enums\DayLevel')
-@use('App\Enums\UserRole')
+@use('App\Models\Booking')
 @use('App\Support\PhoneNumber')
 
 @php
     $status = $booking->status;
-    $dayIsFull = in_array($dayInfo['level'], [DayLevel::Full, DayLevel::Closed], true);
-    $assignedId = $booking->technicians->first()?->user_id;
+    $dayLevel = DayLevel::worst(...array_column($dayInfos, 'level'));
+    $crew = $booking->technicians->pluck('user_id')->all();
     $isNew = in_array($status, [BookingStatus::Pending, BookingStatus::Waitlisted], true);
     $onSchedule = in_array($status, [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed], true);
     $phone = $booking->customer->contact_number;
-    $mapsQuery = urlencode($booking->service_address.', '.$booking->area->area_name.', Davao del Norte, Philippines');
+    $mapsQuery = urlencode($booking->mapsQuery());
     $back = $isNew ? route('admin.requests.index', $status === BookingStatus::Waitlisted ? ['tab' => 'waitlist'] : []) : route('admin.schedule', ['date' => $booking->effectiveDate()->format('Y-m-d')]);
 @endphp
 
@@ -44,10 +44,12 @@
     <section class="card mt-4" aria-labelledby="details-heading">
         <h2 id="details-heading" class="sr-only">Details</h2>
         <ul class="space-y-3">
-            <li class="flex items-center gap-3">
-                <span class="list-icon"><x-icon :name="$booking->serviceType->icon()" /></span>
-                <span>{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</span>
-            </li>
+            @foreach ($booking->services as $service)
+                <li class="flex items-center gap-3">
+                    <span class="list-icon"><x-icon :name="$service->icon()" /></span>
+                    <span>{{ $service->type_name }} · {{ Booking::unitsText($service->pivot->units_count) }}</span>
+                </li>
+            @endforeach
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="calendar" /></span>
                 <span>
@@ -61,9 +63,9 @@
             </li>
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="map-pin" /></span>
-                <span>
+                <span class="min-w-0">
                     <span class="block">{{ $booking->service_address }}</span>
-                    <span class="block text-sm text-slate-600">{{ $booking->area->area_name }}</span>
+                    <span class="block text-sm text-slate-600">{{ collect([$booking->barangay?->barangay_name, $booking->area->locality ?? $booking->area->area_name])->filter()->join(', ') }}</span>
                 </span>
             </li>
             @if ($phone)
@@ -99,7 +101,11 @@
     @unless ($status->isFinal())
         <section class="card mt-4" aria-labelledby="day-heading">
             <h2 id="day-heading" class="mb-2 font-semibold">{{ $booking->effectiveDate()->format('l, M j') }}</h2>
-            <x-level-bar :info="$dayInfo" :service="$booking->serviceType" />
+            <div class="space-y-3">
+                @foreach ($booking->services as $service)
+                    <x-level-bar :info="$dayInfos[$service->service_type_id]" :service="$service" />
+                @endforeach
+            </div>
         </section>
     @endunless
 
@@ -122,21 +128,18 @@
                         <x-field-error name="scheduled_time" />
                     </div>
                 </div>
-                <div>
-                    <label for="technician_id" class="label">Technician</label>
-                    <select id="technician_id" name="technician_id" class="input">
-                        <option value="">Decide later</option>
-                        @foreach ($staff as $person)
-                            <option value="{{ $person->user_id }}" @selected((int) old('technician_id') === $person->user_id)>{{ $person->full_name }}{{ $person->role === UserRole::Admin ? ' (admin)' : '' }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <fieldset>
+                    <legend class="label">Technicians <span class="font-normal text-slate-600">(one or more, or decide later)</span></legend>
+                    <x-crew-picker :staff="$staff" :selected="old('technician_ids', [])" prefix="confirm-crew" />
+                    <x-field-error name="technician_ids" />
+                    <x-field-error name="technician_ids.*" />
+                </fieldset>
 
                 <input type="hidden" name="override" value="0">
-                @if ($dayIsFull || $errors->has('override'))
+                @if ($dayLevel->needsOverride() || $errors->has('override'))
                     <div class="flex items-start gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
                         <input type="checkbox" id="override" name="override" value="1" class="check" @checked(old('override'))>
-                        <label for="override" class="font-medium text-amber-950">The day is {{ strtolower($dayInfo['level']->label()) }}. Accept anyway.</label>
+                        <label for="override" class="font-medium text-amber-950">The day is {{ strtolower($dayLevel->label()) }}. Accept anyway.</label>
                     </div>
                     <x-field-error name="override" />
                 @endif
@@ -169,18 +172,18 @@
 
     {{-- On the schedule: technician, move, cancel --}}
     @if ($onSchedule)
-        <section @class(['card mt-4', 'ring-2 ring-rose-400' => ! $assignedId]) aria-labelledby="assign-heading">
-            <h2 id="assign-heading" class="text-lg font-semibold">{{ $assignedId ? 'Technician' : 'Pick a technician' }}</h2>
-            <form method="POST" action="{{ route('admin.bookings.assign', $booking) }}" class="mt-3 flex gap-2">
+        <section @class(['card mt-4', 'ring-2 ring-rose-400' => $crew === []]) aria-labelledby="assign-heading">
+            <h2 id="assign-heading" class="text-lg font-semibold">{{ $crew === [] ? 'Pick the technicians' : 'Technicians' }}</h2>
+            <p class="text-sm text-slate-600">Tick everyone going. Each of them sees the job on their phone.</p>
+            <form method="POST" action="{{ route('admin.bookings.assign', $booking) }}" class="mt-3 space-y-3">
                 @csrf
-                <label for="assign-technician" class="sr-only">Technician</label>
-                <select id="assign-technician" name="technician_id" class="input" required>
-                    <option value="">Choose…</option>
-                    @foreach ($staff as $person)
-                        <option value="{{ $person->user_id }}" @selected($assignedId === $person->user_id)>{{ $person->full_name }}{{ $person->role === UserRole::Admin ? ' (admin)' : '' }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="btn btn-primary shrink-0">Save</button>
+                <fieldset>
+                    <legend class="sr-only">Technicians for this job</legend>
+                    <x-crew-picker :staff="$staff" :selected="old('technician_ids', $crew)" prefix="assign-crew" />
+                </fieldset>
+                <x-field-error name="technician_ids" />
+                <x-field-error name="technician_ids.*" />
+                <button type="submit" class="btn btn-primary w-full">Save</button>
             </form>
         </section>
 
@@ -244,7 +247,7 @@
                     <li>
                         <a href="{{ route('admin.bookings.show', $previous) }}" class="list-row">
                             <span class="flex-1">
-                                <span class="block">{{ $previous->serviceType->type_name }} · {{ $previous->effectiveDate()->format('M j, Y') }}</span>
+                                <span class="block">{{ $previous->services->pluck('type_name')->join(' + ') }} · {{ $previous->effectiveDate()->format('M j, Y') }}</span>
                                 <span class="block font-mono text-sm text-slate-600">{{ $previous->reference_code }}</span>
                             </span>
                             <x-status-badge :status="$previous->status" />

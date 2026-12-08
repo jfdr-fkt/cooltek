@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\DayStatus;
 use App\Models\User;
+use App\Services\AvailabilityService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,7 @@ class BookingWorkflowTest extends TestCase
             ->post(route('admin.bookings.confirm', $booking), [
                 'scheduled_date' => $day,
                 'scheduled_time' => '09:30',
-                'technician_id' => $this->tech->user_id,
+                'technician_ids' => [$this->tech->user_id],
             ])->assertSessionHasNoErrors();
 
         $booking->refresh();
@@ -69,21 +70,153 @@ class BookingWorkflowTest extends TestCase
 
     public function test_closed_day_override_blocks_public_requests(): void
     {
+        $this->travelTo(CarbonImmutable::today()->setTime(9, 0));
         $day = CarbonImmutable::tomorrow();
+        $cleaning = $this->service('Cleaning')->service_type_id;
         DayStatus::create(['status_date' => $day, 'status' => 'closed', 'set_by' => $this->admin->user_id]);
 
         $this->post('/book', [
-            'service_type_id' => $this->service('Cleaning')->service_type_id,
+            'services' => [$cleaning],
+            'units' => [$cleaning => 1],
             'area_id' => $this->area('Tagum')->area_id,
+            'barangay_id' => $this->barangay('Tagum', 'Apokon')->barangay_id,
             'preferred_date' => $day->format('Y-m-d'),
-            'units_count' => 1,
             'full_name' => 'Juan Dela Cruz',
             'contact_number' => '09171234567',
-            'service_address' => 'Purok 1, Apokon',
+            'service_address' => 'Purok 1',
             'consent' => '1',
         ] + $this->botTrap())->assertSessionHasErrors('preferred_date');
 
         $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_admin_sends_a_crew_and_each_member_can_work_the_job(): void
+    {
+        $second = User::factory()->create();
+        $other = User::factory()->create();
+        $booking = Booking::factory()->create();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.confirm', $booking), [
+                'scheduled_date' => CarbonImmutable::today()->format('Y-m-d'),
+                'scheduled_time' => '09:30',
+                'technician_ids' => [$this->tech->user_id, $second->user_id],
+            ])->assertSessionHasNoErrors();
+
+        $booking->refresh();
+        $this->assertSame(BookingStatus::Scheduled, $booking->status);
+        $this->assertEqualsCanonicalizing([$this->tech->user_id, $second->user_id], $booking->technicians->pluck('user_id')->all());
+
+        foreach ([$this->tech, $second] as $member) {
+            $this->actingAs($member)->get(route('tech.jobs.index'))->assertOk()->assertSee($booking->customer->full_name);
+            $this->get(route('tech.jobs.show', $booking))->assertOk()->assertSee('start job');
+        }
+
+        $this->actingAs($other)->get(route('tech.jobs.show', $booking))->assertForbidden();
+        $this->post(route('tech.jobs.start', $booking))->assertForbidden();
+
+        $this->actingAs($second)->post(route('tech.jobs.start', $booking))->assertRedirect(route('tech.jobs.show', $booking));
+        $this->assertSame(BookingStatus::InProgress, $booking->fresh()->status);
+    }
+
+    public function test_changing_the_crew_keeps_when_each_member_was_assigned(): void
+    {
+        $second = User::factory()->create();
+        $booking = Booking::factory()->scheduledOn(CarbonImmutable::tomorrow())->create();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.assign', $booking), ['technician_ids' => [$this->tech->user_id]])
+            ->assertSessionHasNoErrors();
+        $firstAssigned = $booking->technicians()->sole()->pivot->assigned_at;
+
+        $this->travel(2)->hours();
+        $this->post(route('admin.bookings.assign', $booking), ['technician_ids' => [$this->tech->user_id, $second->user_id]])
+            ->assertSessionHasNoErrors();
+
+        $crew = $booking->fresh()->technicians->keyBy('user_id');
+        $this->assertSame(BookingStatus::Scheduled, $booking->fresh()->status);
+        $this->assertEquals($firstAssigned, $crew[$this->tech->user_id]->pivot->assigned_at);
+        $this->assertNotEquals($firstAssigned, $crew[$second->user_id]->pivot->assigned_at);
+
+        // Taking one off the crew leaves the other.
+        $this->post(route('admin.bookings.assign', $booking), ['technician_ids' => [$second->user_id]])->assertSessionHasNoErrors();
+        $this->assertSame([$second->user_id], $booking->fresh()->technicians->pluck('user_id')->all());
+    }
+
+    public function test_a_crew_needs_someone_and_only_active_staff(): void
+    {
+        $booking = Booking::factory()->scheduledOn(CarbonImmutable::tomorrow())->create();
+        $inactive = User::factory()->create(['status' => 'inactive']);
+
+        $this->actingAs($this->admin)->post(route('admin.bookings.assign', $booking), [])
+            ->assertSessionHasErrors(['technician_ids' => 'Pick at least one technician.']);
+        $this->post(route('admin.bookings.assign', $booking), ['technician_ids' => [$this->tech->user_id, $inactive->user_id]])
+            ->assertSessionHasErrors('technician_ids.1');
+
+        $this->assertSame(0, $booking->technicians()->count());
+        $this->assertSame(BookingStatus::Confirmed, $booking->fresh()->status);
+    }
+
+    public function test_a_visit_with_several_services_counts_in_each_of_them(): void
+    {
+        $day = CarbonImmutable::tomorrow();
+        $cleaning = $this->service('Cleaning');
+        $installation = $this->service('Installation');
+        Booking::factory()->scheduledOn($day)->withServices([$cleaning->service_type_id => 2, $installation->service_type_id => 3])->create();
+
+        $days = app(AvailabilityService::class)->daysFor(collect([$cleaning, $installation]), $day);
+
+        // Cleaning counts houses (1 visit), installation counts units (3).
+        $this->assertSame(1, $days[$cleaning->service_type_id]['load']);
+        $this->assertSame(3, $days[$installation->service_type_id]['load']);
+
+        // A request with installation needs "Accept anyway" once installation is full, even if cleaning is not.
+        Booking::factory()->scheduledOn($day)->withServices([$installation->service_type_id => 2])->create();
+        $request = Booking::factory()->withServices([$cleaning->service_type_id => 1, $installation->service_type_id => 1])->create();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.confirm', $request), ['scheduled_date' => $day->format('Y-m-d'), 'scheduled_time' => '13:00'])
+            ->assertSessionHasErrors('override');
+    }
+
+    public function test_a_cancel_names_the_longest_waiting_request_that_shares_a_service(): void
+    {
+        $cleaning = $this->service('Cleaning')->service_type_id;
+        $repair = $this->service('Repair / Troubleshooting')->service_type_id;
+        $installation = $this->service('Installation')->service_type_id;
+
+        $booking = Booking::factory()->scheduledOn(CarbonImmutable::tomorrow())->withServices([$cleaning => 1])->create();
+        Booking::factory()->status(BookingStatus::Waitlisted)->withServices([$installation => 1])->create();
+        $sharesCleaning = Booking::factory()->status(BookingStatus::Waitlisted)->withServices([$repair => 1, $cleaning => 2])->create();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.cancel', $booking), ['reason' => 'Customer called'])
+            ->assertSessionHas('status', "{$booking->reference_code} cancelled. No fee applies. Next on the waiting list: {$sharesCleaning->reference_code}.");
+    }
+
+    public function test_staff_can_book_from_today_up_to_two_weeks_ahead(): void
+    {
+        $this->travelTo(CarbonImmutable::today()->setTime(18, 0));
+        $cleaning = $this->service('Cleaning')->service_type_id;
+        $form = fn (CarbonImmutable $day): array => [
+            'source' => 'call',
+            'services' => [$cleaning],
+            'units' => [$cleaning => 1],
+            'area_id' => $this->area('Panabo')->area_id,
+            'barangay_id' => $this->barangay('Panabo', 'Gredu (Pob.)')->barangay_id,
+            'preferred_date' => $day->format('Y-m-d'),
+            'full_name' => 'Pedro Penduko',
+            'contact_number' => '09181234567',
+            'service_address' => 'Purok 5',
+            'consent_verbal' => '1',
+        ];
+
+        $this->actingAs($this->admin)->post(route('admin.bookings.store'), $form(CarbonImmutable::today()->addDays(15)))
+            ->assertSessionHasErrors('preferred_date');
+
+        // After 5 PM too: staff know the day's plan, so today and tomorrow stay open for them.
+        $this->post(route('admin.bookings.store'), $form(CarbonImmutable::today()))->assertSessionHasNoErrors();
+        $this->assertSame('Purok 5, Gredu (Pob.), Panabo City, Davao del Norte', Booking::sole()->fullAddress());
     }
 
     public function test_invalid_status_change_is_refused(): void
@@ -159,7 +292,7 @@ class BookingWorkflowTest extends TestCase
             $this->actingAs($this->admin)->get(route('admin.bookings.show', $booking))->assertOk();
         }
 
-        $this->actingAs($this->admin)->get(route('admin.schedule'))->assertOk()->assertSee('Pick a technician');
+        $this->actingAs($this->admin)->get(route('admin.schedule'))->assertOk()->assertSee('Tick one or more');
 
         $this->actingAs($this->tech);
         $this->get(route('tech.jobs.show', $stages[3]))->assertOk()->assertSee('start job');

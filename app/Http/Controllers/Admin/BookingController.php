@@ -16,7 +16,6 @@ use App\Services\BookingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Booking detail and decisions (F3): confirm, waitlist, decline, cancel, assign, reschedule. */
@@ -26,16 +25,16 @@ class BookingController extends Controller
 
     public function show(Booking $booking, AvailabilityService $availability): View
     {
-        $booking->load(['customer.area', 'customer.units', 'serviceType', 'area', 'technicians', 'confirmedBy', 'report', 'unit', 'warranties']);
+        $booking->load(['customer.area', 'customer.units', 'services', 'area', 'barangay', 'technicians', 'confirmedBy', 'report', 'unit', 'warranties']);
 
         $day = $booking->scheduled_date ?? $booking->preferred_date;
 
         return view('admin.bookings.show', [
             'booking' => $booking,
-            'dayInfo' => $availability->dayFor($booking->serviceType, $day, $booking->booking_id),
+            'dayInfos' => $availability->daysFor($booking->services, $day, $booking->booking_id),
             'staff' => $this->assignableStaff(),
             'previousBookings' => $booking->customer->bookings()
-                ->with('serviceType:service_type_id,type_name')
+                ->with('services')
                 ->whereKeyNot($booking->booking_id)
                 ->latest('created_at')
                 ->limit(5)
@@ -47,7 +46,7 @@ class BookingController extends Controller
     {
         return view('admin.bookings.create', [
             'services' => ServiceType::active()->orderBy('service_type_id')->get(),
-            'areas' => ServiceArea::active()->orderByDesc('servicing_covered')->orderBy('area_name')->get(),
+            'areas' => ServiceArea::active()->with('barangays')->orderByDesc('servicing_covered')->orderBy('area_name')->get(),
         ]);
     }
 
@@ -69,7 +68,7 @@ class BookingController extends Controller
             $booking,
             $request->validated('scheduled_date'),
             $request->validated('scheduled_time'),
-            $request->validated('technician_id'),
+            $request->technicianIds(),
             $request->user(),
             $request->boolean('override'),
         );
@@ -94,13 +93,12 @@ class BookingController extends Controller
 
     public function assign(Request $request, Booking $booking): RedirectResponse
     {
-        $data = $request->validate([
-            'technician_id' => ['required', 'integer', Rule::exists('users', 'user_id')->where('status', 'active')],
-        ]);
+        $data = $request->validate(ConfirmBookingRequest::crewRules(required: true), ConfirmBookingRequest::crewMessages());
 
-        $this->bookings->assign($booking, (int) $data['technician_id'], $request->user());
+        $crew = array_map('intval', $data['technician_ids']);
+        $this->bookings->assign($booking, $crew, $request->user());
 
-        return back()->with('status', "Technician assigned to {$booking->reference_code}.");
+        return back()->with('status', (count($crew) === 1 ? 'Technician' : count($crew).' technicians')." assigned to {$booking->reference_code}.");
     }
 
     public function waitlist(Request $request, Booking $booking): RedirectResponse
@@ -127,9 +125,11 @@ class BookingController extends Controller
 
         $this->bookings->cancel($booking, $data['reason'], $request->user());
 
+        // The freed place goes to the longest-waiting request that shares a service with this one.
         $nextWaiting = Booking::status(BookingStatus::Waitlisted)
-            ->where('service_type_id', $booking->service_type_id)
+            ->whereHas('services', fn ($query) => $query->whereKey($booking->services()->pluck('service_types.service_type_id')))
             ->orderBy('created_at')
+            ->orderBy('booking_id')
             ->first();
 
         $message = "{$booking->reference_code} cancelled. No fee applies.";

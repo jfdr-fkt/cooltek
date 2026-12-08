@@ -21,18 +21,23 @@ class PublicBookingTest extends TestCase
     {
         parent::setUp();
         $this->seedReferenceData();
+        // Mornings, before the 5 PM cut-off, so "tomorrow" is open whatever time the tests run.
+        $this->travelTo(CarbonImmutable::today()->setTime(9, 0));
     }
 
     private function validForm(array $overrides = []): array
     {
+        $cleaning = $this->service('Cleaning')->service_type_id;
+
         return array_merge([
-            'service_type_id' => $this->service('Cleaning')->service_type_id,
+            'services' => [$cleaning],
+            'units' => [$cleaning => 2],
             'area_id' => $this->area('Tagum')->area_id,
+            'barangay_id' => $this->barangay('Tagum', 'Visayan Village')->barangay_id,
             'preferred_date' => CarbonImmutable::tomorrow()->format('Y-m-d'),
-            'units_count' => 2,
             'full_name' => 'Maria Santos',
             'contact_number' => '0917 123 4567',
-            'service_address' => 'Purok 3, Visayan Village',
+            'service_address' => 'Purok 3, near the chapel',
             'problem_description' => 'Weak airflow',
             'consent' => '1',
         ], $this->botTrap(), $overrides);
@@ -85,8 +90,8 @@ class PublicBookingTest extends TestCase
         $bookingRow = DB::table('bookings')->first();
 
         $this->assertStringNotContainsString('09171234567', $customerRow->contact_number);
-        $this->assertStringNotContainsString('Visayan', $customerRow->address);
-        $this->assertStringNotContainsString('Visayan', $bookingRow->service_address);
+        $this->assertStringNotContainsString('Purok', $customerRow->address);
+        $this->assertStringNotContainsString('Purok', $bookingRow->service_address);
         $this->assertSame(PhoneNumber::hash('09171234567'), $customerRow->contact_hash);
     }
 
@@ -149,14 +154,25 @@ class PublicBookingTest extends TestCase
     {
         $other = $this->area('Other location')->area_id;
 
-        $this->post('/book', $this->validForm(['area_id' => $other]))->assertSessionHasErrors('area_id');
+        $cleaning = $this->service('Cleaning')->service_type_id;
+        $installation = $this->service('Installation')->service_type_id;
+        $outside = ['area_id' => $other, 'barangay_id' => null, 'service_address' => 'Lot 2, Sample Street, Carmen, Davao del Norte'];
+
+        $this->post('/book', $this->validForm($outside))->assertSessionHasErrors('area_id');
+
+        // Adding installation does not make cleaning possible there.
+        $this->post('/book', $this->validForm($outside + [
+            'services' => [$cleaning, $installation],
+            'units' => [$cleaning => 1, $installation => 1],
+        ]))->assertSessionHasErrors('area_id');
         $this->assertDatabaseCount('bookings', 0);
 
-        $this->post('/book', $this->validForm([
-            'area_id' => $other,
-            'service_type_id' => $this->service('Installation')->service_type_id,
+        $this->post('/book', $this->validForm($outside + [
+            'services' => [$installation],
+            'units' => [$installation => 1],
         ]))->assertRedirect(route('booking.received'));
         $this->assertDatabaseCount('bookings', 1);
+        $this->assertSame('Lot 2, Sample Street, Carmen, Davao del Norte', Booking::sole()->fullAddress());
     }
 
     public function test_consent_is_required(): void
@@ -167,18 +183,135 @@ class PublicBookingTest extends TestCase
 
     public function test_input_is_validated(): void
     {
+        $cleaning = $this->service('Cleaning')->service_type_id;
+
         $this->post('/book', $this->validForm([
             'contact_number' => '12345',
             'full_name' => '<script>alert(1)</script>',
             'preferred_date' => CarbonImmutable::today()->format('Y-m-d'),
-            'units_count' => 999,
-        ]))->assertSessionHasErrors(['contact_number', 'full_name', 'preferred_date', 'units_count']);
+            'units' => [$cleaning => 999],
+        ]))->assertSessionHasErrors(['contact_number', 'full_name', 'preferred_date', 'units.'.$cleaning]);
 
         $this->post('/book', $this->validForm([
             'preferred_date' => CarbonImmutable::today()->addDays(60)->format('Y-m-d'),
         ]))->assertSessionHasErrors('preferred_date');
 
         $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_requests_for_tomorrow_close_at_5_pm(): void
+    {
+        $tomorrow = CarbonImmutable::tomorrow()->format('Y-m-d');
+
+        $this->travelTo(CarbonImmutable::today()->setTime(16, 59));
+        $this->post('/book', $this->validForm(['preferred_date' => $tomorrow]))->assertRedirect(route('booking.received'));
+
+        $this->travelTo(CarbonImmutable::today()->setTime(17, 0));
+        $this->post('/book', $this->validForm(['preferred_date' => $tomorrow, 'contact_number' => '09998887777']))
+            ->assertSessionHasErrors(['preferred_date' => 'Requests for tomorrow close at 5 PM. Please pick a day from '.CarbonImmutable::today()->addDays(2)->format('D, M j').' onward.']);
+
+        $this->post('/book', $this->validForm(['preferred_date' => CarbonImmutable::today()->addDays(2)->format('Y-m-d'), 'contact_number' => '09998887777']))
+            ->assertRedirect(route('booking.received'));
+        $this->assertDatabaseCount('bookings', 2);
+    }
+
+    public function test_bookings_go_up_to_two_weeks_ahead(): void
+    {
+        $this->post('/book', $this->validForm(['preferred_date' => CarbonImmutable::today()->addDays(15)->format('Y-m-d')]))
+            ->assertSessionHasErrors('preferred_date');
+
+        $this->post('/book', $this->validForm(['preferred_date' => CarbonImmutable::today()->addDays(14)->format('Y-m-d')]))
+            ->assertRedirect(route('booking.received'));
+    }
+
+    public function test_day_strip_starts_after_the_cut_off_and_ends_two_weeks_ahead(): void
+    {
+        $firstAndLast = fn (array $calendar): array => [reset($calendar)[0]['date'], last(reset($calendar))['date']];
+
+        $this->get(route('booking.create'))->assertViewHas('calendar', fn (array $calendar): bool => $firstAndLast($calendar) === [
+            CarbonImmutable::tomorrow()->format('Y-m-d'),
+            CarbonImmutable::today()->addDays(14)->format('Y-m-d'),
+        ]);
+
+        $this->travelTo(CarbonImmutable::today()->setTime(17, 30));
+        $this->get(route('booking.create'))->assertViewHas('calendar', fn (array $calendar): bool => $firstAndLast($calendar) === [
+            CarbonImmutable::today()->addDays(2)->format('Y-m-d'),
+            CarbonImmutable::today()->addDays(14)->format('Y-m-d'),
+        ]);
+    }
+
+    public function test_barangay_must_be_in_the_chosen_town(): void
+    {
+        // Mabini picked, but a barangay of Tagum sent: refused.
+        $this->post('/book', $this->validForm(['area_id' => $this->area('Mabini')->area_id]))
+            ->assertSessionHasErrors(['barangay_id' => 'Pick a barangay of the town you chose.']);
+
+        $this->post('/book', $this->validForm(['barangay_id' => null]))
+            ->assertSessionHasErrors(['barangay_id' => 'Pick your barangay.']);
+        $this->assertDatabaseCount('bookings', 0);
+
+        $this->post('/book', $this->validForm([
+            'area_id' => $this->area('Mabini')->area_id,
+            'barangay_id' => $this->barangay('Mabini', 'Cuambog (Pob.)')->barangay_id,
+        ]))->assertRedirect(route('booking.received'));
+
+        $booking = Booking::sole();
+        $this->assertSame('Purok 3, near the chapel, Cuambog (Pob.), Mabini, Davao de Oro', $booking->fullAddress());
+        $this->assertSame($booking->fullAddress(), $booking->customer->address);
+    }
+
+    public function test_one_visit_can_hold_several_services(): void
+    {
+        $cleaning = $this->service('Cleaning')->service_type_id;
+        $repair = $this->service('Repair / Troubleshooting')->service_type_id;
+        $installation = $this->service('Installation')->service_type_id;
+
+        $this->post('/book', $this->validForm([
+            'services' => [$installation, $cleaning, $repair],
+            'units' => [$cleaning => 3, $repair => 1, $installation => 2],
+        ]))->assertSessionHasNoErrors()->assertRedirect(route('booking.received'));
+
+        $booking = Booking::sole();
+        $this->assertSame([$cleaning => 3, $repair => 1, $installation => 2], $booking->services->mapWithKeys(fn ($service) => [$service->service_type_id => $service->pivot->units_count])->all());
+        $this->assertSame($cleaning, $booking->service_type_id);
+        $this->assertSame(6, $booking->units_count);
+
+        $this->get(route('booking.received'))->assertOk()
+            ->assertSeeInOrder(['Cleaning · 3 units', 'Repair / Troubleshooting · 1 unit', 'Installation · 2 units']);
+    }
+
+    public function test_each_service_needs_its_units_and_services_must_be_real(): void
+    {
+        $cleaning = $this->service('Cleaning')->service_type_id;
+        $repair = $this->service('Repair / Troubleshooting')->service_type_id;
+
+        $this->post('/book', $this->validForm(['services' => [$cleaning, $repair], 'units' => [$cleaning => 1]]))
+            ->assertSessionHasErrors('units.'.$repair);
+        $this->post('/book', $this->validForm(['services' => [999]]))->assertSessionHasErrors('services.0');
+        $this->post('/book', $this->validForm(['services' => [$cleaning, $cleaning]]))->assertSessionHasErrors('services.0');
+        $this->post('/book', $this->validForm(['services' => []]))->assertSessionHasErrors(['services' => 'Pick at least one service.']);
+        $this->post('/book', $this->validForm(['services' => range(1, 500)]))->assertSessionHasErrors('services');
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_a_visit_is_waitlisted_when_any_of_its_services_is_full(): void
+    {
+        $day = CarbonImmutable::tomorrow();
+        $cleaning = $this->service('Cleaning')->service_type_id;
+        $installation = $this->service('Installation')->service_type_id;
+        // Installation is full tomorrow (5 units, the daily guide); cleaning is open.
+        Booking::factory()->scheduledOn($day)->withServices([$installation => 5])->create();
+
+        $this->post('/book', $this->validForm())->assertRedirect(route('booking.received'));
+        $this->assertSame(BookingStatus::Pending, Booking::latest('booking_id')->first()->status);
+
+        $this->post('/book', $this->validForm([
+            'contact_number' => '09998887777',
+            'services' => [$cleaning, $installation],
+            'units' => [$cleaning => 1, $installation => 1],
+        ]))->assertRedirect(route('booking.received'));
+        $this->assertSame(BookingStatus::Waitlisted, Booking::latest('booking_id')->first()->status);
     }
 
     public function test_user_content_is_escaped(): void

@@ -359,6 +359,15 @@
         @apply border-brand-700 bg-brand-700 text-white;
     }
 
+    /* A small tick box inside a choice where several can be picked (the crew for a job). */
+    .choice-tick {
+        @apply flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-slate-400 text-transparent transition-colors;
+    }
+
+    .peer:checked + .choice .choice-tick {
+        @apply border-white bg-white text-brand-700;
+    }
+
     /* A full-width row with an icon, a name and a short description (used to pick a service). */
     .option {
         @apply flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-300 bg-white p-3.5 text-left transition duration-150 ease-soft select-none hover:border-slate-400 active:scale-[0.99];
@@ -379,6 +388,20 @@
     .peer:checked + .option .option-icon,
     .peer:checked + .option .option-mark {
         @apply border-brand-700 bg-brand-700 text-white;
+    }
+
+    /* Several services can be picked at once: their mark is a tick box, not a round dot. */
+    .peer[type='checkbox'] + .option .option-mark {
+        @apply rounded-md;
+    }
+
+    /* The number of units of a service, shown under it once it is ticked. */
+    .option-units {
+        @apply hidden pt-3 pb-1 pl-1;
+    }
+
+    .peer:checked ~ .option-units {
+        @apply block;
     }
 
     .peer:focus-visible + .choice,
@@ -507,6 +530,12 @@
 
     .list-row {
         @apply flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 active:bg-slate-100;
+    }
+
+    /* The list clips its rows to its rounded corners, so a row's focus ring is drawn inside the row. */
+    .list-row:focus-visible {
+        outline-offset: -4px;
+        border-radius: var(--radius-xl);
     }
 
     .list-icon {
@@ -700,11 +729,30 @@
  * so only the content changes. (A cross-fade of page snapshots made the header stretch and blur.)
  */
 @media (prefers-reduced-motion: no-preference) {
-    /* Light/dark switch: the new colours spread out in a circle from the switch (app.js draws it). */
-    .theme-switching::view-transition-old(root),
-    .theme-switching::view-transition-new(root) {
+    /*
+     * Light/dark switch: the new colours spread out in a circle from the switch. app.js sets where
+     * (--switch-x, --switch-y) and how far (--switch-r). This is a CSS animation on purpose: a script
+     * animation (element.animate) on these snapshots crashed Chrome's page when quick taps cut a
+     * circle short, because the snapshot was removed while the animation still pointed at it.
+     */
+    .theme-switching::view-transition-old(root) {
         animation: none;
         mix-blend-mode: normal;
+    }
+
+    .theme-switching::view-transition-new(root) {
+        animation: theme-circle 0.45s var(--ease-soft);
+        mix-blend-mode: normal;
+    }
+}
+
+@keyframes theme-circle {
+    from {
+        clip-path: circle(0 at var(--switch-x) var(--switch-y));
+    }
+
+    to {
+        clip-path: circle(var(--switch-r) at var(--switch-x) var(--switch-y));
     }
 }
 
@@ -870,9 +918,11 @@
                 interpolate-size: allow-keywords;
             }
 
+            /* Clipped top and bottom only, so the focus glow of a box inside keeps its sides. */
             details::details-content {
                 height: 0;
-                overflow: clip;
+                overflow-x: visible;
+                overflow-y: clip;
                 transition:
                     height 0.25s var(--ease-soft),
                     content-visibility 0.25s allow-discrete;
@@ -882,5 +932,32 @@
                 height: auto;
             }
         }
+    }
+}
+
+/*
+ * Printing the flyer page (admin, "Print this flyer"): only the flyer goes on paper, in black on
+ * white even when the screen is in dark mode.
+ */
+@media print {
+    body:has([data-print-area]) * {
+        visibility: hidden;
+    }
+
+    [data-print-area],
+    [data-print-area] * {
+        visibility: visible;
+        color: #000 !important;
+    }
+
+    [data-print-area] {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        margin: 0 auto;
+        background: #fff !important;
+        box-shadow: none !important;
+        border: 1px solid #999;
     }
 }

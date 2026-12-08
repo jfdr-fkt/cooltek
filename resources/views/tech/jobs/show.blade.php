@@ -1,17 +1,20 @@
 @extends('layouts.staff')
 
-@section('title', $booking->customer->full_name.' · '.$booking->serviceType->type_name)
+@section('title', $booking->customer->full_name.' · '.$booking->services->pluck('type_name')->join(' + '))
 
 @use('App\Enums\BookingStatus')
 @use('App\Enums\PaymentMethod')
+@use('App\Models\Booking')
 @use('App\Support\PhoneNumber')
 
 @php
     $status = $booking->status;
     $report = $booking->report;
-    $isInstall = $booking->serviceType->isInstallation();
+    // Installation only: the unit recorded is the one put in today. A visit that also cleans or repairs
+    // asks, as for any other unit.
+    $isInstall = $booking->isInstallationOnly();
     $phone = $booking->customer->contact_number;
-    $mapsQuery = urlencode($booking->service_address.', '.$booking->area->area_name.', Davao del Norte, Philippines');
+    $mapsQuery = urlencode($booking->mapsQuery());
     $canStart = $canWork && in_array($status, [BookingStatus::Scheduled, BookingStatus::Confirmed, BookingStatus::Delayed], true);
     $canReport = $canWork && $status === BookingStatus::InProgress;
 @endphp
@@ -28,15 +31,17 @@
         <h1 id="job-heading" class="mt-1 text-2xl leading-tight font-semibold">{{ $booking->customer->full_name }}</h1>
 
         <ul class="mt-4 space-y-3">
-            <li class="flex items-center gap-3">
-                <span class="list-icon"><x-icon :name="$booking->serviceType->icon()" /></span>
-                <span>{{ $booking->serviceType->type_name }} · {{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }}</span>
-            </li>
+            @foreach ($booking->services as $service)
+                <li class="flex items-center gap-3">
+                    <span class="list-icon"><x-icon :name="$service->icon()" /></span>
+                    <span>{{ $service->type_name }} · {{ Booking::unitsText($service->pivot->units_count) }}</span>
+                </li>
+            @endforeach
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="map-pin" /></span>
                 <span class="min-w-0">
                     <span class="block">{{ $booking->service_address }}</span>
-                    <span class="block text-sm text-slate-600">{{ $booking->area->area_name }}</span>
+                    <span class="block text-sm text-slate-600">{{ collect([$booking->barangay?->barangay_name, $booking->area->locality ?? $booking->area->area_name])->filter()->join(', ') }}</span>
                 </span>
             </li>
             @if ($booking->technicians->count() > 1)

@@ -25,8 +25,11 @@ return [
     ],
 
     'booking' => [
-        // How many days ahead customers can pick on the booking page.
-        'days_ahead' => 21,
+        // How many days ahead a booking can be asked for (two weeks), online or by staff.
+        'days_ahead' => 14,
+
+        // Requests for tomorrow close at this time (24-hour, shop time); later ones start the day after.
+        'cutoff_time' => '17:00',
 
         // A day becomes "Getting busy" once confirmed load reaches this share of the daily guide.
         'busy_ratio' => 0.6,

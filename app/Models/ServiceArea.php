@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\RecordStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Table 8.5 service_areas */
 class ServiceArea extends Model
@@ -13,7 +14,7 @@ class ServiceArea extends Model
 
     protected $primaryKey = 'area_id';
 
-    protected $fillable = ['area_name', 'servicing_covered', 'status'];
+    protected $fillable = ['area_name', 'locality', 'servicing_covered', 'status'];
 
     protected function casts(): array
     {
@@ -21,6 +22,11 @@ class ServiceArea extends Model
             'servicing_covered' => 'boolean',
             'status' => RecordStatus::class,
         ];
+    }
+
+    public function barangays(): HasMany
+    {
+        return $this->hasMany(Barangay::class, 'area_id')->orderBy('barangay_name');
     }
 
     public function scopeActive(Builder $query): Builder

@@ -36,7 +36,7 @@ class DataRequestController extends Controller
         $dataRequest->load(['customer.area', 'customer.units.warranties', 'handledBy:user_id,full_name']);
 
         $bookings = $dataRequest->customer
-            ? $dataRequest->customer->bookings()->with(['serviceType:service_type_id,type_name', 'report'])->latest('created_at')->get()
+            ? $dataRequest->customer->bookings()->with(['services', 'report'])->latest('created_at')->get()
             : collect();
 
         ActivityLogger::log('privacy.request_viewed', 'privacy', $dataRequest->request_id);

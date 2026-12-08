@@ -25,7 +25,7 @@ class JobController extends Controller
         $user = $request->user();
 
         $base = fn () => $user->assignedBookings()
-            ->with(['customer:customer_id,full_name', 'serviceType:service_type_id,type_name', 'area:area_id,area_name']);
+            ->with(['customer:customer_id,full_name', 'services', 'area:area_id,area_name']);
 
         return view('tech.jobs.index', [
             'today' => $today,
@@ -43,7 +43,7 @@ class JobController extends Controller
     {
         $this->authorize('view', $booking);
 
-        $booking->load(['customer.units', 'serviceType', 'area', 'technicians:user_id,full_name', 'report', 'unit', 'warranties']);
+        $booking->load(['customer.units', 'services', 'area', 'barangay', 'technicians:user_id,full_name', 'report', 'unit', 'warranties']);
 
         return view('tech.jobs.show', [
             'booking' => $booking,

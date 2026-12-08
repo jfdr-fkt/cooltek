@@ -36,7 +36,25 @@ class BookingFactory extends Factory
         return $this->afterMaking(function (Booking $booking) {
             $booking->status ??= BookingStatus::Pending;
             $booking->reference_code ??= ReferenceCode::generate('CT', fn ($c) => Booking::where('reference_code', $c)->exists());
+        })->afterCreating(function (Booking $booking) {
+            // Like every booking, it lists its services in booking_services: by default its one service.
+            $booking->services()->attach($booking->service_type_id, ['units_count' => $booking->units_count]);
         });
+    }
+
+    /**
+     * A visit with several services, e.g. [cleaningId => 3, installationId => 2].
+     *
+     * @param  array<int, int>  $services  service_type_id => units
+     */
+    public function withServices(array $services): static
+    {
+        ksort($services);
+
+        return $this->state(fn () => ['service_type_id' => array_key_first($services), 'units_count' => array_sum($services)])
+            ->afterCreating(fn (Booking $booking) => $booking->services()->sync(
+                array_map(fn (int $units): array => ['units_count' => $units], $services),
+            ));
     }
 
     public function status(BookingStatus $status): static
@@ -51,8 +69,11 @@ class BookingFactory extends Factory
             ->status($status);
     }
 
-    public function assignedTo(User $user): static
+    /** One technician, or a crew working the job together. */
+    public function assignedTo(User ...$crew): static
     {
-        return $this->afterCreating(fn (Booking $booking) => $booking->technicians()->attach($user->user_id, ['assigned_at' => now()]));
+        return $this->afterCreating(fn (Booking $booking) => $booking->technicians()->attach(
+            collect($crew)->mapWithKeys(fn (User $user): array => [$user->user_id => ['assigned_at' => now()]])->all(),
+        ));
     }
 }

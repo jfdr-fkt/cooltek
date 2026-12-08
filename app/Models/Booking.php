@@ -15,12 +15,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 /**
  * Table 8.8 bookings.
  *
  * status, confirmed_by and reference_code are deliberately NOT fillable: they
  * are only changed by BookingService, so a tampered form cannot set them.
+ *
+ * The services of a booking are in booking_services (services()); service_type_id
+ * and units_count keep the first service and the total units for lists and sorting.
  *
  * @property BookingStatus $status
  * @property CarbonImmutable $preferred_date
@@ -39,6 +43,7 @@ class Booking extends Model
         'customer_id',
         'service_type_id',
         'area_id',
+        'barangay_id',
         'unit_id',
         'source',
         'service_address',
@@ -76,9 +81,22 @@ class Booking extends Model
         return $this->belongsTo(ServiceType::class, 'service_type_id');
     }
 
+    /** Every service of the visit, each with its own number of units (pivot units_count). */
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(ServiceType::class, 'booking_services', 'booking_id', 'service_type_id')
+            ->withPivot('units_count')
+            ->orderBy('service_types.service_type_id');
+    }
+
     public function area(): BelongsTo
     {
         return $this->belongsTo(ServiceArea::class, 'area_id');
+    }
+
+    public function barangay(): BelongsTo
+    {
+        return $this->belongsTo(Barangay::class, 'barangay_id');
     }
 
     public function unit(): BelongsTo
@@ -134,6 +152,56 @@ class Booking extends Model
     public function effectiveDate(): CarbonImmutable
     {
         return $this->scheduled_date ?? $this->preferred_date;
+    }
+
+    /** "Cleaning · 3 units", or "Cleaning 3 units + Repair 1 unit" when the visit has several services. */
+    public function servicesLabel(): string
+    {
+        if ($this->services->count() === 1) {
+            $service = $this->services->first();
+
+            return $service->type_name.' · '.self::unitsText($service->pivot->units_count);
+        }
+
+        return $this->services
+            ->map(fn (ServiceType $service): string => $service->type_name.' '.self::unitsText($service->pivot->units_count))
+            ->join(' + ');
+    }
+
+    public static function unitsText(int $units): string
+    {
+        return $units.' '.Str::plural('unit', $units);
+    }
+
+    public function includesInstallation(): bool
+    {
+        return $this->services->contains(fn (ServiceType $service): bool => $service->isInstallation());
+    }
+
+    /** Only installation (no cleaning or repair of units already there). */
+    public function isInstallationOnly(): bool
+    {
+        return $this->services->isNotEmpty() && $this->services->every(fn (ServiceType $service): bool => $service->isInstallation());
+    }
+
+    /**
+     * The address as typed (house, street, purok), then the barangay and town picked from the lists.
+     * A town added later in Settings has no locality yet, so its name is used; "Other location" adds
+     * nothing, as its address is typed in full.
+     */
+    public function fullAddress(): string
+    {
+        $town = $this->area?->locality ?? ($this->area?->servicing_covered ? $this->area->area_name : null);
+
+        return collect([$this->service_address, $this->barangay?->barangay_name, $town])
+            ->filter(fn (?string $part): bool => filled($part))
+            ->join(', ');
+    }
+
+    /** Search text for Google Maps. */
+    public function mapsQuery(): string
+    {
+        return $this->fullAddress().', Philippines';
     }
 
     public function timeLabel(): string

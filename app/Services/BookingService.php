@@ -31,15 +31,21 @@ class BookingService
 
     /**
      * Save a new request from the booking page (or one entered by staff from a call
-     * or Messenger). A request for a Full day is saved as Waitlisted.
+     * or Messenger). One request can hold several services, each with its own units;
+     * the day is as busy as the busiest of them. A request for a Full day is saved as Waitlisted.
      *
-     * @param  array{service_type_id: int, area_id: int, preferred_date: string, units_count: int, full_name: string, contact_number: string, service_address: string, problem_description?: ?string}  $data
+     * @param  array{services: array<int, int>, area_id: int, barangay_id?: ?int, preferred_date: string, full_name: string, contact_number: string, service_address: string, problem_description?: ?string}  $data  services is [service_type_id => units]
      */
     public function createRequest(array $data, BookingSource $source, ?User $staff = null): Booking
     {
-        $service = ServiceType::findOrFail($data['service_type_id']);
+        $services = ServiceType::whereKey(array_keys($data['services']))->orderBy('service_type_id')->get();
+
+        if ($services->isEmpty() || $services->count() !== count($data['services'])) {
+            throw ValidationException::withMessages(['services' => 'Pick at least one service.']);
+        }
+
         $date = CarbonImmutable::parse($data['preferred_date']);
-        $level = $this->availability->levelFor($service, $date);
+        $level = $this->availability->levelFor($services, $date);
 
         if ($level === DayLevel::Closed && $staff === null) {
             throw ValidationException::withMessages([
@@ -47,27 +53,28 @@ class BookingService
             ]);
         }
 
-        return DB::transaction(function () use ($data, $source, $staff, $level) {
+        return DB::transaction(function () use ($data, $services, $source, $staff, $level) {
+            $booking = new Booking([
+                'service_type_id' => $services->first()->service_type_id,
+                'area_id' => $data['area_id'],
+                'barangay_id' => $data['barangay_id'] ?? null,
+                'source' => $source,
+                'service_address' => $data['service_address'],
+                'preferred_date' => $data['preferred_date'],
+                'units_count' => array_sum($data['services']),
+                'problem_description' => $data['problem_description'] ?? null,
+            ]);
+
             // A returning customer is matched by phone number. Their saved name and
             // address are never overwritten by an anonymous form.
             $customer = Customer::findByPhone($data['contact_number']) ?? Customer::create([
                 'area_id' => $data['area_id'],
                 'full_name' => $data['full_name'],
                 'contact_number' => $data['contact_number'],
-                'address' => $data['service_address'],
+                'address' => $booking->fullAddress(),
             ]);
 
-            $booking = new Booking([
-                'customer_id' => $customer->customer_id,
-                'service_type_id' => $data['service_type_id'],
-                'area_id' => $data['area_id'],
-                'source' => $source,
-                'service_address' => $data['service_address'],
-                'preferred_date' => $data['preferred_date'],
-                'units_count' => $data['units_count'],
-                'problem_description' => $data['problem_description'] ?? null,
-            ]);
-
+            $booking->customer_id = $customer->customer_id;
             $booking->status = $level === DayLevel::Full ? BookingStatus::Waitlisted : BookingStatus::Pending;
             $booking->reference_code = ReferenceCode::generate(
                 'CT',
@@ -75,11 +82,13 @@ class BookingService
             );
             $booking->save();
 
+            $booking->services()->attach(array_map(fn (int $units): array => ['units_count' => $units], $data['services']));
+
             ActivityLogger::log('booking.requested', 'bookings', $booking->booking_id, null, [
                 'reference_code' => $booking->reference_code,
                 'status' => $booking->status,
                 'source' => $source,
-                'service_type_id' => $booking->service_type_id,
+                'services' => $data['services'],
                 'preferred_date' => $booking->preferred_date,
             ], $staff);
 
@@ -91,37 +100,39 @@ class BookingService
      * Confirm a request and set its date and time. If the day is Full or Closed the
      * Administrator must tick "accept anyway" ($override), because the final decision
      * stays with the manager (workload depends on the unit, the issue and the situation).
+     *
+     * @param  list<int>  $technicianIds  the crew; empty to decide later
      */
-    public function confirm(Booking $booking, string $date, string $time, ?int $technicianId, User $admin, bool $override = false): Booking
+    public function confirm(Booking $booking, string $date, string $time, array $technicianIds, User $admin, bool $override = false): Booking
     {
-        return DB::transaction(function () use ($booking, $date, $time, $technicianId, $admin, $override) {
+        return DB::transaction(function () use ($booking, $date, $time, $technicianIds, $admin, $override) {
             $booking = $this->lock($booking);
             $day = CarbonImmutable::parse($date);
-            $level = $this->availability->levelFor($booking->serviceType, $day, $booking->booking_id);
+            $level = $this->availability->levelFor($booking->services, $day, $booking->booking_id);
 
-            if (in_array($level, [DayLevel::Full, DayLevel::Closed], true) && ! $override) {
+            if ($level->needsOverride() && ! $override) {
                 throw ValidationException::withMessages([
                     'override' => "{$day->format('D, M j')} is marked {$level->label()}. Tick \"Accept anyway\" if the team can still take this job.",
                 ]);
             }
 
-            $technician = $technicianId ? $this->assignableUser($technicianId) : null;
+            $crew = $this->assignableUsers($technicianIds);
             $old = $this->snapshot($booking);
 
             $booking->scheduled_date = $day;
             $booking->scheduled_time = $time;
             $booking->confirmed_by = $admin->user_id;
 
-            $this->transition($booking, $technician ? BookingStatus::Scheduled : BookingStatus::Confirmed);
+            $this->transition($booking, $crew === [] ? BookingStatus::Confirmed : BookingStatus::Scheduled);
             $booking->save();
 
-            if ($technician) {
-                $booking->technicians()->sync([$technician->user_id => ['assigned_at' => now()]]);
+            if ($crew !== []) {
+                $this->syncCrew($booking, $crew);
             }
 
             ActivityLogger::log('booking.confirmed', 'bookings', $booking->booking_id, $old, $this->snapshot($booking) + [
-                'technician_id' => $technician?->user_id,
-                'accepted_on_full_day' => in_array($level, [DayLevel::Full, DayLevel::Closed], true),
+                'technician_ids' => $crew,
+                'accepted_on_full_day' => $level->needsOverride(),
             ], $admin);
 
             return $booking;
@@ -138,9 +149,9 @@ class BookingService
         return DB::transaction(function () use ($booking, $date, $time, $admin, $override) {
             $booking = $this->lock($booking);
             $day = CarbonImmutable::parse($date);
-            $level = $this->availability->levelFor($booking->serviceType, $day, $booking->booking_id);
+            $level = $this->availability->levelFor($booking->services, $day, $booking->booking_id);
 
-            if (in_array($level, [DayLevel::Full, DayLevel::Closed], true) && ! $override) {
+            if ($level->needsOverride() && ! $override) {
                 throw ValidationException::withMessages([
                     'override' => "{$day->format('D, M j')} is marked {$level->label()}. Tick \"Accept anyway\" to move the job there.",
                 ]);
@@ -179,20 +190,30 @@ class BookingService
         return $this->simpleTransition($booking, BookingStatus::Cancelled, 'booking.cancelled', $actor, $note);
     }
 
-    /** Assign (or change) the technician. A confirmed booking becomes Scheduled. */
-    public function assign(Booking $booking, int $technicianId, User $admin): Booking
+    /**
+     * Set (or change) the crew: one technician or several working the job together. Each of
+     * them sees the job and can work on it. A confirmed booking becomes Scheduled.
+     *
+     * @param  list<int>  $technicianIds
+     */
+    public function assign(Booking $booking, array $technicianIds, User $admin): Booking
     {
-        return DB::transaction(function () use ($booking, $technicianId, $admin) {
+        return DB::transaction(function () use ($booking, $technicianIds, $admin) {
             $booking = $this->lock($booking);
 
             if (! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed], true)) {
                 throw new BookingActionException('Confirm the request and set a time before assigning a technician.');
             }
 
-            $technician = $this->assignableUser($technicianId);
+            $crew = $this->assignableUsers($technicianIds);
+
+            if ($crew === []) {
+                throw new BookingActionException('Pick at least one technician.');
+            }
+
             $previous = $booking->technicians()->pluck('users.user_id')->all();
 
-            $booking->technicians()->sync([$technician->user_id => ['assigned_at' => now()]]);
+            $this->syncCrew($booking, $crew);
 
             if ($booking->status === BookingStatus::Confirmed) {
                 $this->transition($booking, BookingStatus::Scheduled);
@@ -201,7 +222,7 @@ class BookingService
 
             ActivityLogger::log('booking.assigned', 'bookings', $booking->booking_id,
                 ['technician_ids' => $previous],
-                ['technician_ids' => [$technician->user_id], 'status' => $booking->status],
+                ['technician_ids' => $crew, 'status' => $booking->status],
                 $admin,
             );
 
@@ -261,18 +282,47 @@ class BookingService
     /** Re-read the booking with a row lock (SELECT ... FOR UPDATE) inside the transaction. */
     private function lock(Booking $booking): Booking
     {
-        return Booking::query()->with('serviceType')->lockForUpdate()->findOrFail($booking->booking_id);
+        return Booking::query()->with('services')->lockForUpdate()->findOrFail($booking->booking_id);
     }
 
-    private function assignableUser(int $userId): User
+    /**
+     * The ids of the crew, after checking that each one is an active technician or administrator.
+     *
+     * @param  list<int>  $userIds
+     * @return list<int>
+     */
+    private function assignableUsers(array $userIds): array
     {
-        $user = User::query()->active()->whereIn('role', [UserRole::Technician, UserRole::Admin])->find($userId);
+        $wanted = array_values(array_unique($userIds));
 
-        if (! $user) {
+        if ($wanted === []) {
+            return [];
+        }
+
+        $found = array_map('intval', User::query()->active()->whereIn('role', [UserRole::Technician, UserRole::Admin])->whereKey($wanted)->pluck('user_id')->all());
+
+        if (count($found) !== count($wanted)) {
             throw new BookingActionException('That staff member is not active and cannot be assigned.');
         }
 
-        return $user;
+        sort($found);
+
+        return $found;
+    }
+
+    /**
+     * Puts exactly this crew on the job. Those already on it keep the time they were assigned.
+     *
+     * @param  list<int>  $crew
+     */
+    private function syncCrew(Booking $booking, array $crew): void
+    {
+        $current = array_map('intval', $booking->technicians()->pluck('users.user_id')->all());
+        $assignedAt = now();
+
+        $booking->technicians()->sync(
+            collect($crew)->mapWithKeys(fn (int $id): array => [$id => in_array($id, $current, true) ? [] : ['assigned_at' => $assignedAt]])->all(),
+        );
     }
 
     private function snapshot(Booking $booking): array

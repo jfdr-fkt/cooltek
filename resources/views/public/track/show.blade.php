@@ -3,6 +3,7 @@
 @section('title', 'Booking '.$booking->reference_code)
 
 @use('App\Enums\BookingStatus')
+@use('App\Models\Booking')
 
 {{-- Layout adapted from the "Order Tracking" card by emiralbayrak038 on 21st.dev (rebuilt in Blade, no React). --}}
 @section('content')
@@ -49,9 +50,11 @@
         {{-- What and when --}}
         <dl class="mt-4 grid grid-cols-2 gap-4 border-y border-line py-4">
             <div>
-                <dt class="text-sm text-slate-600">Service</dt>
-                <dd class="font-semibold">{{ $booking->serviceType->type_name }}</dd>
-                <dd class="text-sm text-slate-600">{{ $booking->units_count }} {{ Str::plural('unit', $booking->units_count) }} · {{ $booking->area->area_name }}</dd>
+                <dt class="text-sm text-slate-600">{{ Str::plural('Service', $booking->services->count()) }}</dt>
+                @foreach ($booking->services as $service)
+                    <dd class="font-semibold">{{ $service->type_name }} <span class="text-sm font-normal text-slate-600">· {{ Booking::unitsText($service->pivot->units_count) }}</span></dd>
+                @endforeach
+                <dd class="text-sm text-slate-600">{{ $booking->area->area_name }}</dd>
             </div>
             <div>
                 <dt class="text-sm text-slate-600">{{ $hasVisit ? 'Visit' : 'Preferred day' }}</dt>

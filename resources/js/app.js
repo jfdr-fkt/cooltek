@@ -101,18 +101,21 @@ function initThemeToggle() {
         buttons.forEach((button) => button.setAttribute('aria-pressed', String(dark)));
     };
 
+    // The latest choice. Quick taps count even before the page has caught up with the one before.
+    let wanted = root.classList.contains('dark');
     let running = null;
 
     /*
-     * The new colours spread out in a circle from the switch. Instant instead with "reduce motion",
-     * or for a tap while a circle is still spreading (quick taps never queue up page snapshots).
+     * The new colours spread out in a circle from the switch (drawn by the CSS, see theme-circle in
+     * app.css). Instant instead with "reduce motion", or for a tap while a circle is still spreading
+     * (quick taps never queue up page snapshots).
      */
-    const switchTo = (dark, button) => {
+    const switchTo = (button) => {
         const interrupted = running !== null;
         running?.skipTransition();
 
         if (calm() || interrupted || typeof document.startViewTransition !== 'function') {
-            apply(dark);
+            apply(wanted);
             return;
         }
 
@@ -121,17 +124,14 @@ function initThemeToggle() {
         const y = box.top + box.height / 2;
         const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
+        root.style.setProperty('--switch-x', `${x}px`);
+        root.style.setProperty('--switch-y', `${y}px`);
+        root.style.setProperty('--switch-r', `${Math.ceil(radius)}px`);
         root.classList.add('theme-switching');
-        const transition = document.startViewTransition(() => apply(dark));
+        const transition = document.startViewTransition(() => apply(wanted));
         running = transition;
-        transition.ready
-            .then(() => {
-                root.animate(
-                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                    { duration: 450, easing: EASE_SOFT, pseudoElement: '::view-transition-new(root)' },
-                );
-            })
-            .catch(() => {});
+        // A quick tap cuts the circle short; that is expected, not an error.
+        transition.ready.catch(() => {});
         const done = () => {
             if (running !== transition) return;
             running = null;
@@ -162,26 +162,30 @@ function initThemeToggle() {
 
     buttons.forEach((button) => {
         button.addEventListener('click', () => {
-            const dark = !root.classList.contains('dark');
+            wanted = !wanted;
             try {
-                window.localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+                window.localStorage.setItem(THEME_KEY, wanted ? 'dark' : 'light');
             } catch {
                 /* Storage blocked: the switch still works on this page. */
             }
-            switchTo(dark, button);
+            switchTo(button);
         });
     });
 
     // Keep in step with the phone's setting (until a choice is made), other tabs, and the Back button.
-    phoneIsDark.addEventListener('change', () => apply(wantsDark()));
+    const follow = () => {
+        wanted = wantsDark();
+        apply(wanted);
+    };
+    phoneIsDark.addEventListener('change', follow);
     window.addEventListener('storage', (event) => {
-        if (event.key === THEME_KEY) apply(wantsDark());
+        if (event.key === THEME_KEY) follow();
     });
     window.addEventListener('pageshow', (event) => {
-        if (event.persisted) apply(wantsDark());
+        if (event.persisted) follow();
     });
 
-    apply(root.classList.contains('dark'));
+    apply(wanted);
 }
 
 /*
@@ -252,11 +256,15 @@ function initWizard() {
         return true;
     };
 
+    /* Same words as Booking::servicesLabel() in PHP. */
     const fillSummary = () => {
-        const service = form.querySelector('input[name="service_type_id"]:checked');
+        const services = [...form.querySelectorAll('input[name="services[]"]:checked')];
         const area = form.querySelector('input[name="area_id"]:checked');
         const day = form.querySelector('input[name="preferred_date"]:checked');
-        const units = form.querySelector('#units_count');
+        const units = (service) => {
+            const count = Number(form.querySelector(`[name="units[${service.value}]"]`)?.value || 1);
+            return `${count} ${count === 1 ? 'unit' : 'units'}`;
+        };
 
         const set = (key, value) => {
             form.querySelectorAll(`[data-summary="${key}"]`).forEach((el) => {
@@ -264,8 +272,12 @@ function initWizard() {
             });
         };
 
-        set('service', service ? service.dataset.name : '');
-        set('units', units ? `${units.value} ${units.value === '1' ? 'unit' : 'units'}` : '');
+        set(
+            'services',
+            services.length === 1
+                ? `${services[0].dataset.name} · ${units(services[0])}`
+                : services.map((service) => `${service.dataset.name} ${units(service)}`).join(' + '),
+        );
         set('area', area ? area.dataset.name : '');
         set('day', day ? day.dataset.long : '');
     };
@@ -297,18 +309,59 @@ function initWizard() {
 /* Same words as DayLevel::shortLabel() in PHP. Customers see no word on a normal day, only on days that need a warning. */
 const SHORT_LEVELS = { open: '', busy: 'Busy', full: 'Full', closed: 'Closed' };
 
-/* Booking page: recolor the day picker when the service changes, and check coverage. */
+/* From least to most limiting, as DayLevel::worst() in PHP. */
+const LEVEL_ORDER = ['open', 'busy', 'full', 'closed'];
+
+/*
+ * The services of one visit, each with its own number of units (x-service-picker). The units of a
+ * ticked service are switched on, those of the others off (so they are not sent), and at least one
+ * service must be ticked.
+ */
+function initServicePickers() {
+    document.querySelectorAll('[data-service-picker]').forEach((picker) => {
+        const boxes = [...picker.querySelectorAll('input[name="services[]"]')];
+
+        const syncUnits = (box, smooth) => {
+            const row = picker.querySelector(`[data-units-for="${box.value}"]`);
+            if (!row) return;
+            row.querySelectorAll('input, button').forEach((control) => {
+                control.disabled = !box.checked;
+            });
+            if (box.checked && smooth && !calm()) {
+                row.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE_SOFT });
+            }
+        };
+
+        const requireOne = () => {
+            boxes[0]?.setCustomValidity(boxes.some((box) => box.checked) ? '' : 'Pick at least one service.');
+        };
+
+        picker.addEventListener('change', (event) => {
+            if (!boxes.includes(event.target)) return;
+            syncUnits(event.target, true);
+            requireOne();
+        });
+
+        boxes.forEach((box) => syncUnits(box, false));
+        requireOne();
+    });
+}
+
+/* Booking page: each day shows as busy as the busiest service ticked; coverage is checked as you go. */
 function initDayPicker() {
     const dataEl = document.getElementById('availability-data');
     const form = document.getElementById('booking-form');
     if (!dataEl || !form) return;
 
-    const calendar = JSON.parse(dataEl.textContent || '{}');
+    // { serviceId: { date: level } }
+    const levels = Object.fromEntries(
+        Object.entries(JSON.parse(dataEl.textContent || '{}')).map(([id, days]) => [id, Object.fromEntries(days.map((day) => [day.date, day.level]))]),
+    );
     const status = document.getElementById('day-status');
-    const unitsLabel = document.getElementById('units-label');
     const areaHint = document.getElementById('area-hint');
+    const areas = [...form.querySelectorAll('input[name="area_id"]')];
 
-    const selectedService = () => form.querySelector('input[name="service_type_id"]:checked');
+    const picked = () => [...form.querySelectorAll('input[name="services[]"]:checked')];
 
     const describeDay = (smooth = true) => {
         if (!status) return;
@@ -329,34 +382,35 @@ function initDayPicker() {
         setShown(status, true, smooth);
     };
 
+    /* Outside the serviced towns only installation is done (the server checks the same). */
     const checkArea = (smooth = true) => {
-        if (!areaHint) return;
-        const service = selectedService();
         const area = form.querySelector('input[name="area_id"]:checked');
-        const outsideServicing = area && area.dataset.servicing === '0';
-        const isInstall = service && service.dataset.install === '1';
-        setShown(areaHint, Boolean(outsideServicing && !isInstall), smooth);
+        const outsideServicing = Boolean(area && area.dataset.servicing === '0');
+        const wantsServicing = picked().some((service) => service.dataset.install !== '1');
+        const problem = outsideServicing && wantsServicing;
+
+        areas.forEach((input) => input.setCustomValidity(''));
+        if (problem) area.setCustomValidity('Outside our towns we only do installation. Untick cleaning and repair, or pick your town.');
+        setShown(areaHint, problem, smooth);
     };
 
-    const applyService = (smooth = true) => {
-        const service = selectedService();
-        if (!service) return;
-
-        if (unitsLabel && service.dataset.unitsLabel) unitsLabel.textContent = service.dataset.unitsLabel;
-
-        const days = calendar[service.value] || [];
-        const byDate = Object.fromEntries(days.map((d) => [d.date, d]));
+    const applyServices = (smooth = true) => {
+        const chosen = picked().map((service) => levels[service.value] || {});
 
         form.querySelectorAll('input[name="preferred_date"]').forEach((input) => {
-            const info = byDate[input.value];
             const label = input.nextElementSibling;
-            if (!info || !label) return;
+            if (!label) return;
 
-            label.dataset.level = info.level;
+            const level = chosen.reduce((worst, days) => {
+                const own = days[input.value] || 'open';
+                return LEVEL_ORDER.indexOf(own) > LEVEL_ORDER.indexOf(worst) ? own : worst;
+            }, 'open');
+
+            label.dataset.level = level;
             const levelText = label.querySelector('.day-level');
-            if (levelText) levelText.textContent = SHORT_LEVELS[info.level] ?? info.label;
+            if (levelText) levelText.textContent = SHORT_LEVELS[level] ?? '';
 
-            const closed = info.level === 'closed';
+            const closed = level === 'closed';
             input.disabled = closed;
             if (closed && input.checked) input.checked = false;
         });
@@ -366,12 +420,58 @@ function initDayPicker() {
     };
 
     form.addEventListener('change', (event) => {
-        if (event.target.name === 'service_type_id') applyService();
+        if (event.target.name === 'services[]') applyServices();
         if (event.target.name === 'preferred_date') describeDay();
         if (event.target.name === 'area_id') checkArea();
     });
 
-    applyService(false);
+    applyServices(false);
+}
+
+/*
+ * Barangay of the chosen town (x-barangay-select): every town's list comes with the page and only
+ * the chosen town's is kept in the box, so the address cannot point to another town. A place
+ * without a list ("Other location") hides the box and asks for the full address (x-address-field).
+ */
+function initBarangayPickers() {
+    document.querySelectorAll('select[data-barangays]').forEach((select) => {
+        const form = select.form;
+        if (!form) return;
+
+        const field = select.closest('[data-barangay-field]');
+        const place = field?.querySelector('[data-place]');
+        const placeholder = select.querySelector('option[value=""]');
+        const lists = Object.fromEntries([...select.querySelectorAll('optgroup')].map((group) => [group.dataset.area, [...group.children]]));
+        const addressLabel = form.querySelector('[data-address-label]');
+        const address = form.querySelector('[data-address]');
+
+        const chosenArea = () => form.querySelector('input[name="area_id"]:checked') || form.querySelector('select[name="area_id"]')?.selectedOptions[0] || null;
+
+        const apply = (smooth = true) => {
+            const area = chosenArea();
+            const id = area?.value || '';
+            const list = lists[id];
+            const typedInFull = id !== '' && !list;
+            const keep = select.value;
+
+            select.replaceChildren(...[placeholder, ...(list || [])].filter(Boolean));
+            select.value = list?.some((option) => option.value === keep) ? keep : '';
+            select.disabled = !list;
+            select.required = Boolean(list);
+            if (place) place.textContent = area?.dataset.locality || 'your town';
+            setShown(field, !typedInFull, smooth);
+
+            const words = typedInFull ? 'full' : 'town';
+            if (addressLabel?.dataset[words]) addressLabel.textContent = addressLabel.dataset[words];
+            if (address?.dataset[words]) address.placeholder = address.dataset[words];
+        };
+
+        form.addEventListener('change', (event) => {
+            if (event.target.name === 'area_id') apply();
+        });
+
+        apply(false);
+    });
 }
 
 /* - / + buttons next to a number input: <div data-stepper> <button data-step-by="-1"> <input> <button data-step-by="1"> */
@@ -389,6 +489,13 @@ function initSteppers() {
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             });
         });
+    });
+}
+
+/* "Print" buttons (the flyer page): <button data-print>. */
+function initPrintButtons() {
+    document.querySelectorAll('[data-print]').forEach((button) => {
+        button.addEventListener('click', () => window.print());
     });
 }
 
@@ -701,6 +808,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initLightbox();
     initBackgroundVideo();
     initSteppers();
+    initPrintButtons();
+    initServicePickers();
+    initBarangayPickers();
     initDayPicker();
     initWizard();
     initConfirmForms();

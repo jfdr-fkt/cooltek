@@ -89,7 +89,9 @@ class JobReportService
             return AcUnit::where('customer_id', $booking->customer_id)->findOrFail($data['unit_id']);
         }
 
-        $isInstall = $booking->serviceType()->first()?->isInstallation() ?? false;
+        // Installation only: the new unit is the one put in today. A visit that also cleans or repairs
+        // may be recording one of the other units, so there the technician says.
+        $isInstall = $booking->isInstallationOnly();
 
         return AcUnit::create([
             'customer_id' => $booking->customer_id,

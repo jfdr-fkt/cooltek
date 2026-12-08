@@ -1,6 +1,6 @@
 {{--
     One job on an agenda.
-    Expects: $job (Booking with customer, serviceType, area; technicians when $showTeam), $href.
+    Expects: $job (Booking with customer, services, area; technicians when $showTeam), $href.
     Optional: $showTeam (default true), $showDate (default false).
 --}}
 @php
@@ -19,7 +19,7 @@
     <span class="min-w-0 flex-1">
         <span class="block text-[1.0625rem] leading-snug font-semibold">{{ $job->customer->full_name }}</span>
         <span class="mt-0.5 block text-slate-600">
-            {{ $job->serviceType->type_name }} · {{ $job->units_count }} {{ Str::plural('unit', $job->units_count) }} · {{ $job->area->area_name }}
+            {{ $job->servicesLabel() }} · {{ $job->area->area_name }}
         </span>
         @if ($showTeam && $job->technicians->isNotEmpty())
             <span class="block text-slate-600">{{ $job->technicians->pluck('full_name')->join(', ') }}</span>

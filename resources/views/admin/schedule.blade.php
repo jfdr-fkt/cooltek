@@ -65,16 +65,13 @@
                 <div>
                     @include('partials.job-card', ['job' => $job, 'href' => route('admin.bookings.show', $job)])
                     @if ($job->technicians->isEmpty() && in_array($job->status, [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed], true))
-                        <form method="POST" action="{{ route('admin.bookings.assign', $job) }}" class="-mt-2 flex gap-2 rounded-b-2xl bg-rose-50 px-3 pt-4 pb-3 ring-1 ring-rose-200">
+                        <form method="POST" action="{{ route('admin.bookings.assign', $job) }}" class="-mt-2 rounded-b-2xl bg-rose-50 px-3 pt-4 pb-3 ring-1 ring-rose-200">
                             @csrf
-                            <label for="tech-{{ $job->booking_id }}" class="sr-only">Technician for {{ $job->customer->full_name }}</label>
-                            <select id="tech-{{ $job->booking_id }}" name="technician_id" class="input min-h-11 py-1" required>
-                                <option value="">Pick a technician…</option>
-                                @foreach ($staff as $person)
-                                    <option value="{{ $person->user_id }}">{{ $person->full_name }}</option>
-                                @endforeach
-                            </select>
-                            <button type="submit" class="btn btn-primary btn-sm shrink-0">Assign</button>
+                            <fieldset>
+                                <legend class="mb-2 text-sm font-medium text-rose-950">Who goes to {{ $job->customer->full_name }}? Tick one or more.</legend>
+                                <x-crew-picker :staff="$staff" prefix="crew-{{ $job->booking_id }}" />
+                            </fieldset>
+                            <button type="submit" class="btn btn-primary btn-sm mt-3 w-full">Assign</button>
                         </form>
                     @endif
                 </div>

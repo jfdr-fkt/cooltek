@@ -100,6 +100,9 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
 
         Route::get('/activity', Admin\ActivityLogController::class)->name('activity');
 
+        Route::get('/flyer', [Admin\FlyerController::class, 'show'])->name('flyer');
+        Route::get('/flyer/qr.{format}', [Admin\FlyerController::class, 'download'])->whereIn('format', ['svg', 'png'])->name('flyer.download');
+
         Route::get('/privacy-requests', [Admin\DataRequestController::class, 'index'])->name('data-requests.index');
         Route::get('/privacy-requests/{dataRequest}', [Admin\DataRequestController::class, 'show'])->name('data-requests.show');
         Route::post('/privacy-requests/{dataRequest}/resolve', [Admin\DataRequestController::class, 'resolve'])->name('data-requests.resolve');

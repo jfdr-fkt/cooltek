@@ -5,12 +5,12 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Enums\DayLevel;
 use App\Enums\GuideUnit;
-use App\Models\Booking;
 use App\Models\DayStatus;
 use App\Models\ServiceType;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Busy level of each day (business rule "Busy level", Table 5.2; logic in Table 6.3).
@@ -24,6 +24,9 @@ use Illuminate\Support\Collection;
  * An Administrator override in day_status always wins: first an override for
  * that service, then an override for all services. The whole range is computed
  * with two queries, no matter how many days are shown.
+ *
+ * A booking with several services (booking_services) counts once in each of them,
+ * with that service's own number of units.
  */
 class AvailabilityService
 {
@@ -58,15 +61,27 @@ class AvailabilityService
         return $result;
     }
 
-    public function levelFor(ServiceType $service, CarbonImmutable $date, ?int $excludeBookingId = null): DayLevel
+    /**
+     * The level of one day for a booking with these services: as busy as its busiest service.
+     *
+     * @param  Collection<int, ServiceType>  $services
+     */
+    public function levelFor(Collection $services, CarbonImmutable $date, ?int $excludeBookingId = null): DayLevel
     {
-        return $this->dayFor($service, $date, $excludeBookingId)['level'];
+        return DayLevel::worst(...array_column($this->daysFor($services, $date, $excludeBookingId), 'level'));
     }
 
-    /** @return array{level: DayLevel, load: int, guide: ?int, note: ?string, overridden: bool} */
-    public function dayFor(ServiceType $service, CarbonImmutable $date, ?int $excludeBookingId = null): array
+    /**
+     * One day for each of these services, keyed by service id.
+     *
+     * @param  Collection<int, ServiceType>  $services
+     * @return array<int, array{level: DayLevel, load: int, guide: ?int, note: ?string, overridden: bool}>
+     */
+    public function daysFor(Collection $services, CarbonImmutable $date, ?int $excludeBookingId = null): array
     {
-        return $this->range($date, $date, collect([$service]), $excludeBookingId)[$service->service_type_id][$date->format('Y-m-d')];
+        $day = $date->format('Y-m-d');
+
+        return array_map(fn (array $days): array => $days[$day], $this->range($date, $date, $services, $excludeBookingId));
     }
 
     /**
@@ -113,13 +128,14 @@ class AvailabilityService
     /** @return array<int, array<string, array{jobs: int, units: int}>> */
     private function loads(CarbonImmutable $from, CarbonImmutable $to, ?int $excludeBookingId): array
     {
-        $rows = Booking::query()
-            ->selectRaw('service_type_id, scheduled_date, count(*) as jobs, coalesce(sum(units_count), 0) as units')
-            ->whereIn('status', BookingStatus::occupying())
-            ->whereBetween('scheduled_date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
-            ->when($excludeBookingId, fn ($q) => $q->where('booking_id', '!=', $excludeBookingId))
-            ->groupBy('service_type_id', 'scheduled_date')
-            ->toBase()
+        // One row per service of a booking; a booking appears at most once per service (unique key).
+        $rows = DB::table('booking_services')
+            ->join('bookings', 'bookings.booking_id', '=', 'booking_services.booking_id')
+            ->selectRaw('booking_services.service_type_id, bookings.scheduled_date, count(*) as jobs, coalesce(sum(booking_services.units_count), 0) as units')
+            ->whereIn('bookings.status', array_map(fn (BookingStatus $status): string => $status->value, BookingStatus::occupying()))
+            ->whereBetween('bookings.scheduled_date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
+            ->when($excludeBookingId, fn ($q) => $q->where('bookings.booking_id', '!=', $excludeBookingId))
+            ->groupBy('booking_services.service_type_id', 'bookings.scheduled_date')
             ->get();
 
         $loads = [];

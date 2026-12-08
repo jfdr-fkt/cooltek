@@ -193,6 +193,6 @@ class MediaManagementTest extends TestCase
         $this->get(route('home'))->assertSee('Brand-new units, mounted and tested.');
 
         $this->get(route('booking.create', ['service' => $installation->service_type_id]))
-            ->assertViewHas('selectedService', $installation->service_type_id);
+            ->assertViewHas('selectedServices', [$installation->service_type_id]);
     }
 }

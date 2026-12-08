@@ -68,7 +68,7 @@
                 @foreach ($bookings as $booking)
                     <li>
                         <span class="font-mono">{{ $booking->reference_code }}</span> ·
-                        {{ $booking->serviceType->type_name }} ·
+                        {{ $booking->services->pluck('type_name')->join(' + ') }} ·
                         {{ ($booking->scheduled_date ?? $booking->preferred_date)->format('M j, Y') }} ·
                         {{ $booking->status->label() }}
                         @if ($booking->report?->amount_paid)

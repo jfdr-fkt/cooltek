@@ -10,7 +10,7 @@ use App\Models\ServiceArea;
 use App\Models\ServiceType;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
-use Carbon\CarbonImmutable;
+use App\Support\BookingWindow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,16 +25,18 @@ class BookingController extends Controller
         // "Book this" on the home page passes ?service=ID; anything unknown falls back to the first service.
         $requested = (int) $request->query('service');
         $default = $services->firstWhere('service_type_id', $requested)?->service_type_id ?? $services->first()?->service_type_id;
-        $areas = ServiceArea::active()->orderByDesc('servicing_covered')->orderBy('area_name')->get();
+        $areas = ServiceArea::active()->with('barangays')->orderByDesc('servicing_covered')->orderBy('area_name')->get();
 
-        $from = CarbonImmutable::tomorrow();
-        $days = (int) config('cooltek.booking.days_ahead');
+        // From tomorrow (the day after once it is past the 5 PM cut-off) up to two weeks ahead.
+        $from = BookingWindow::firstDay();
+        $days = (int) $from->diffInDays(BookingWindow::lastDay()) + 1;
 
         return view('public.booking.create', [
             'services' => $services,
             'areas' => $areas,
-            'calendar' => $availability->publicCalendar($from, $days, $services),
-            'selectedService' => (int) old('service_type_id', $default),
+            'calendar' => $availability->publicCalendar($from, max(1, $days), $services),
+            'selectedServices' => array_map('intval', (array) old('services', $default ? [$default] : [])),
+            'pastCutoff' => BookingWindow::pastCutoff(),
         ]);
     }
 
@@ -53,7 +55,7 @@ class BookingController extends Controller
 
     public function received(Request $request): View|RedirectResponse
     {
-        $booking = Booking::with(['serviceType', 'area'])->find($request->session()->get('received_booking_id'));
+        $booking = Booking::with(['services', 'area', 'barangay'])->find($request->session()->get('received_booking_id'));
 
         if (! $booking) {
             return redirect()->route('booking.create');
