@@ -38,6 +38,11 @@
             so the notice is not shown again. If you use the light/dark switch, your choice is remembered the same way
             (<code>cooltek_theme</code>). Neither contains personal data, and neither is ever sent to us.
         </p>
+        <p>
+            So that moving between pages looks smooth, each browser tab also remembers the address of the last page you
+            opened, without the part after the "?" (session storage: <code>cooltek_path</code>, <code>cooltek_enter</code>,
+            and <code>cooltek_tab</code> for staff). It is deleted when you close the tab and is never sent to us.
+        </p>
 
         <h2>Blocking cookies</h2>
         <p>

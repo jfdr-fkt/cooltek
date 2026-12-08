@@ -14,7 +14,7 @@
 @endphp
 
 @section('hero')
-    <section class="bg-linear-to-b from-cool-50 to-white" aria-labelledby="hero-title">
+    <section class="page-part bg-linear-to-b from-cool-50 to-white" aria-labelledby="hero-title">
         <div class="mx-auto max-w-xl px-4 pt-8">
             <p class="rise text-[0.9375rem] font-medium text-brand-700">Tagum City and nearby towns</p>
             <h1 id="hero-title" class="rise mt-2 text-[2.375rem] leading-[1.08] font-semibold [animation-delay:40ms]">

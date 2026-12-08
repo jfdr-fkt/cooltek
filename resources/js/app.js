@@ -11,6 +11,24 @@ import.meta.glob('../fonts/*.woff2');
 
 const COOKIE_NOTICE_KEY = 'cooltek_cookie_notice_v1';
 
+/* The decelerating curve of the CSS (--ease-soft), for movements started from here. */
+const EASE_SOFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/* "Reduce motion" in the phone's settings: things change at once, nothing moves. */
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/*
+ * Shows or hides a block of the form (a hint, an extra field). One that appears after a tap eases in;
+ * on page load (smooth = false) it simply rises in with the rest of the page.
+ */
+const setShown = (element, shown, smooth = true) => {
+    if (!element || element.hidden === !shown) return;
+    element.hidden = !shown;
+    if (shown && smooth && !calm()) {
+        element.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_SOFT });
+    }
+};
+
 function initCookieNotice() {
     const notice = document.getElementById('cookie-notice');
     if (!notice) return;
@@ -30,7 +48,16 @@ function initCookieNotice() {
         } catch {
             /* ignore */
         }
-        notice.hidden = true;
+        if (calm()) {
+            notice.hidden = true;
+            return;
+        }
+        // It slips away downwards, the way it came in.
+        const away = notice.animate([{ opacity: 0, transform: 'translateY(12px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+        away.finished.then(() => {
+            notice.hidden = true;
+            away.cancel();
+        });
     });
 }
 
@@ -62,26 +89,29 @@ function initThemeToggle() {
     };
 
     const apply = (dark) => {
-        root.classList.toggle('dark', dark);
+        if (root.classList.contains('dark') !== dark) {
+            // Every colour changes in the same frame, so no button or border fades in behind the rest
+            // (.theme-instant in app.css turns transitions off while the new colours are worked out).
+            root.classList.add('theme-instant');
+            root.classList.toggle('dark', dark);
+            void root.offsetWidth;
+            root.classList.remove('theme-instant');
+        }
         if (meta?.dataset.dark) meta.content = dark ? meta.dataset.dark : meta.dataset.light;
         buttons.forEach((button) => button.setAttribute('aria-pressed', String(dark)));
     };
 
     let running = null;
-    let lastSwitch = -Infinity;
 
     /*
      * The new colours spread out in a circle from the switch. Instant instead with "reduce motion",
-     * or when the switch is tapped again within a second (no new page snapshot for every tap).
+     * or for a tap while a circle is still spreading (quick taps never queue up page snapshots).
      */
     const switchTo = (dark, button) => {
-        const now = performance.now();
-        const repeated = now - lastSwitch < 1000;
-        lastSwitch = now;
+        const interrupted = running !== null;
         running?.skipTransition();
 
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (calm || repeated || typeof document.startViewTransition !== 'function') {
+        if (calm() || interrupted || typeof document.startViewTransition !== 'function') {
             apply(dark);
             return;
         }
@@ -98,7 +128,7 @@ function initThemeToggle() {
             .then(() => {
                 root.animate(
                     { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-                    { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
+                    { duration: 450, easing: EASE_SOFT, pseudoElement: '::view-transition-new(root)' },
                 );
             })
             .catch(() => {});
@@ -166,24 +196,48 @@ function initWizard() {
     const bar = document.querySelector('[data-progress]');
     const counter = document.querySelector('[data-step-counter]');
     let current = 0;
+    let switching = false;
 
     const show = (index, focus = true) => {
         const target = Math.max(0, Math.min(index, steps.length - 1));
-        // The CSS slides the new step in from the side it comes from.
-        form.dataset.animate = target < current ? 'back' : 'forward';
-        current = target;
-        steps.forEach((step, i) => step.classList.toggle('is-active', i === current));
+        if (switching) return;
 
-        if (bar) bar.style.width = `${((current + 1) / steps.length) * 100}%`;
-        if (counter) counter.textContent = `Step ${current + 1} of ${steps.length}`;
+        const swap = () => {
+            // The CSS slides the new step in from the side it comes from.
+            form.dataset.animate = target < current ? 'back' : 'forward';
+            current = target;
+            steps.forEach((step, i) => step.classList.toggle('is-active', i === current));
 
-        fillSummary();
+            if (bar) bar.style.width = `${((current + 1) / steps.length) * 100}%`;
+            if (counter) counter.textContent = `Step ${current + 1} of ${steps.length}`;
 
-        if (focus) {
-            const heading = steps[current].querySelector('h2');
-            heading?.focus({ preventScroll: true });
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            fillSummary();
+
+            if (focus) {
+                const heading = steps[current].querySelector('h2');
+                heading?.focus({ preventScroll: true });
+                window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+            }
+        };
+
+        if (!focus || target === current || calm()) {
+            swap();
+            return;
         }
+
+        // The step on screen first slips out towards the side it is leaving by.
+        switching = true;
+        const away = steps[current].animate([{ opacity: 0, transform: `translateX(${target < current ? 16 : -16}px)` }], {
+            duration: 140,
+            easing: 'cubic-bezier(0.4, 0, 1, 1)',
+            fill: 'forwards',
+        });
+        const done = () => {
+            swap();
+            away.cancel();
+            switching = false;
+        };
+        away.finished.then(done, done);
     };
 
     /* Native validation of the fields in the visible step only. */
@@ -256,11 +310,11 @@ function initDayPicker() {
 
     const selectedService = () => form.querySelector('input[name="service_type_id"]:checked');
 
-    const describeDay = () => {
+    const describeDay = (smooth = true) => {
         if (!status) return;
         const day = form.querySelector('input[name="preferred_date"]:checked');
         if (!day) {
-            status.hidden = true;
+            setShown(status, false);
             return;
         }
         const level = day.nextElementSibling?.dataset.level;
@@ -272,19 +326,19 @@ function initDayPicker() {
         };
         status.textContent = `${day.dataset.long} · ${messages[level] || ''}`;
         status.dataset.level = level || '';
-        status.hidden = false;
+        setShown(status, true, smooth);
     };
 
-    const checkArea = () => {
+    const checkArea = (smooth = true) => {
         if (!areaHint) return;
         const service = selectedService();
         const area = form.querySelector('input[name="area_id"]:checked');
         const outsideServicing = area && area.dataset.servicing === '0';
         const isInstall = service && service.dataset.install === '1';
-        areaHint.hidden = !(outsideServicing && !isInstall);
+        setShown(areaHint, Boolean(outsideServicing && !isInstall), smooth);
     };
 
-    const applyService = () => {
+    const applyService = (smooth = true) => {
         const service = selectedService();
         if (!service) return;
 
@@ -307,8 +361,8 @@ function initDayPicker() {
             if (closed && input.checked) input.checked = false;
         });
 
-        describeDay();
-        checkArea();
+        describeDay(smooth);
+        checkArea(smooth);
     };
 
     form.addEventListener('change', (event) => {
@@ -317,7 +371,7 @@ function initDayPicker() {
         if (event.target.name === 'area_id') checkArea();
     });
 
-    applyService();
+    applyService(false);
 }
 
 /* - / + buttons next to a number input: <div data-stepper> <button data-step-by="-1"> <input> <button data-step-by="1"> */
@@ -407,12 +461,12 @@ function initJobReport() {
     const price = document.getElementById('assessed_price');
     const paid = document.getElementById('amount_paid');
 
-    const update = () => {
+    const update = (smooth = true) => {
         const method = form.querySelector('input[name="payment_method"]:checked')?.value;
-        if (gcashField) gcashField.hidden = method !== 'gcash';
+        setShown(gcashField, method === 'gcash', smooth);
 
         const unit = form.querySelector('input[name="unit_id"]:checked');
-        if (newUnitFields) newUnitFields.hidden = Boolean(unit && unit.value !== '');
+        setShown(newUnitFields, !(unit && unit.value !== ''), smooth);
     };
 
     // Most customers pay the full price: copy it into "Amount paid" until the technician changes it.
@@ -426,8 +480,8 @@ function initJobReport() {
         });
     }
 
-    form.addEventListener('change', update);
-    update();
+    form.addEventListener('change', () => update());
+    update(false);
 }
 
 /* Copy a value to the clipboard: <button data-copy="CT-4F9K2Q"> */
@@ -507,7 +561,141 @@ function initBackgroundVideo() {
     update();
 }
 
+/* A plain tap on a link to another page of this site: not a new tab, a download or a jump within this page. */
+const isPageLink = (event, link) =>
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    !link.hasAttribute('download') &&
+    (!link.target || link.target === '_self') &&
+    link.origin === window.location.origin &&
+    !(link.hash && link.pathname === window.location.pathname && link.search === window.location.search);
+
+/* Remembered for this tab only (sessionStorage), for the next page's first frame: see partials/js-flag. */
+const rememberForNextPage = (key, value) => {
+    try {
+        if (value === null) window.sessionStorage.removeItem(key);
+        else window.sessionStorage.setItem(key, value);
+    } catch {
+        /* Storage blocked: pages simply always rise in. */
+    }
+};
+
+/*
+ * Moving between pages. The browser keeps this page on screen until the next one is ready; meanwhile
+ * its content steps back ([data-leaving] in the CSS) and the next page's content rises in (.page).
+ * Opening the same page again (another day, list or page number) steps back only the lists
+ * (.stagger), the part that will change. A thin bar at the top appears if the next page takes a
+ * moment. Sending a form keeps the page as it is: the button's spinner and that bar are enough.
+ */
+function initPageTransitions() {
+    const root = document.documentElement;
+    let giveBack = 0;
+
+    const reset = () => {
+        delete root.dataset.leaving;
+        window.clearTimeout(giveBack);
+    };
+
+    const leave = (mode) => {
+        if (!root.querySelector(':scope > .nav-progress')) {
+            const bar = document.createElement('div');
+            bar.className = 'nav-progress';
+            bar.setAttribute('aria-hidden', 'true');
+            // Outside <body>, like the extras, so nothing on the page can move or hide it.
+            root.appendChild(bar);
+        }
+        root.dataset.leaving = mode;
+        // Whatever the next page turns out to be, its content rises in fully.
+        if (mode === 'page') rememberForNextPage('cooltek_enter', 'page');
+        // A load that was stopped or failed gives the page back.
+        window.clearTimeout(giveBack);
+        giveBack = window.setTimeout(reset, 10000);
+    };
+
+    const modeFor = (url) => (url.pathname === window.location.pathname ? 'same' : 'page');
+
+    document.addEventListener('click', (event) => {
+        const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+        if (!link) return;
+        // Decided after every other handler, as some keep the tap for themselves (the photo viewer).
+        window.setTimeout(() => {
+            if (!event.defaultPrevented && isPageLink(event, link)) leave(modeFor(new URL(link.href)));
+        });
+    });
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        window.setTimeout(() => {
+            if (event.defaultPrevented || form.method === 'dialog' || (form.target && form.target !== '_self')) return;
+            leave(form.method === 'get' ? modeFor(new URL(form.action, window.location.href)) : 'send');
+        });
+    });
+
+    // Back on this page from the browser's memory (Back button): as it was before the tap.
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        reset();
+        rememberForNextPage('cooltek_path', window.location.pathname);
+        rememberForNextPage('cooltek_enter', null);
+        if (root.dataset.tab) rememberForNextPage('cooltek_tab', root.dataset.tab);
+    });
+}
+
+/*
+ * Tabs and day strips that open another page ([data-current-group]): the tapped item is marked at
+ * once, so the tap is answered before the next page arrives. In a "slide" group the highlight glides
+ * over from the old item, and the next page shows it already in place (.tab-same, partials/js-flag).
+ */
+function initCurrentGroups() {
+    const groups = [...document.querySelectorAll('[data-current-group]')];
+    if (!groups.length) return;
+
+    const canSlide = typeof KeyframeEffect === 'function' && 'pseudoElement' in KeyframeEffect.prototype;
+    const highlight = (item) => item.querySelector('[data-highlight]') ?? item;
+    const marked = groups.map((group) => {
+        const item = group.querySelector('[aria-current]');
+        return item ? { item, value: item.getAttribute('aria-current') } : null;
+    });
+
+    groups.forEach((group) => {
+        group.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            const from = group.querySelector('[aria-current]');
+            if (!link || !from || link === from || event.defaultPrevented || !isPageLink(event, link)) return;
+
+            const start = highlight(from).getBoundingClientRect();
+            link.setAttribute('aria-current', from.getAttribute('aria-current'));
+            from.removeAttribute('aria-current');
+            if (link.dataset.tab) rememberForNextPage('cooltek_tab', link.dataset.tab);
+
+            if (group.dataset.currentGroup === 'slide' && canSlide && !calm()) {
+                // The highlight glides over whole, so it must not also grow in on the new item (pill-in).
+                document.documentElement.classList.add('tab-same');
+                const end = highlight(link).getBoundingClientRect();
+                highlight(link).animate(
+                    { transform: [`translateX(${start.left - end.left}px)`, 'none'] },
+                    { duration: 260, easing: EASE_SOFT, pseudoElement: '::before' },
+                );
+            }
+        });
+    });
+
+    // Back on this page from the browser's memory: the highlight returns to this page's item.
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        groups.forEach((group, index) => {
+            group.querySelectorAll('[aria-current]').forEach((item) => item.removeAttribute('aria-current'));
+            if (marked[index]) marked[index].item.setAttribute('aria-current', marked[index].value);
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    initPageTransitions();
+    initCurrentGroups();
     initThemeToggle();
     initCookieNotice();
     initLightbox();

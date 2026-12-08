@@ -29,7 +29,7 @@
     </div>
 
     {{-- What needs attention --}}
-    <div class="mt-5 grid grid-cols-3 gap-2 min-[360px]:gap-2.5">
+    <div class="stagger mt-5 grid grid-cols-3 gap-2 min-[360px]:gap-2.5">
         @foreach ($tiles as $tile)
             @php($needsAttention = $tile['count'] > 0 && $tile['alert'])
             <a href="{{ $tile['href'] }}" @class(['card-link flex flex-col p-2.5 min-[360px]:p-3', $tile['alert'] => $needsAttention])>
@@ -49,7 +49,7 @@
             <h2 id="agenda" class="section-title mb-0">Today's jobs · {{ $jobs->count() }}</h2>
             <a href="{{ route('admin.schedule') }}" class="text-[0.9375rem] font-medium text-brand-700">Full schedule</a>
         </div>
-        <div class="space-y-2.5">
+        <div class="stagger space-y-2.5">
             @forelse ($jobs as $job)
                 @include('partials.job-card', ['job' => $job, 'href' => route('admin.bookings.show', $job)])
             @empty

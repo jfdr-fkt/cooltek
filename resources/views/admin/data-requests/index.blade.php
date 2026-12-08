@@ -6,14 +6,14 @@
     <x-back :href="route('menu')" label="More" />
     <h1 class="text-2xl font-semibold">Privacy requests</h1>
 
-    <nav aria-label="Request status" class="seg mt-4">
+    <nav aria-label="Request status" class="seg mt-4" data-current-group="slide">
         @foreach (['pending' => 'Pending', 'completed' => 'Done', 'rejected' => 'Rejected'] as $value => $label)
             <a href="{{ route('admin.data-requests.index', ['status' => $value]) }}" class="seg-item"
                @if ($status === $value) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
     </nav>
 
-    <ul class="mt-4 space-y-3">
+    <ul class="stagger mt-4 space-y-3">
         @forelse ($requests as $request)
             <li>
                 <a href="{{ route('admin.data-requests.show', $request) }}" class="card-link">

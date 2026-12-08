@@ -28,7 +28,7 @@
     </div>
 
     {{-- Week overview: the busiest level of any service on each day --}}
-    <nav aria-label="Days of the week" class="mt-3 grid grid-cols-7 gap-1">
+    <nav aria-label="Days of the week" class="mt-3 grid grid-cols-7 gap-1" data-current-group>
         @for ($i = 0; $i < 7; $i++)
             @php
                 $d = $weekStart->addDays($i);
@@ -60,7 +60,7 @@
 
     <section class="mt-6" aria-labelledby="jobs-heading">
         <h2 id="jobs-heading" class="section-title">{{ $day->isToday() ? 'Today' : $day->format('l, M j') }} · {{ $jobs->count() }} {{ Str::plural('job', $jobs->count()) }}</h2>
-        <div class="space-y-3">
+        <div class="stagger space-y-3">
             @forelse ($jobs as $job)
                 <div>
                     @include('partials.job-card', ['job' => $job, 'href' => route('admin.bookings.show', $job)])

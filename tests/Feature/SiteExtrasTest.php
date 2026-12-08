@@ -41,13 +41,14 @@ class SiteExtrasTest extends TestCase
         $this->get(route('home'))->assertOk()->assertSee('<script src="'.asset($this->script).'?v=', false);
     }
 
-    public function test_staff_pages_never_load_the_script(): void
+    public function test_staff_pages_load_the_script_too_only_when_the_file_exists(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->get(route('admin.today'))->assertOk()->assertDontSee($this->script);
+
         File::put(public_path($this->script), '// test');
 
-        $this->actingAs(User::factory()->admin()->create())
-            ->get(route('admin.today'))
-            ->assertOk()
-            ->assertDontSee($this->script);
+        $this->get(route('admin.today'))->assertOk()->assertSee('<script src="'.asset($this->script).'?v=', false);
     }
 }

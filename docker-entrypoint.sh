@@ -26,7 +26,8 @@ export APP_URL
 # extras.js and a media/ folder, downloaded at each start when EXTRAS_URL is set on the host.
 # EXTRAS_TOKEN (optional) is sent as a bearer token, e.g. a read-only GitHub token for a private
 # repository's https://api.github.com/repos/OWNER/REPO/tarball address. A failed download only
-# means no extras; the site starts as usual.
+# means no extras; the site starts as usual, and the log says what the server answered
+# (401: the token is wrong or expired; 404: the address is wrong or the token cannot read the repository).
 if [ -n "${EXTRAS_URL:-}" ]; then
     rm -rf /tmp/extras /tmp/extras.tgz
     mkdir -p /tmp/extras
@@ -35,7 +36,8 @@ if [ -n "${EXTRAS_URL:-}" ]; then
     else
         set --
     fi
-    if curl -fsSL --max-time 60 "$@" -o /tmp/extras.tgz "$EXTRAS_URL" \
+    status="$(curl -sSL --max-time 60 "$@" -o /tmp/extras.tgz -w '%{http_code}' "$EXTRAS_URL" || true)"
+    if [ "$status" = "200" ] \
         && tar -xzf /tmp/extras.tgz -C /tmp/extras --strip-components=1 \
         && [ -f /tmp/extras/extras.js ]; then
         cp /tmp/extras/extras.js public/extras.js
@@ -45,7 +47,7 @@ if [ -n "${EXTRAS_URL:-}" ]; then
         fi
         echo "Extras installed."
     else
-        echo "Extras not installed (download failed)."
+        echo "Extras not installed (EXTRAS_URL answered HTTP ${status:-000}, or the file is not a bundle)."
     fi
     rm -rf /tmp/extras /tmp/extras.tgz
     set --

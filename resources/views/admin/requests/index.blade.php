@@ -8,7 +8,7 @@
         <a href="{{ route('admin.bookings.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="h-5 w-5" /> New booking</a>
     </div>
 
-    <nav aria-label="Request lists" class="seg mt-4">
+    <nav aria-label="Request lists" class="seg mt-4" data-current-group="slide">
         <a href="{{ route('admin.requests.index') }}" class="seg-item" @if ($tab === 'pending') aria-current="page" @endif>
             New <span class="badge bg-amber-100 text-amber-900">{{ $pendingCount }}</span>
         </a>
@@ -17,7 +17,7 @@
         </a>
     </nav>
 
-    <div class="mt-4 space-y-2.5">
+    <div class="stagger mt-4 space-y-2.5">
         @forelse ($requests as $request)
             @php($info = $levels[$request->service_type_id][$request->preferred_date->format('Y-m-d')] ?? null)
             <a href="{{ route('admin.bookings.show', $request) }}" class="card-link flex items-start gap-3">

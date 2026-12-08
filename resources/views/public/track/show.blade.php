@@ -73,7 +73,7 @@
                 <span @class([$barWidth, 'bg-linear-to-r from-cool-500 to-emerald-500'])></span>
             </div>
 
-            <ol class="mt-5" aria-label="Progress">
+            <ol class="stagger mt-5" aria-label="Progress">
                 @foreach ($timeline as $number => [$title, $detail])
                     @php
                         $done = $number < $step || $completed;

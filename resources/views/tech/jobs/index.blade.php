@@ -9,7 +9,7 @@
     @if ($overdue->isNotEmpty())
         <section class="mt-4" aria-labelledby="overdue-heading">
             <h2 id="overdue-heading" class="section-title text-rose-800">Not finished yet</h2>
-            <div class="space-y-3">
+            <div class="stagger space-y-3">
                 @foreach ($overdue as $job)
                     @include('partials.job-card', ['job' => $job, 'href' => route('tech.jobs.show', $job), 'showTeam' => false, 'showDate' => true])
                 @endforeach
@@ -19,7 +19,7 @@
 
     <section class="mt-4" aria-labelledby="today-heading">
         <h2 id="today-heading" class="section-title">Today · {{ $todayJobs->count() }}</h2>
-        <div class="space-y-3">
+        <div class="stagger space-y-3">
             @forelse ($todayJobs as $job)
                 @include('partials.job-card', ['job' => $job, 'href' => route('tech.jobs.show', $job), 'showTeam' => false])
             @empty
@@ -34,7 +34,7 @@
     @if ($upcoming->isNotEmpty())
         <section class="mt-6" aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading" class="section-title">Coming up</h2>
-            <div class="space-y-3">
+            <div class="stagger space-y-3">
                 @foreach ($upcoming as $job)
                     @include('partials.job-card', ['job' => $job, 'href' => route('tech.jobs.show', $job), 'showTeam' => false, 'showDate' => true])
                 @endforeach

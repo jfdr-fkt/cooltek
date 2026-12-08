@@ -15,7 +15,7 @@
 
     @if ($user->isAdmin())
         <h2 class="section-title mt-6">Bookings</h2>
-        <ul class="list">
+        <ul class="list stagger">
             <li>
                 <a href="{{ route('admin.bookings.create') }}" class="list-row">
                     <span class="list-icon"><x-icon name="plus" /></span>
@@ -33,7 +33,7 @@
         </ul>
 
         <h2 class="section-title mt-6">Shop</h2>
-        <ul class="list">
+        <ul class="list stagger">
             <li>
                 <a href="{{ route('admin.media.index') }}" class="list-row">
                     <span class="list-icon"><x-icon name="image" /></span>
@@ -73,7 +73,7 @@
     @endif
 
     <h2 class="section-title mt-6">Account</h2>
-    <ul class="list">
+    <ul class="list stagger">
         <li>
             <a href="{{ route('password.edit') }}" class="list-row">
                 <span class="list-icon"><x-icon name="lock" /></span>

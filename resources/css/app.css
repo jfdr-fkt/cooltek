@@ -225,6 +225,14 @@
             scroll-behavior: auto !important;
         }
     }
+
+    /* Light/dark switch (app.js): for one style update, so every colour changes in the same frame. */
+    .theme-instant,
+    .theme-instant *,
+    .theme-instant *::before,
+    .theme-instant *::after {
+        transition: none !important;
+    }
 }
 
 @layer components {
@@ -326,7 +334,7 @@
     }
 
     .icon-btn {
-        @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100;
+        @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 transition duration-150 ease-soft hover:bg-slate-100 active:scale-95;
     }
 
     .badge {
@@ -344,7 +352,7 @@
     /* ---------- Choices: a real radio or checkbox styled as a button ---------- */
 
     .choice {
-        @apply flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center font-medium text-ink transition duration-150 ease-soft hover:border-slate-400;
+        @apply flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-center font-medium text-ink transition duration-150 ease-soft select-none hover:border-slate-400 active:scale-[0.98];
     }
 
     .peer:checked + .choice {
@@ -353,7 +361,7 @@
 
     /* A full-width row with an icon, a name and a short description (used to pick a service). */
     .option {
-        @apply flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-300 bg-white p-3.5 text-left transition duration-150 ease-soft hover:border-slate-400;
+        @apply flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-300 bg-white p-3.5 text-left transition duration-150 ease-soft select-none hover:border-slate-400 active:scale-[0.99];
     }
 
     .option-icon {
@@ -386,11 +394,21 @@
     }
 
     .seg-item {
-        @apply flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 font-medium text-slate-700 transition-colors;
+        @apply relative isolate flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 font-medium text-slate-700 transition duration-150 ease-soft active:scale-[0.98];
+    }
+
+    /* The white highlight is a layer of its own, so it can slide to the tapped item (app.js). */
+    .seg-item::before {
+        content: '';
+        @apply absolute inset-0 -z-10 rounded-lg bg-white opacity-0 shadow-sm;
     }
 
     .seg-item[aria-current='page'] {
-        @apply bg-white font-semibold text-ink shadow-sm;
+        @apply font-semibold text-ink;
+    }
+
+    .seg-item[aria-current='page']::before {
+        @apply opacity-100;
     }
 
     /* Number stepper (- 2 +) */
@@ -416,7 +434,7 @@
     /* ---------- Day picker: a coloured dot AND a word, so colour is never the only signal ---------- */
 
     .day {
-        @apply flex min-h-20 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-300 bg-white px-1 py-2 text-center text-ink transition duration-150 ease-soft;
+        @apply flex min-h-20 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-300 bg-white px-1 py-2 text-center text-ink transition duration-150 ease-soft select-none active:scale-[0.97];
     }
 
     /* Keeps its line when empty (a normal day on the booking page), so the dates stay level. */
@@ -460,7 +478,7 @@
     }
 
     .peer:disabled + .day {
-        @apply cursor-not-allowed;
+        @apply cursor-not-allowed active:scale-100;
     }
 
     .legend-dot {
@@ -515,17 +533,38 @@
         @apply relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium text-slate-600 transition-colors;
     }
 
-    /* The active tab's icon sits in a tinted pill (shape + colour + heavier label, not colour alone). */
+    /*
+     * The active tab's icon sits in a tinted pill (shape + colour + heavier label, not colour alone).
+     * The tint is a layer of its own, so it can slide to the tapped tab (app.js).
+     */
     .nav-pill {
-        @apply relative flex h-8 w-14 items-center justify-center rounded-full;
+        @apply relative isolate flex h-8 w-14 items-center justify-center rounded-full transition-[scale] duration-150 ease-soft;
+    }
+
+    .nav-pill::before {
+        content: '';
+        @apply absolute inset-0 -z-10 rounded-full bg-brand-100 opacity-0;
+    }
+
+    .bottom-nav-item:active .nav-pill {
+        @apply scale-[0.92];
     }
 
     .bottom-nav-item[aria-current='page'] {
         @apply font-semibold text-brand-800;
     }
 
-    .bottom-nav-item[aria-current='page'] .nav-pill {
-        @apply bg-brand-100;
+    .bottom-nav-item[aria-current='page'] .nav-pill::before {
+        @apply opacity-100;
+    }
+
+    /* Thin bar at the top while the next page loads (app.js adds it; shown only if it takes a moment). */
+    .nav-progress {
+        @apply pointer-events-none fixed inset-x-0 top-0 z-60 h-[3px] origin-left scale-x-0 bg-brand-600 opacity-0;
+    }
+
+    [data-leaving] .nav-progress {
+        @apply scale-x-50 opacity-100;
     }
 
     /* ---------- Status pill dot ("live" statuses pulse; reduced motion turns it off) ---------- */
@@ -599,12 +638,6 @@
     }
 }
 
-@keyframes fade-in {
-    from {
-        opacity: 0;
-    }
-}
-
 @keyframes step-in {
     from {
         opacity: 0;
@@ -632,10 +665,20 @@
     }
 }
 
-@keyframes zoom-in {
+/* Uses the scale property, like the Tailwind classes on .nav-progress. */
+@keyframes nav-progress {
     from {
         opacity: 0;
-        transform: scale(0.94);
+        scale: 0.04 1;
+    }
+
+    4% {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 1;
+        scale: 0.92 1;
     }
 }
 
@@ -668,9 +711,67 @@
 /* In the components layer so utilities such as [animation-delay:120ms] can still adjust them. */
 @layer components {
     @media (prefers-reduced-motion: no-preference) {
-        /* Things that appear when a page opens. Add a delay class to stagger them. */
+        /*
+         * Every page (main.page): its blocks rise in one after another, and lists (.stagger) one item
+         * after another. Opening the same page again (another day, list or page number; see
+         * partials/js-flag) keeps the page still and brings in only the lists, the part that changed.
+         * .rise does the same for single things, such as a message that appears. A dialog in the page
+         * (photo viewer) is left out: it has its own opening motion, below.
+         */
+        html:not(.same-page) .page > :not(dialog),
+        .stagger > *,
         .rise {
-            animation: rise 0.45s var(--ease-soft) both;
+            animation: rise 0.42s var(--ease-soft) backwards;
+        }
+
+        html:not(.same-page) .page > :nth-child(2),
+        .stagger > :nth-child(2) {
+            animation-delay: 50ms;
+        }
+
+        html:not(.same-page) .page > :nth-child(3),
+        .stagger > :nth-child(3) {
+            animation-delay: 100ms;
+        }
+
+        html:not(.same-page) .page > :nth-child(4),
+        .stagger > :nth-child(4) {
+            animation-delay: 150ms;
+        }
+
+        html:not(.same-page) .page > :nth-child(5),
+        .stagger > :nth-child(5) {
+            animation-delay: 190ms;
+        }
+
+        html:not(.same-page) .page > :nth-child(n + 6),
+        .stagger > :nth-child(n + 6) {
+            animation-delay: 220ms;
+        }
+
+        /*
+         * Leaving for another page (app.js): the content steps back while the next page loads, then
+         * the new content rises in; banner, header and tab bar stay still. For the same page again,
+         * only the lists step back.
+         */
+        .page-part,
+        .stagger {
+            transition:
+                opacity 0.2s ease-in,
+                translate 0.2s ease-in;
+        }
+
+        [data-leaving='page'] .page-part {
+            opacity: 0.2;
+            translate: 0 -4px;
+        }
+
+        [data-leaving='same'] .stagger {
+            opacity: 0.35;
+        }
+
+        [data-leaving] .nav-progress {
+            animation: nav-progress 10s cubic-bezier(0.1, 0.75, 0.2, 1) 0.4s both;
         }
 
         /* Wizard steps slide in from the side they come from. */
@@ -689,8 +790,12 @@
             animation: pop 0.22s var(--ease-soft);
         }
 
-        .bottom-nav-item[aria-current='page'] .nav-pill {
-            animation: pill-in 0.3s var(--ease-soft) both;
+        /*
+         * The tab's tint grows in when a page opens on a different tab. After a tap on the tab bar
+         * it has already slid across (app.js), so the next page shows it still (.tab-same).
+         */
+        html:not(.tab-same) .bottom-nav-item[aria-current='page'] .nav-pill::before {
+            animation: pill-in 0.3s var(--ease-soft) backwards;
         }
 
         /* Progress bars fill up when the page opens. */
@@ -699,12 +804,43 @@
             animation: grow-x 0.6s var(--ease-soft) 0.1s both;
         }
 
+        /* Dialogs (photo viewer) zoom in when opened and fade away when closed. */
+        dialog {
+            opacity: 0;
+            transform: scale(0.96);
+            transition:
+                opacity 0.22s var(--ease-soft),
+                transform 0.22s var(--ease-soft),
+                overlay 0.22s allow-discrete,
+                display 0.22s allow-discrete;
+        }
+
         dialog[open] {
-            animation: zoom-in 0.22s var(--ease-soft);
+            opacity: 1;
+            transform: none;
+        }
+
+        dialog::backdrop {
+            opacity: 0;
+            transition:
+                opacity 0.22s ease-out,
+                overlay 0.22s allow-discrete,
+                display 0.22s allow-discrete;
         }
 
         dialog[open]::backdrop {
-            animation: fade-in 0.22s ease-out;
+            opacity: 1;
+        }
+
+        @starting-style {
+            dialog[open],
+            dialog[open]::backdrop {
+                opacity: 0;
+            }
+
+            dialog[open] {
+                transform: scale(0.96);
+            }
         }
 
         /* Scroll-linked effects (Chrome, Edge, Samsung Internet, Safari 26+). */

@@ -1,5 +1,5 @@
 @if ($errors->any())
-    <div role="alert" tabindex="-1" class="mb-5 rounded-2xl bg-rose-50 p-4 text-rose-900 ring-1 ring-rose-300">
+    <div role="alert" tabindex="-1" class="rise mb-5 rounded-2xl bg-rose-50 p-4 text-rose-900 ring-1 ring-rose-300">
         <p class="flex items-center gap-2 font-semibold"><x-icon name="alert" class="text-rose-700" /> Please fix {{ $errors->count() === 1 ? 'this' : 'these' }}:</p>
         <ul class="mt-1 list-disc pl-10">
             @foreach ($errors->all() as $message)

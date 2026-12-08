@@ -1,4 +1,4 @@
-<footer class="border-t border-line bg-canvas text-slate-700">
+<footer class="page-part border-t border-line bg-canvas text-slate-700">
     <div class="mx-auto max-w-xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[0.9375rem]">
         <p class="font-semibold text-ink">{{ config('cooltek.business.name') }}</p>
         <address class="mt-0.5 text-slate-600 not-italic">

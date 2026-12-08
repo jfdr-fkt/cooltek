@@ -42,7 +42,7 @@
 
     @yield('hero')
 
-    <main id="main" class="mx-auto w-full max-w-xl flex-1 px-4 pt-6 pb-12" tabindex="-1">
+    <main id="main" class="page page-part mx-auto w-full max-w-xl flex-1 px-4 pt-6 pb-12" tabindex="-1">
         @include('partials.flash')
         @yield('content')
     </main>

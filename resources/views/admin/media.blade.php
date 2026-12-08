@@ -127,7 +127,7 @@
                 <p class="mt-2 font-semibold text-slate-700">Sample pictures are showing on the site until you add your own.</p>
             </div>
         @else
-            <ul class="mt-3 space-y-3">
+            <ul class="stagger mt-3 space-y-3">
                 @foreach ($gallery as $item)
                     <li @class(['card', 'opacity-60' => ! $item->is_visible])>
                         <div class="flex gap-3">

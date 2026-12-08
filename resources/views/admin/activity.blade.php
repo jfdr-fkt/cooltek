@@ -35,7 +35,7 @@
         </div>
     </form>
 
-    <ul class="mt-4 space-y-2">
+    <ul class="stagger mt-4 space-y-2">
         @forelse ($logs as $log)
             <li class="card py-3">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">

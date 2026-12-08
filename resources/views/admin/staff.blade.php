@@ -19,7 +19,7 @@
         <x-error-summary />
     </div>
 
-    <ul class="mt-2 space-y-3">
+    <ul class="stagger mt-2 space-y-3">
         @foreach ($staff as $person)
             <li class="card">
                 <div class="flex items-start justify-between gap-3">

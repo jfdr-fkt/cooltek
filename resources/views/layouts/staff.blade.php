@@ -1,16 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#111a27">
-    <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title') · Cooltek Staff</title>
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-    @include('partials.js-flag')
-    @include('partials.font-preload')
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
 @php
     $user = auth()->user();
     $showNav = ! $user->must_change_password;
@@ -25,7 +12,23 @@
             ['route' => 'tech.jobs.index', 'match' => ['tech.jobs.*'], 'label' => 'My jobs', 'icon' => 'clipboard'],
             ['route' => 'menu', 'match' => ['menu', 'password.*'], 'label' => 'More', 'icon' => 'menu'],
         ];
+    // The tab this page belongs to: lets the tab bar highlight stay still between pages of one tab (partials/js-flag).
+    $activeTab = $showNav ? collect($tabs)->first(fn (array $tab): bool => request()->routeIs(...$tab['match']))['route'] ?? null : null;
 @endphp
+<!DOCTYPE html>
+<html lang="en" @if ($activeTab) data-tab="{{ $activeTab }}" @endif>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#111a27">
+    <meta name="robots" content="noindex, nofollow">
+    <title>@yield('title') · Cooltek Staff</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    @include('partials.js-flag')
+    @include('partials.font-preload')
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.extras')
+</head>
 <body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased">
     <a href="#main" class="skip-link">Skip to main content</a>
     @include('partials.demo-banner')
@@ -49,19 +52,18 @@
         </div>
     </header>
 
-    <main id="main" @class(['mx-auto w-full max-w-3xl flex-1 px-4 pt-5', 'pb-28' => $showNav, 'pb-10' => ! $showNav]) tabindex="-1">
+    <main id="main" @class(['page page-part mx-auto w-full max-w-3xl flex-1 px-4 pt-5', 'pb-28' => $showNav, 'pb-10' => ! $showNav]) tabindex="-1">
         @include('partials.flash')
         @yield('content')
     </main>
 
     @if ($showNav)
         <nav aria-label="Main" class="bottom-nav">
-            <ul class="mx-auto flex max-w-3xl">
+            <ul class="mx-auto flex max-w-3xl" data-current-group="slide">
                 @foreach ($tabs as $tab)
-                    @php($active = request()->routeIs(...$tab['match']))
                     <li class="flex flex-1">
-                        <a href="{{ route($tab['route']) }}" class="bottom-nav-item" @if ($active) aria-current="page" @endif>
-                            <span class="nav-pill">
+                        <a href="{{ route($tab['route']) }}" class="bottom-nav-item" data-tab="{{ $tab['route'] }}" @if ($tab['route'] === $activeTab) aria-current="page" @endif>
+                            <span class="nav-pill" data-highlight>
                                 <x-icon :name="$tab['icon']" class="h-6 w-6" />
                                 @if (! empty($tab['count']))
                                     <span class="count-dot absolute -top-1.5 right-0.5 ring-2 ring-white">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
