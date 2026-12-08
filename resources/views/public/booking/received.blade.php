@@ -14,7 +14,7 @@
     <div class="rise mt-6 rounded-2xl bg-slate-50 p-5 text-center ring-1 ring-line [animation-delay:150ms]">
         <p class="text-slate-600">Your booking code</p>
         <p class="mt-1 font-mono text-[2rem] font-semibold tracking-widest text-brand-800">{{ $booking->reference_code }}</p>
-        <button type="button" class="btn btn-sm btn-soft mt-3" data-copy="{{ $booking->reference_code }}" hidden>
+        <button type="button" class="btn btn-sm btn-soft js-only mt-3" data-copy="{{ $booking->reference_code }}">
             <x-icon name="copy" class="h-5 w-5" /> <span data-copy-label>Copy code</span>
         </button>
         <p class="mt-3 text-sm font-medium text-amber-900">Take a screenshot or save this code.</p>

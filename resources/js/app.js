@@ -131,7 +131,6 @@ function initThemeToggle() {
     );
 
     buttons.forEach((button) => {
-        button.hidden = false;
         button.addEventListener('click', () => {
             const dark = !root.classList.contains('dark');
             try {
@@ -167,13 +166,6 @@ function initWizard() {
     const bar = document.querySelector('[data-progress]');
     const counter = document.querySelector('[data-step-counter]');
     let current = 0;
-
-    form.querySelectorAll('[data-next], [data-back]').forEach((button) => {
-        button.hidden = false;
-    });
-    document.querySelectorAll('[data-wizard-only]').forEach((el) => {
-        el.hidden = false;
-    });
 
     const show = (index, focus = true) => {
         const target = Math.max(0, Math.min(index, steps.length - 1));
@@ -335,7 +327,6 @@ function initSteppers() {
         if (!input) return;
 
         wrapper.querySelectorAll('[data-step-by]').forEach((button) => {
-            button.hidden = false;
             button.addEventListener('click', () => {
                 const min = Number(input.min || 1);
                 const max = Number(input.max || 99);
@@ -397,7 +388,6 @@ function initPasswordToggles() {
     document.querySelectorAll('[data-toggle-password]').forEach((button) => {
         const input = document.getElementById(button.dataset.togglePassword);
         if (!input) return;
-        button.hidden = false;
         button.addEventListener('click', () => {
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
@@ -443,8 +433,11 @@ function initJobReport() {
 /* Copy a value to the clipboard: <button data-copy="CT-4F9K2Q"> */
 function initCopyButtons() {
     document.querySelectorAll('[data-copy]').forEach((button) => {
-        if (!navigator.clipboard) return;
-        button.hidden = false;
+        // Copying needs a secure (https) page; without it the button would do nothing.
+        if (!navigator.clipboard) {
+            button.hidden = true;
+            return;
+        }
         const label = button.querySelector('[data-copy-label]') || button;
         button.addEventListener('click', async () => {
             try {

@@ -39,8 +39,8 @@
             </div>
             <x-status-badge :status="$status" :pulse="! $status->isFinal()" class="mt-1 px-3 py-1" />
         </div>
-        <button type="button" class="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200"
-                data-copy="{{ $booking->reference_code }}" hidden>
+        <button type="button" class="js-only mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200"
+                data-copy="{{ $booking->reference_code }}">
             <x-icon name="copy" class="h-4 w-4" /> <span data-copy-label>Copy code</span>
         </button>
 

@@ -193,8 +193,21 @@
         display: none !important;
     }
 
+    /*
+     * Controls that need JavaScript are hidden only when it is off. partials/js-flag marks it on
+     * before the page is drawn, so they are there from the first frame and nothing moves later.
+     */
+    html:not(.js) .js-only {
+        display: none !important;
+    }
+
     a {
         text-underline-offset: 3px;
+    }
+
+    /* Computers: room for the scrollbar is always kept, so short and long pages line up exactly. */
+    html {
+        scrollbar-gutter: stable;
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -486,7 +499,6 @@
 
     .site-header {
         @apply sticky top-0 z-30 border-b border-line bg-white;
-        view-transition-name: site-header;
     }
 
     /* Shadow layer under the header; it fades in on scroll (see Motion). */
@@ -497,7 +509,6 @@
 
     .bottom-nav {
         @apply fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)];
-        view-transition-name: bottom-nav;
     }
 
     .bottom-nav-item {
@@ -594,19 +605,6 @@
     }
 }
 
-@keyframes fade-out {
-    to {
-        opacity: 0;
-    }
-}
-
-@keyframes page-in {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-}
-
 @keyframes step-in {
     from {
         opacity: 0;
@@ -653,30 +651,17 @@
     }
 }
 
+/*
+ * Moving between pages has no page-wide animation on purpose: the browser keeps the old page on
+ * screen until the new one is ready, and banner, header and tab bar are identical on every page,
+ * so only the content changes. (A cross-fade of page snapshots made the header stretch and blur.)
+ */
 @media (prefers-reduced-motion: no-preference) {
-    /* Moving between pages: header and tab bar stay put while the page underneath fades up. */
-    @view-transition {
-        navigation: auto;
-    }
-
-    ::view-transition-old(root) {
-        animation: fade-out 0.12s ease-in both;
-    }
-
-    ::view-transition-new(root) {
-        animation: page-in 0.24s var(--ease-soft) both;
-    }
-
     /* Light/dark switch: the new colours spread out in a circle from the switch (app.js draws it). */
     .theme-switching::view-transition-old(root),
     .theme-switching::view-transition-new(root) {
         animation: none;
         mix-blend-mode: normal;
-    }
-
-    .theme-switching .site-header,
-    .theme-switching .bottom-nav {
-        view-transition-name: none;
     }
 }
 

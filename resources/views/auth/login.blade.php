@@ -24,7 +24,7 @@
             <div>
                 <div class="flex items-center justify-between">
                     <label for="password" class="label">Password</label>
-                    <button type="button" class="mb-1.5 font-medium text-brand-700 underline" data-toggle-password="password" aria-pressed="false" aria-controls="password" hidden>Show</button>
+                    <button type="button" class="js-only mb-1.5 font-medium text-brand-700 underline" data-toggle-password="password" aria-pressed="false" aria-controls="password">Show</button>
                 </div>
                 <input type="password" id="password" name="password" class="input" autocomplete="current-password" maxlength="255" required>
                 <x-field-error name="password" />

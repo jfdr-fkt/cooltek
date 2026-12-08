@@ -47,6 +47,21 @@ class PublicBookingTest extends TestCase
             ->assertSee(route('legal.privacy'), false);
     }
 
+    public function test_wizard_opens_on_the_first_step_with_an_error(): void
+    {
+        $this->get(route('booking.create'))
+            ->assertSee('class="space-y-7 is-active" aria-labelledby="step-what"', false)
+            ->assertSee('Step 1 of 3');
+
+        $this->from(route('booking.create'))
+            ->followingRedirects()
+            ->post('/book', $this->validForm(['preferred_date' => '', 'full_name' => '']))
+            ->assertSee('class="mt-10 space-y-4 is-active" aria-labelledby="step-when"', false)
+            ->assertDontSee('class="space-y-7 is-active"', false)
+            ->assertDontSee('class="mt-10 space-y-5 is-active"', false)
+            ->assertSee('Step 2 of 3');
+    }
+
     public function test_customer_can_request_a_booking(): void
     {
         $this->post('/book', $this->validForm())

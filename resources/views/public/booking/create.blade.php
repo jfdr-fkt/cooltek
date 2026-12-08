@@ -17,15 +17,24 @@
             $unitsLabels = $services->mapWithKeys(fn ($s) => [
                 $s->service_type_id => $s->guide_unit === GuideUnit::Units ? 'How many units to install?' : 'How many aircon units?',
             ]);
+
+            // The wizard opens on the first step with an error after a failed send, else on step 1
+            // (app.js decides the same). Drawn that way from the start, so nothing moves on load.
+            $stepFields = [
+                ['service_type_id', 'units_count', 'area_id'],
+                ['preferred_date'],
+                ['full_name', 'contact_number', 'service_address', 'problem_description', 'consent', 'form'],
+            ];
+            $startStep = collect($stepFields)->search(fn (array $fields): bool => $errors->hasAny($fields)) ?: 0;
         @endphp
 
         <h1 class="text-[1.75rem] leading-tight font-semibold">Book a service</h1>
         <p class="mt-1 text-slate-600">Pay&nbsp;after&nbsp;the&nbsp;job · Free&nbsp;to&nbsp;cancel · No&nbsp;account&nbsp;needed</p>
 
         {{-- Progress (only shown when the wizard runs) --}}
-        <div class="mt-5" data-wizard-only hidden>
-            <p class="mb-2 text-sm font-medium text-slate-600" data-step-counter aria-live="polite">Step 1 of 3</p>
-            <div class="progress"><span data-progress class="w-1/3"></span></div>
+        <div class="js-only mt-5">
+            <p class="mb-2 text-sm font-medium text-slate-600" data-step-counter aria-live="polite">Step {{ $startStep + 1 }} of 3</p>
+            <div class="progress"><span data-progress class="{{ ['w-1/3', 'w-2/3', 'w-full'][$startStep] }}"></span></div>
         </div>
 
         <div class="mt-5">
@@ -37,7 +46,7 @@
             <x-bot-trap />
 
             {{-- STEP 1: What --}}
-            <section data-step class="space-y-7" aria-labelledby="step-what">
+            <section data-step @class(['space-y-7', 'is-active' => $startStep === 0]) aria-labelledby="step-what">
                 <h2 id="step-what" tabindex="-1" class="text-xl font-semibold outline-none">What do you need?</h2>
 
                 <fieldset>
@@ -71,13 +80,13 @@
                 <div>
                     <label for="units_count" class="label" id="units-label">{{ $unitsLabels[$selectedService] ?? 'How many units?' }}</label>
                     <div class="stepper" data-stepper>
-                        <button type="button" class="stepper-btn" data-step-by="-1" hidden aria-label="One less">
+                        <button type="button" class="stepper-btn js-only" data-step-by="-1" aria-label="One less">
                             <x-icon name="minus" />
                         </button>
                         <input type="number" id="units_count" name="units_count" class="input w-24 text-center text-xl font-semibold" inputmode="numeric"
                                min="1" max="{{ config('cooltek.booking.max_units') }}" value="{{ old('units_count', 1) }}" required
                                @error('units_count') aria-invalid="true" aria-describedby="units_count-error" @enderror>
-                        <button type="button" class="stepper-btn" data-step-by="1" hidden aria-label="One more">
+                        <button type="button" class="stepper-btn js-only" data-step-by="1" aria-label="One more">
                             <x-icon name="plus" />
                         </button>
                     </div>
@@ -103,13 +112,13 @@
                     <x-field-error name="area_id" />
                 </fieldset>
 
-                <button type="button" class="btn btn-primary btn-lg w-full" data-next hidden>
+                <button type="button" class="btn btn-primary btn-lg js-only w-full" data-next>
                     Next: pick a day <x-icon name="arrow-right" />
                 </button>
             </section>
 
             {{-- STEP 2: When --}}
-            <section data-step class="mt-10 space-y-4" aria-labelledby="step-when">
+            <section data-step @class(['mt-10 space-y-4', 'is-active' => $startStep === 1]) aria-labelledby="step-when">
                 <h2 id="step-when" tabindex="-1" class="text-xl font-semibold outline-none">Pick a day</h2>
 
                 <p class="text-slate-600">Pick the day that suits you. We call or text to set the time.</p>
@@ -147,16 +156,16 @@
                 <x-field-error name="preferred_date" />
 
                 <div class="flex gap-2">
-                    <button type="button" class="btn btn-secondary btn-lg flex-1" data-back hidden><x-icon name="chevron-left" /> Back</button>
-                    <button type="button" class="btn btn-primary btn-lg flex-[2]" data-next hidden>Next <x-icon name="arrow-right" /></button>
+                    <button type="button" class="btn btn-secondary btn-lg js-only flex-1" data-back><x-icon name="chevron-left" /> Back</button>
+                    <button type="button" class="btn btn-primary btn-lg js-only flex-[2]" data-next>Next <x-icon name="arrow-right" /></button>
                 </div>
             </section>
 
             {{-- STEP 3: Who and where --}}
-            <section data-step class="mt-10 space-y-5" aria-labelledby="step-who">
+            <section data-step @class(['mt-10 space-y-5', 'is-active' => $startStep === 2]) aria-labelledby="step-who">
                 <h2 id="step-who" tabindex="-1" class="text-xl font-semibold outline-none">Your details</h2>
 
-                <div class="divide-y divide-line rounded-2xl bg-slate-50 px-4 ring-1 ring-line" data-wizard-only hidden>
+                <div class="js-only divide-y divide-line rounded-2xl bg-slate-50 px-4 ring-1 ring-line">
                     <button type="button" class="flex w-full items-center gap-3 py-3 text-left" data-goto="0">
                         <span class="min-w-0 flex-1"><span data-summary="service"></span> · <span data-summary="units"></span> · <span data-summary="area"></span></span>
                         <span class="shrink-0 text-sm font-medium text-brand-700 underline">Change</span>
@@ -216,7 +225,7 @@
                 <x-field-error name="form" />
 
                 <div class="flex gap-2">
-                    <button type="button" class="btn btn-secondary btn-lg flex-1" data-back hidden><x-icon name="chevron-left" /> Back</button>
+                    <button type="button" class="btn btn-secondary btn-lg js-only flex-1" data-back><x-icon name="chevron-left" /> Back</button>
                     <button type="submit" class="btn btn-primary btn-lg flex-[2]">
                         Send request <x-icon name="arrow-right" />
                     </button>
