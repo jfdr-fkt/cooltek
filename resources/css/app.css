@@ -385,6 +385,17 @@
         @apply flex items-center gap-2;
     }
 
+    /* The - and + buttons do the job, so the browser's own small arrows in the box are hidden. */
+    .stepper input[type='number'] {
+        appearance: textfield;
+    }
+
+    .stepper input[type='number']::-webkit-inner-spin-button,
+    .stepper input[type='number']::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
     .stepper-btn {
         @apply flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-white text-brand-800 ring-1 ring-slate-300 ring-inset transition active:scale-95 active:bg-slate-100;
     }
@@ -395,13 +406,18 @@
         @apply flex min-h-20 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-300 bg-white px-1 py-2 text-center text-ink transition duration-150 ease-soft;
     }
 
+    /* Keeps its line when empty (a normal day on the booking page), so the dates stay level. */
     .day-level {
-        @apply inline-flex items-center gap-1 text-xs font-medium text-slate-600;
+        @apply inline-flex min-h-4 items-center gap-1 text-xs font-medium text-slate-600;
     }
 
     .day-level::before {
         content: '';
         @apply h-1.5 w-1.5 shrink-0 rounded-full bg-current;
+    }
+
+    .day-level:empty::before {
+        display: none;
     }
 
     .day[data-level='open'] .day-level {

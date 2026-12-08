@@ -18,6 +18,7 @@
 /node_modules
 /public/build
 /public/extras.js
+/public/extras/
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage

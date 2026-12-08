@@ -112,8 +112,10 @@
             <section data-step class="mt-10 space-y-4" aria-labelledby="step-when">
                 <h2 id="step-when" tabindex="-1" class="text-xl font-semibold outline-none">Pick a day</h2>
 
-                <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700" aria-label="Colors">
-                    <li class="flex items-center gap-1.5"><span class="legend-dot bg-emerald-600"></span> Open</li>
+                <p class="text-slate-600">Pick the day that suits you. We call or text to set the time.</p>
+
+                {{-- Only days that need a warning are marked; the others are plain. --}}
+                <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700" aria-label="Marks">
                     <li class="flex items-center gap-1.5"><span class="legend-dot bg-amber-600"></span> Getting busy</li>
                     <li class="flex items-center gap-1.5"><span class="legend-dot bg-rose-600"></span> Full (waiting list)</li>
                 </ul>
@@ -135,7 +137,7 @@
                                 <label for="day-{{ $day['date'] }}" class="day" data-level="{{ $day['level'] }}">
                                     <span class="text-xs font-medium">{{ $date->format('D') }}<span class="sr-only"> {{ $date->format('F') }}</span></span>
                                     <span class="text-2xl leading-tight font-semibold">{{ $date->format('j') }}</span>
-                                    <span class="day-level">{{ \App\Enums\DayLevel::from($day['level'])->shortLabel() }}</span>
+                                    <span class="day-level">@if ($day['level'] !== 'open'){{ \App\Enums\DayLevel::from($day['level'])->shortLabel() }}@endif</span>
                                 </label>
                             </div>
                         @endforeach

@@ -88,8 +88,8 @@ return [
     ],
 
     // Optional script with small extras for the customer pages, kept out of Git. It is loaded
-    // only when this file exists in public/ (on Render: a Secret File with the same name,
-    // copied there at start-up by docker-entrypoint.sh). No file, nothing loaded.
+    // only when this file exists in public/ (on Render it is downloaded at start-up when
+    // EXTRAS_URL is set, see docker-entrypoint.sh). No file, nothing loaded.
     'extras_script' => 'extras.js',
 
 ];

@@ -22,9 +22,33 @@ fi
 APP_URL="${APP_URL:-${RENDER_EXTERNAL_URL:-http://localhost}}"
 export APP_URL
 
-# Optional extras script kept out of Git (see config/cooltek.php): on Render it is a Secret File.
-if [ -f /etc/secrets/extras.js ]; then
-    cp /etc/secrets/extras.js public/extras.js
+# Optional extras kept out of Git (see config/cooltek.php): a .tar.gz with one top folder holding
+# extras.js and a media/ folder, downloaded at each start when EXTRAS_URL is set on the host.
+# EXTRAS_TOKEN (optional) is sent as a bearer token, e.g. a read-only GitHub token for a private
+# repository's https://api.github.com/repos/OWNER/REPO/tarball address. A failed download only
+# means no extras; the site starts as usual.
+if [ -n "${EXTRAS_URL:-}" ]; then
+    rm -rf /tmp/extras /tmp/extras.tgz
+    mkdir -p /tmp/extras
+    if [ -n "${EXTRAS_TOKEN:-}" ]; then
+        set -- -H "Authorization: Bearer ${EXTRAS_TOKEN}"
+    else
+        set --
+    fi
+    if curl -fsSL --max-time 60 "$@" -o /tmp/extras.tgz "$EXTRAS_URL" \
+        && tar -xzf /tmp/extras.tgz -C /tmp/extras --strip-components=1 \
+        && [ -f /tmp/extras/extras.js ]; then
+        cp /tmp/extras/extras.js public/extras.js
+        rm -rf public/extras
+        if [ -d /tmp/extras/media ]; then
+            cp -r /tmp/extras/media public/extras
+        fi
+        echo "Extras installed."
+    else
+        echo "Extras not installed (download failed)."
+    fi
+    rm -rf /tmp/extras /tmp/extras.tgz
+    set --
 fi
 
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then

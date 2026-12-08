@@ -1,7 +1,7 @@
 <footer class="border-t border-line bg-canvas text-slate-700">
-    <div class="mx-auto max-w-xl px-4 pt-8 pb-10">
+    <div class="mx-auto max-w-xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[0.9375rem]">
         <p class="font-semibold text-ink">{{ config('cooltek.business.name') }}</p>
-        <address class="mt-1 not-italic">
+        <address class="mt-0.5 text-slate-600 not-italic">
             {{ config('cooltek.business.address') }}
             @if (config('cooltek.business.phone'))
                 <br><a class="link" href="tel:{{ preg_replace('/\D/', '', config('cooltek.business.phone')) }}">{{ config('cooltek.business.phone') }}</a>
@@ -11,17 +11,18 @@
             @endif
         </address>
 
-        <nav aria-label="More links" class="mt-6">
-            <ul class="grid grid-cols-2 gap-x-4 gap-y-3">
-                <li><a class="block py-1 hover:text-ink hover:underline"href="{{ route('track.create') }}">Track my booking</a></li>
-                <li><a class="block py-1 hover:text-ink hover:underline"href="{{ route('legal.privacy') }}">Privacy</a></li>
-                <li><a class="block py-1 hover:text-ink hover:underline"href="{{ route('legal.terms') }}">Terms</a></li>
-                <li><a class="block py-1 hover:text-ink hover:underline"href="{{ route('legal.refunds') }}">Refunds</a></li>
-                <li><a class="block py-1 hover:text-ink hover:underline"href="{{ route('legal.cookies') }}">Cookies</a></li>
-                <li><a class="block py-1 hover:text-ink hover:underline"href="{{ route('data-requests.create') }}">My data</a></li>
-                <li><a class="block py-1 hover:text-ink hover:underline"href="{{ route('login') }}">Staff login</a></li>
+        {{-- Links flow on as few lines as fit; each keeps a tap area about 35px tall. --}}
+        <nav aria-label="More links" class="mt-3">
+            <ul class="flex flex-wrap gap-x-5">
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('track.create') }}">Track my booking</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.privacy') }}">Privacy</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.terms') }}">Terms</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.refunds') }}">Refunds</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.cookies') }}">Cookies</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('data-requests.create') }}">My data</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('login') }}">Staff login</a></li>
             </ul>
         </nav>
-        <p class="mt-6 text-sm text-slate-600">© {{ now()->year }} {{ config('cooltek.business.name') }}</p>
+        <p class="mt-2 text-sm text-slate-600">© {{ now()->year }} {{ config('cooltek.business.short_name') }}</p>
     </div>
 </footer>

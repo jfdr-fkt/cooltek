@@ -67,10 +67,21 @@ function initThemeToggle() {
         buttons.forEach((button) => button.setAttribute('aria-pressed', String(dark)));
     };
 
-    /* The new colours spread out in a circle from the switch; an instant change with "reduce motion". */
+    let running = null;
+    let lastSwitch = -Infinity;
+
+    /*
+     * The new colours spread out in a circle from the switch. Instant instead with "reduce motion",
+     * or when the switch is tapped again within a second (no new page snapshot for every tap).
+     */
     const switchTo = (dark, button) => {
+        const now = performance.now();
+        const repeated = now - lastSwitch < 1000;
+        lastSwitch = now;
+        running?.skipTransition();
+
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (calm || typeof document.startViewTransition !== 'function') {
+        if (calm || repeated || typeof document.startViewTransition !== 'function') {
             apply(dark);
             return;
         }
@@ -82,6 +93,7 @@ function initThemeToggle() {
 
         root.classList.add('theme-switching');
         const transition = document.startViewTransition(() => apply(dark));
+        running = transition;
         transition.ready
             .then(() => {
                 root.animate(
@@ -90,9 +102,33 @@ function initThemeToggle() {
                 );
             })
             .catch(() => {});
-        const done = () => root.classList.remove('theme-switching');
+        const done = () => {
+            if (running !== transition) return;
+            running = null;
+            root.classList.remove('theme-switching');
+        };
         transition.finished.then(done, done);
     };
+
+    /*
+     * While the circle is drawn the browser shows a still picture of the page, so a tap lands on
+     * the page itself instead of the switch. A tap inside the switch's box is passed on to it.
+     */
+    document.addEventListener(
+        'click',
+        (event) => {
+            if (!running || event.target !== root) return;
+            const tapped = buttons.find((button) => {
+                const box = button.getBoundingClientRect();
+                return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+            });
+            if (tapped) {
+                event.stopPropagation();
+                tapped.click();
+            }
+        },
+        true,
+    );
 
     buttons.forEach((button) => {
         button.hidden = false;
@@ -212,8 +248,8 @@ function initWizard() {
     delete form.dataset.animate;
 }
 
-/* Same words as DayLevel::shortLabel() in PHP. */
-const SHORT_LEVELS = { open: 'Open', busy: 'Busy', full: 'Full', closed: 'Closed' };
+/* Same words as DayLevel::shortLabel() in PHP. Customers see no word on a normal day, only on days that need a warning. */
+const SHORT_LEVELS = { open: '', busy: 'Busy', full: 'Full', closed: 'Closed' };
 
 /* Booking page: recolor the day picker when the service changes, and check coverage. */
 function initDayPicker() {
@@ -237,7 +273,7 @@ function initDayPicker() {
         }
         const level = day.nextElementSibling?.dataset.level;
         const messages = {
-            open: 'Open',
+            open: 'We call or text to set the time',
             busy: 'Getting busy, you can still book',
             full: 'Full: you will be put on the waiting list',
             closed: 'Closed',
@@ -272,7 +308,7 @@ function initDayPicker() {
 
             label.dataset.level = info.level;
             const levelText = label.querySelector('.day-level');
-            if (levelText) levelText.textContent = SHORT_LEVELS[info.level] || info.label;
+            if (levelText) levelText.textContent = SHORT_LEVELS[info.level] ?? info.label;
 
             const closed = info.level === 'closed';
             input.disabled = closed;
