@@ -44,6 +44,8 @@ class JobReportRequest extends FormRequest
             'purchase_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'installed_by_shop' => ['sometimes', 'boolean'],
             'install_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // Printed under the QR, e.g. AC-4F9K2Q. Whether it is free is checked when it is linked.
+            'sticker_code' => ['nullable', 'string', 'max:12', 'regex:/^[A-Za-z0-9 \-]+$/'],
 
             'findings' => ['nullable', 'string', 'max:2000'],
             'work_done' => [$complete ? 'required' : 'nullable', 'string', 'max:2000'],
@@ -70,6 +72,7 @@ class JobReportRequest extends FormRequest
     {
         return [
             'unit_id' => 'unit',
+            'sticker_code' => 'sticker code',
             'assessed_price' => 'assessed price',
             'amount_paid' => 'amount paid',
             'payment_reference' => 'GCash reference',

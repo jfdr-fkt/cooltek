@@ -143,6 +143,16 @@
         </div>
     </article>
 
+    {{-- After the job: the aircon's code (the same one as its QR sticker, if the technician put one on). --}}
+    @if ($unitQr)
+        <section class="card mt-4 p-5 text-center" aria-labelledby="again-heading">
+            <h2 id="again-heading" class="text-lg font-semibold">Book this aircon again in two taps</h2>
+            <p class="mt-1 text-slate-600">Screenshot this code, or open the aircon's page and save it. Scanning the code opens the same page.</p>
+            <div class="mx-auto mt-4 w-48 max-w-full overflow-hidden rounded-xl ring-1 ring-line">{!! $unitQr !!}</div>
+            <a href="{{ $unitUrl }}" class="btn btn-secondary mt-4 w-full"><x-icon name="aircon" /> Open your aircon's page</a>
+        </section>
+    @endif
+
     @if ($status->customerCanCancel())
         <details class="card group mt-4">
             <summary class="flex min-h-8 cursor-pointer list-none items-center justify-between font-medium text-rose-800">

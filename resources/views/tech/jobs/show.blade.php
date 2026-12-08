@@ -75,7 +75,12 @@
                 <p class="text-sm font-semibold text-slate-600">Units on record</p>
                 <ul class="mt-1 space-y-1">
                     @foreach ($booking->customer->units as $unit)
-                        <li class="flex items-center gap-2"><x-icon name="aircon" class="h-5 w-5 text-cool-600" /> {{ $unit->label() }}</li>
+                        <li class="flex flex-wrap items-center gap-x-2">
+                            <x-icon name="aircon" class="h-5 w-5 text-cool-600" /> {{ $unit->label() }}
+                            @if ($unit->unit_id === (int) $booking->unit_id && $status !== BookingStatus::Completed)
+                                <span class="text-sm font-medium text-brand-700">· booked from its QR sticker</span>
+                            @endif
+                        </li>
                     @endforeach
                 </ul>
             </div>
@@ -159,6 +164,15 @@
                             <x-field-error name="install_date" />
                         </div>
                     @endunless
+                </div>
+
+                <div class="mt-4">
+                    <label for="sticker_code" class="label">QR sticker code <span class="font-normal text-slate-600">(if you put one on)</span></label>
+                    <input type="text" id="sticker_code" name="sticker_code" class="input font-mono uppercase" maxlength="12" placeholder="AC-4F9K2Q"
+                           autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ old('sticker_code') }}"
+                           aria-describedby="sticker_code-hint @error('sticker_code') sticker_code-error @enderror" @error('sticker_code') aria-invalid="true" @enderror>
+                    <p id="sticker_code-hint" class="mt-1 text-sm text-slate-600">Printed under the QR. The customer scans it later to book this aircon again.</p>
+                    <x-field-error name="sticker_code" />
                 </div>
             </fieldset>
 
@@ -250,6 +264,10 @@
         <section class="card mt-4">
             <h2 class="mb-2 text-lg font-semibold">Job report</h2>
             @include('partials.job-report-summary', ['booking' => $booking])
+            @php($stickers = $booking->unit?->activeStickers->whereNotNull('batch_no') ?? collect())
+            @if ($stickers->isNotEmpty())
+                <p class="mt-3 text-sm"><span class="text-slate-600">QR sticker on the unit:</span> <span class="font-mono">{{ $stickers->pluck('short_code')->join(', ') }}</span></p>
+            @endif
         </section>
     @endif
 @endsection

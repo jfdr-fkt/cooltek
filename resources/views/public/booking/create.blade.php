@@ -37,6 +37,21 @@
         <h1 class="text-[1.75rem] leading-tight font-semibold">Book a service</h1>
         <p class="mt-1 text-slate-600">Pay&nbsp;after&nbsp;the&nbsp;job · Free&nbsp;to&nbsp;cancel · No&nbsp;account&nbsp;needed</p>
 
+        {{-- Opened from an aircon's QR sticker. Shown the same whether or not the number typed later is the owner's. --}}
+        @if ($scannedUnit)
+            <div class="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 p-3 ring-1 ring-brand-200">
+                <x-icon name="aircon" class="h-6 w-6 shrink-0 text-brand-700" />
+                <p class="min-w-0 flex-1 leading-tight">
+                    <span class="block text-sm text-slate-600">Booking for</span>
+                    <span class="block font-semibold break-words">{{ $scannedUnit->label() }}</span>
+                </p>
+                <form method="POST" action="{{ route('stickers.forget') }}" class="shrink-0">
+                    @csrf
+                    <button type="submit" class="min-h-11 px-1 text-sm font-medium text-brand-700 underline">Not this aircon</button>
+                </form>
+            </div>
+        @endif
+
         {{-- Progress (only shown when the wizard runs) --}}
         <div class="js-only mt-5">
             <p class="mb-2 text-sm font-medium text-slate-600" data-step-counter aria-live="polite">Step {{ $startStep + 1 }} of 3</p>

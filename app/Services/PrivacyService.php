@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\JobReport;
+use App\Models\UnitSticker;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +36,11 @@ class PrivacyService
             });
 
             JobReport::whereIn('booking_id', $bookingIds)->update(['payment_reference' => null]);
+
+            // The aircons' QR codes stop working, so their record can no longer be opened by scanning.
+            UnitSticker::query()->active()
+                ->whereIn('unit_id', $customer->units()->select('unit_id'))
+                ->update(['retired_at' => now()]);
 
             ActivityLogger::log('privacy.customer_anonymized', 'privacy', $customer->customer_id, null, [
                 'bookings_affected' => $bookingIds->count(),

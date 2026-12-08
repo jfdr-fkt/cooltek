@@ -7,6 +7,7 @@ use App\Enums\BookingStatus;
 use App\Enums\DayLevel;
 use App\Enums\UserRole;
 use App\Exceptions\BookingActionException;
+use App\Models\AcUnit;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\JobReport;
@@ -34,9 +35,13 @@ class BookingService
      * or Messenger). One request can hold several services, each with its own units;
      * the day is as busy as the busiest of them. A request for a Full day is saved as Waitlisted.
      *
+     * A request made from an aircon's QR sticker ($unit) is put on that unit only when the mobile
+     * number is the unit owner's. Nothing the customer sees depends on it, so the sticker cannot be
+     * used to find out whose number it is.
+     *
      * @param  array{services: array<int, int>, area_id: int, barangay_id?: ?int, preferred_date: string, full_name: string, contact_number: string, service_address: string, problem_description?: ?string}  $data  services is [service_type_id => units]
      */
-    public function createRequest(array $data, BookingSource $source, ?User $staff = null): Booking
+    public function createRequest(array $data, BookingSource $source, ?User $staff = null, ?AcUnit $unit = null): Booking
     {
         $services = ServiceType::whereKey(array_keys($data['services']))->orderBy('service_type_id')->get();
 
@@ -53,7 +58,7 @@ class BookingService
             ]);
         }
 
-        return DB::transaction(function () use ($data, $services, $source, $staff, $level) {
+        return DB::transaction(function () use ($data, $services, $source, $staff, $level, $unit) {
             $booking = new Booking([
                 'service_type_id' => $services->first()->service_type_id,
                 'area_id' => $data['area_id'],
@@ -75,6 +80,7 @@ class BookingService
             ]);
 
             $booking->customer_id = $customer->customer_id;
+            $booking->unit_id = $unit !== null && (int) $unit->customer_id === $customer->customer_id ? $unit->unit_id : null;
             $booking->status = $level === DayLevel::Full ? BookingStatus::Waitlisted : BookingStatus::Pending;
             $booking->reference_code = ReferenceCode::generate(
                 'CT',
@@ -90,6 +96,7 @@ class BookingService
                 'source' => $source,
                 'services' => $data['services'],
                 'preferred_date' => $booking->preferred_date,
+                'unit_id' => $booking->unit_id,
             ], $staff);
 
             return $booking;

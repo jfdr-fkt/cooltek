@@ -25,7 +25,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking, AvailabilityService $availability): View
     {
-        $booking->load(['customer.area', 'customer.units', 'services', 'area', 'barangay', 'technicians', 'confirmedBy', 'report', 'unit', 'warranties']);
+        $booking->load(['customer.area', 'customer.units', 'services', 'area', 'barangay', 'technicians', 'confirmedBy', 'report', 'unit.activeStickers', 'warranties']);
 
         $day = $booking->scheduled_date ?? $booking->preferred_date;
 

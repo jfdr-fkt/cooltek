@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Public;
 
+use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TrackBookingRequest;
 use App\Models\Booking;
 use App\Services\BookingService;
 use App\Support\PhoneNumber;
+use App\Support\QrCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -52,9 +54,16 @@ class TrackController extends Controller
             return redirect()->route('track.create');
         }
 
-        $booking->load(['services', 'area', 'technicians']);
+        $booking->load(['services', 'area', 'technicians', 'unit.activeStickers']);
 
-        return view('public.track.show', ['booking' => $booking]);
+        // After the job: the aircon's QR code, to screenshot and scan when it is time to book again.
+        $sticker = $booking->status === BookingStatus::Completed ? $booking->unit?->activeStickers->last() : null;
+
+        return view('public.track.show', [
+            'booking' => $booking,
+            'unitUrl' => $sticker?->url(),
+            'unitQr' => $sticker ? QrCode::inlineSvg($sticker->url(), 'QR code that opens the page of your aircon') : null,
+        ]);
     }
 
     public function cancel(Request $request, BookingService $bookings): RedirectResponse

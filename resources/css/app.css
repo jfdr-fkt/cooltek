@@ -651,6 +651,35 @@
         height: 1px;
         overflow: hidden;
     }
+
+    /* ---------- QR sticker sheet (admin): paper-white even in dark mode; printed sizes below ---------- */
+
+    .sticker-sheet {
+        @apply grid gap-2 sm:grid-cols-2;
+    }
+
+    .sticker {
+        @apply flex items-center gap-3 rounded-xl border border-dashed p-2;
+        border-color: #a3a3a3;
+        background: #fff;
+        color: #000;
+    }
+
+    .sticker-qr {
+        @apply w-24 shrink-0;
+    }
+
+    .sticker-title {
+        @apply text-sm leading-tight font-semibold;
+    }
+
+    .sticker-line {
+        @apply mt-1 text-xs leading-tight;
+    }
+
+    .sticker-code {
+        @apply mt-1 font-mono text-xs tracking-wide;
+    }
 }
 
 /*
@@ -936,16 +965,32 @@
 }
 
 /*
- * Printing the flyer page (admin, "Print this flyer"): only the flyer goes on paper, in black on
- * white even when the screen is in dark mode.
+ * Printing the flyer page (admin, "Print this flyer") or a sticker sheet: only that part goes on
+ * paper, in black on white even when the screen is in dark mode.
  */
 @media print {
+    /* Narrow enough for both A4 and letter paper: the sheet below is 189 x 256 mm. */
+    @page {
+        margin: 8mm;
+    }
+
+    /* White paper even in dark mode, margins included (the browser fills those from the colour scheme). */
+    html:has([data-print-area]) {
+        color-scheme: light;
+    }
+
+    html:has([data-print-area]),
+    body:has([data-print-area]) {
+        background: #fff;
+    }
+
     body:has([data-print-area]) * {
         visibility: hidden;
     }
 
-    [data-print-area],
-    [data-print-area] * {
+    /* As specific as the rule above plus one, or the part to print would stay hidden too. */
+    body:has([data-print-area]) [data-print-area],
+    body:has([data-print-area]) [data-print-area] * {
         visibility: visible;
         color: #000 !important;
     }
@@ -959,5 +1004,39 @@
         background: #fff !important;
         box-shadow: none !important;
         border: 1px solid #999;
+    }
+
+    /* 3 x 8 stickers of 63 x 32 mm; the dashed borders are the cut lines. */
+    .sticker-sheet[data-print-area] {
+        display: grid;
+        grid-template-columns: repeat(3, 63mm);
+        grid-auto-rows: 32mm;
+        gap: 0;
+        width: 189mm;
+        margin: 0 auto;
+        border: 0;
+    }
+
+    .sticker {
+        box-sizing: border-box;
+        gap: 2mm;
+        padding: 2mm;
+        border: 0.2mm dashed #a3a3a3;
+        border-radius: 0;
+        break-inside: avoid;
+    }
+
+    .sticker-qr {
+        width: 27mm;
+    }
+
+    .sticker-title {
+        font-size: 9pt;
+    }
+
+    .sticker-line,
+    .sticker-code {
+        margin-top: 1mm;
+        font-size: 7.5pt;
     }
 }

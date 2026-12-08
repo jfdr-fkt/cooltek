@@ -78,6 +78,16 @@
                 <span class="list-icon"><x-icon name="user" /></span>
                 <span>{{ $booking->technicians->pluck('full_name')->join(', ') ?: 'No technician yet' }}</span>
             </li>
+            {{-- Before the job, a unit can only come from the customer scanning its QR sticker (with the owner's number). --}}
+            @if ($booking->unit && $status !== BookingStatus::Completed)
+                <li class="flex items-center gap-3">
+                    <span class="list-icon"><x-icon name="aircon" /></span>
+                    <span class="min-w-0">
+                        <span class="block">{{ $booking->unit->label() }}</span>
+                        <span class="block text-sm text-slate-600">Repeat customer: booked from this aircon's QR code</span>
+                    </span>
+                </li>
+            @endif
         </ul>
 
         @if ($booking->problem_description)
@@ -236,6 +246,44 @@
         <section class="card mt-4" aria-labelledby="report-heading">
             <h2 id="report-heading" class="mb-2 text-lg font-semibold">Job report</h2>
             @include('partials.job-report-summary', ['booking' => $booking])
+        </section>
+    @endif
+
+    {{-- The unit's QR codes: turn one off (lost sticker, unit sold), or add the sticker the technician did not type. --}}
+    @if ($booking->unit && $status === BookingStatus::Completed)
+        @php($codes = $booking->unit->activeStickers)
+        <section class="card mt-4" aria-labelledby="qr-heading">
+            <h2 id="qr-heading" class="text-lg font-semibold">QR codes for {{ $booking->unit->label() }}</h2>
+            @if ($codes->isEmpty())
+                <p class="mt-1 text-slate-600">None working now.</p>
+            @else
+                <ul class="mt-2 divide-y divide-line">
+                    @foreach ($codes as $code)
+                        <li class="flex items-center gap-3 py-2">
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-mono">{{ $code->short_code }}</span>
+                                <span class="block text-sm text-slate-600">{{ $code->batch_no ? 'Sticker from sheet '.$code->batch_no : "Shown on the customer's status page" }}</span>
+                            </span>
+                            <form method="POST" action="{{ route('admin.stickers.retire', $code) }}" data-confirm="Turn off {{ $code->short_code }}? Scanning it will show &quot;not found&quot;.">
+                                @csrf
+                                <button type="submit" class="btn btn-secondary btn-sm text-rose-800">Turn off</button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            <form method="POST" action="{{ route('admin.bookings.sticker', $booking) }}" class="mt-3">
+                @csrf
+                <label for="sticker_code" class="label">Put a sticker on it: type its code</label>
+                <div class="flex gap-2">
+                    <input type="text" id="sticker_code" name="sticker_code" class="input min-w-0 flex-1 font-mono uppercase" maxlength="12" placeholder="AC-4F9K2Q" required
+                           autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ old('sticker_code') }}"
+                           @error('sticker_code') aria-invalid="true" aria-describedby="sticker_code-error" @enderror>
+                    <button type="submit" class="btn btn-primary shrink-0">Add</button>
+                </div>
+                <x-field-error name="sticker_code" />
+            </form>
         </section>
     @endif
 

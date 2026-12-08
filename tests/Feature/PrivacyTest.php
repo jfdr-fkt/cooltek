@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\DataRequestStatus;
+use App\Models\AcUnit;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\DataRequest;
+use App\Models\UnitSticker;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -27,6 +29,7 @@ class PrivacyTest extends TestCase
         $this->seedReferenceData();
         $customer = Customer::factory()->create(['contact_number' => '09171234567', 'full_name' => 'Maria Santos']);
         $booking = Booking::factory()->create(['customer_id' => $customer->customer_id, 'problem_description' => 'Noisy unit']);
+        $sticker = UnitSticker::issue(AcUnit::create(['customer_id' => $customer->customer_id, 'brand' => 'Daikin', 'model' => '1HP']), 1);
 
         $this->post(route('data-requests.store'), [
             'full_name' => 'Maria Santos',
@@ -61,6 +64,10 @@ class PrivacyTest extends TestCase
 
         // An anonymized customer can no longer be found by the old number.
         $this->assertNull(Customer::findByPhone('09171234567'));
+
+        // Their aircon's QR sticker no longer opens its record.
+        $this->assertNotNull($sticker->fresh()->retired_at);
+        $this->get(route('stickers.show', $sticker->code))->assertNotFound();
     }
 
     public function test_data_request_form_has_bot_protection(): void

@@ -9,6 +9,7 @@
     @if (config('cooltek.demo.enabled'))
         <meta name="robots" content="noindex, nofollow">
     @endif
+    @stack('head')
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @include('partials.js-flag')
     @include('partials.font-preload')
@@ -24,10 +25,7 @@
         <div class="mx-auto flex h-16 max-w-xl items-center justify-between gap-3 px-4">
             <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-lg" @if (request()->routeIs('home')) aria-current="page" @endif>
                 @include('partials.logo')
-                <span class="leading-tight">
-                    <span class="block text-lg font-semibold tracking-tight">Cooltek</span>
-                    <span class="block text-xs text-slate-600">{{ config('cooltek.business.short_name') }}<span class="hidden sm:inline"> · Tagum City</span></span>
-                </span>
+                <span class="text-lg font-semibold tracking-tight">Cooltek</span>
             </a>
             <div class="flex shrink-0 items-center gap-1.5">
                 @include('partials.theme-toggle')

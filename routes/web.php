@@ -25,6 +25,13 @@ Route::get('/track/status', [Public\TrackController::class, 'show'])->name('trac
 Route::post('/track/cancel', [Public\TrackController::class, 'cancel'])->middleware('throttle:lookup')->name('track.cancel');
 Route::post('/track/done', [Public\TrackController::class, 'forget'])->name('track.forget');
 
+// QR sticker on an aircon: the unit's record (no personal data) and "book it again".
+Route::middleware(['throttle:sticker', 'nostore'])->group(function () {
+    Route::get('/u/{code}', [Public\StickerController::class, 'show'])->where('code', '[A-Za-z0-9]{24}')->name('stickers.show');
+    Route::post('/u/{code}/book', [Public\StickerController::class, 'book'])->where('code', '[A-Za-z0-9]{24}')->name('stickers.book');
+    Route::post('/book/aircon/forget', [Public\StickerController::class, 'forget'])->name('stickers.forget');
+});
+
 Route::get('/privacy', [Public\PageController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms', [Public\PageController::class, 'terms'])->name('legal.terms');
 Route::get('/refunds', [Public\PageController::class, 'refunds'])->name('legal.refunds');
@@ -79,6 +86,7 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
         Route::post('/bookings/{booking}/waitlist', [Admin\BookingController::class, 'waitlist'])->name('bookings.waitlist');
         Route::post('/bookings/{booking}/decline', [Admin\BookingController::class, 'decline'])->name('bookings.decline');
         Route::post('/bookings/{booking}/cancel', [Admin\BookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::post('/bookings/{booking}/sticker', [Admin\StickerController::class, 'link'])->name('bookings.sticker');
 
         Route::get('/settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('/settings/services/{service}', [Admin\SettingsController::class, 'updateService'])->name('settings.services.update');
@@ -102,6 +110,12 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
 
         Route::get('/flyer', [Admin\FlyerController::class, 'show'])->name('flyer');
         Route::get('/flyer/qr.{format}', [Admin\FlyerController::class, 'download'])->whereIn('format', ['svg', 'png'])->name('flyer.download');
+
+        Route::get('/stickers', [Admin\StickerController::class, 'index'])->name('stickers.index');
+        Route::post('/stickers', [Admin\StickerController::class, 'store'])->name('stickers.store');
+        Route::get('/stickers/sheets/{sheet}', [Admin\StickerController::class, 'sheet'])->whereNumber('sheet')->name('stickers.sheet');
+        Route::post('/stickers/sheets/{sheet}/turn-off', [Admin\StickerController::class, 'retireSheet'])->whereNumber('sheet')->name('stickers.sheet.retire');
+        Route::post('/stickers/{sticker}/turn-off', [Admin\StickerController::class, 'retire'])->name('stickers.retire');
 
         Route::get('/privacy-requests', [Admin\DataRequestController::class, 'index'])->name('data-requests.index');
         Route::get('/privacy-requests/{dataRequest}', [Admin\DataRequestController::class, 'show'])->name('data-requests.show');

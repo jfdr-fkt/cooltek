@@ -43,7 +43,7 @@ class JobController extends Controller
     {
         $this->authorize('view', $booking);
 
-        $booking->load(['customer.units', 'services', 'area', 'barangay', 'technicians:user_id,full_name', 'report', 'unit', 'warranties']);
+        $booking->load(['customer.units', 'services', 'area', 'barangay', 'technicians:user_id,full_name', 'report', 'unit.activeStickers', 'warranties']);
 
         return view('tech.jobs.show', [
             'booking' => $booking,

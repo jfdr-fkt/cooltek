@@ -37,15 +37,18 @@ class BookingController extends Controller
             'calendar' => $availability->publicCalendar($from, max(1, $days), $services),
             'selectedServices' => array_map('intval', (array) old('services', $default ? [$default] : [])),
             'pastCutoff' => BookingWindow::pastCutoff(),
+            'scannedUnit' => StickerController::scannedUnit($request),
         ]);
     }
 
     public function store(StoreBookingRequest $request, BookingService $bookings): RedirectResponse
     {
-        $booking = $bookings->createRequest($request->bookingData(), BookingSource::Link);
+        // Booked from an aircon's QR sticker: the request is put on that unit only if the number is the owner's.
+        $booking = $bookings->createRequest($request->bookingData(), BookingSource::Link, unit: StickerController::scannedUnit($request));
 
         // The confirmation page and status page read the booking from the session,
         // so nobody can open someone else's booking by changing a number in the URL.
+        $request->session()->forget(StickerController::SESSION_KEY);
         $request->session()->regenerate();
         $request->session()->put('received_booking_id', $booking->booking_id);
         $request->session()->put('tracked_booking_id', $booking->booking_id);

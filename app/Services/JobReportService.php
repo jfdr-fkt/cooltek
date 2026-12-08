@@ -21,6 +21,7 @@ class JobReportService
     public function __construct(
         private readonly BookingService $bookings,
         private readonly WarrantyService $warranties,
+        private readonly StickerService $stickers,
     ) {}
 
     /** Save what is filled in so far without completing the job. */
@@ -45,9 +46,9 @@ class JobReportService
     }
 
     /**
-     * Save the report, record the unit, mark the booking Completed and start the
-     * warranties. Everything happens in one transaction: if one step fails, nothing
-     * is saved.
+     * Save the report, record the unit (and the QR sticker put on it), mark the booking
+     * Completed and start the warranties. Everything happens in one transaction: if one
+     * step fails, nothing is saved.
      */
     public function complete(Booking $booking, array $data, User $technician): Booking
     {
@@ -59,6 +60,13 @@ class JobReportService
             }
 
             $unit = $this->resolveUnit($booking, $data);
+
+            if (filled($data['sticker_code'] ?? null)) {
+                $this->stickers->link($data['sticker_code'], $unit, $technician);
+            }
+
+            // Every recorded unit has a QR code; without a sticker the customer saves it from the status page.
+            $this->stickers->ensureCode($unit);
 
             $report = JobReport::firstOrNew(['booking_id' => $booking->booking_id]);
             $report->fill($this->reportFields($data) + ['finished_at' => now()]);

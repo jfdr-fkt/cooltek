@@ -3,11 +3,16 @@
 namespace Database\Seeders;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentMethod;
+use App\Models\AcUnit;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\JobReport;
 use App\Models\ServiceArea;
 use App\Models\ServiceType;
+use App\Models\UnitSticker;
 use App\Models\User;
+use App\Services\WarrantyService;
 use App\Support\ReferenceCode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -98,6 +103,47 @@ class DemoSeeder extends Seeder
             }
         }
 
+        $this->seedUnitAndStickers($today);
+
         $this->command?->info('Demo bookings created.');
+    }
+
+    /**
+     * The finished job has its report and unit, with the shop warranty, and a sheet of QR stickers
+     * is printed; the first sticker is on that unit, so scanning shows its record.
+     */
+    private function seedUnitAndStickers(CarbonImmutable $today): void
+    {
+        $done = Booking::query()->where('status', BookingStatus::Completed)->orderBy('booking_id')->first();
+        $unit = null;
+
+        if ($done) {
+            $unit = AcUnit::create([
+                'customer_id' => $done->customer_id,
+                'brand' => 'Carrier',
+                'model' => '1.0 HP Inverter',
+                'installed_by_shop' => true,
+                'install_date' => $today->subYear(),
+            ]);
+            $done->unit_id = $unit->unit_id;
+            $done->save();
+
+            JobReport::create([
+                'booking_id' => $done->booking_id,
+                'started_at' => $today->setTime(9, 10),
+                'finished_at' => $today->setTime(10, 25),
+                'findings' => 'Dusty filter and coil.',
+                'work_done' => 'General cleaning, drain flushed.',
+                'assessed_price' => 1500,
+                'payment_method' => PaymentMethod::Cash,
+                'amount_paid' => 1500,
+            ]);
+
+            app(WarrantyService::class)->onJobCompleted($done, $unit, $today);
+        }
+
+        for ($i = 0; $i < (int) config('cooltek.stickers.per_sheet'); $i++) {
+            UnitSticker::issue($i === 0 ? $unit : null, batchNo: 1);
+        }
     }
 }

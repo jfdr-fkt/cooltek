@@ -11,7 +11,7 @@ use Illuminate\View\View;
 /** S15 Activity Log: who changed what and when. Read-only. */
 class ActivityLogController extends Controller
 {
-    public const MODULES = ['auth', 'bookings', 'jobs', 'settings', 'staff', 'privacy'];
+    public const MODULES = ['auth', 'bookings', 'jobs', 'stickers', 'settings', 'staff', 'privacy'];
 
     public function __invoke(Request $request): View
     {

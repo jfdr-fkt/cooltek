@@ -49,6 +49,13 @@
                 </a>
             </li>
             <li>
+                <a href="{{ route('admin.stickers.index') }}" class="list-row">
+                    <span class="list-icon"><x-icon name="aircon" /></span>
+                    <span class="flex-1 font-medium">QR stickers for aircons</span>
+                    <x-icon name="chevron-right" class="text-slate-400" />
+                </a>
+            </li>
+            <li>
                 <a href="{{ route('admin.settings') }}" class="list-row">
                     <span class="list-icon"><x-icon name="sliders" /></span>
                     <span class="flex-1 font-medium">Services, towns and busy days</span>

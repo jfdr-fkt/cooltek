@@ -44,6 +44,14 @@ return [
         'max_form_minutes' => 120,
     ],
 
+    'stickers' => [
+        // QR stickers for aircons: one printed sheet (A4 or letter) holds 3 x 8 stickers of 63 x 32 mm.
+        'per_sheet' => 24,
+
+        // No new sheet while this many printed stickers are still unused.
+        'max_unused' => 240,
+    ],
+
     'warranty' => [
         'shop_months' => 3,
         'citi_parts_years' => 1,

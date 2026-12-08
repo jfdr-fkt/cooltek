@@ -89,6 +89,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('lookup', fn (Request $request) => Limit::perMinute(6)->by('ip:'.$request->ip())
             ->response($tooMany('Too many attempts. Please wait a minute and try again.')));
 
+        // Aircon QR pages: generous for people scanning, but a script cannot hammer the code lookup.
+        RateLimiter::for('sticker', fn (Request $request) => Limit::perMinute(30)->by('ip:'.$request->ip()));
+
         // Staff login has its own per-account lockout (see LoginRequest); this caps a single device.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(20)->by('ip:'.$request->ip()));
     }

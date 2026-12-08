@@ -45,6 +45,24 @@ class AcUnit extends Model
         return $this->hasMany(Warranty::class, 'unit_id');
     }
 
+    /** QR codes on this unit (printed stickers, and the code on the customer's status page). */
+    public function stickers(): HasMany
+    {
+        return $this->hasMany(UnitSticker::class, 'unit_id');
+    }
+
+    /** The codes that still work, oldest first. */
+    public function activeStickers(): HasMany
+    {
+        return $this->stickers()->whereNull('retired_at')->orderBy('sticker_id');
+    }
+
+    /** Visits that recorded this unit. */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'unit_id');
+    }
+
     public function label(): string
     {
         return trim($this->brand.' '.$this->model);
