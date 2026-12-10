@@ -49,6 +49,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password_hash',
         'push_subscription',
+        'app_push_token',
+        'app_push_token_hash',
     ];
 
     protected function casts(): array
@@ -56,6 +58,7 @@ class User extends Authenticatable
         return [
             'password_hash' => 'hashed',
             'push_subscription' => 'encrypted',
+            'app_push_token' => 'encrypted',
             'role' => UserRole::class,
             'status' => RecordStatus::class,
             'must_change_password' => 'boolean',
@@ -80,6 +83,34 @@ class User extends Authenticatable
         return is_array($subscription) && isset($subscription['endpoint'], $subscription['keys']['p256dh'], $subscription['keys']['auth'])
             ? $subscription
             : null;
+    }
+
+    /** The Cooltek Staff app on this person's phone (a Firebase token), or null. */
+    public function appPushToken(): ?string
+    {
+        return filled($this->app_push_token) ? $this->app_push_token : null;
+    }
+
+    /**
+     * Ring this phone's app for this person. The same phone under another account is let go
+     * first: one phone rings for whoever logged in on it last.
+     */
+    public function useAppPushToken(string $token): void
+    {
+        $hash = hash('sha256', $token);
+
+        DB::transaction(function () use ($token, $hash) {
+            self::query()->where('app_push_token_hash', $hash)->whereKeyNot($this->user_id)
+                ->update(['app_push_token' => null, 'app_push_token_hash' => null]);
+
+            $this->forceFill(['app_push_token' => $token, 'app_push_token_hash' => $hash])->save();
+        });
+    }
+
+    /** Stop ringing the app (logged out on that phone, or the app was removed). */
+    public function forgetAppPushToken(): void
+    {
+        $this->forceFill(['app_push_token' => null, 'app_push_token_hash' => null])->save();
     }
 
     public function isActive(): bool

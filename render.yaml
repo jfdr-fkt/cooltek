@@ -17,6 +17,11 @@ services:
         value: "true"
       - key: DEMO_STAFF_PASSWORD
         sync: false
+      # The staff app's Firebase key (base64 of the service account JSON). Set in the dashboard only.
+      - key: FCM_CREDENTIALS
+        sync: false
+      - key: STAFF_APP_URL
+        sync: false
       # Render's proxy terminates HTTPS in front of the app.
       - key: TRUSTED_PROXIES
         value: "*"

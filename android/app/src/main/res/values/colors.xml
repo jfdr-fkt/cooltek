@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The website's colours (resources/css/app.css). -->
+<resources>
+    <color name="brand">#234D82</color>
+    <color name="brand_light">#9BE7FB</color>
+    <color name="bar">#FFFFFF</color>
+    <color name="canvas">#F4F6F9</color>
+    <color name="ink">#0F1B2D</color>
+    <color name="muted">#475569</color>
+    <color name="alarm_bg">#1B1405</color>
+    <color name="alarm_accent">#FBBF24</color>
+    <color name="alarm_text">#FFF7E6</color>
+</resources>

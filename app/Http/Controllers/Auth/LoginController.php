@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Services\ActivityLogger;
+use App\Support\StaffApp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,6 +42,11 @@ class LoginController extends Controller
 
         if ($user) {
             ActivityLogger::log('auth.logout', 'auth', $user->user_id, null, null, $user);
+
+            // Logged out in the staff app: that phone stops ringing for this person.
+            if (StaffApp::inApp($request)) {
+                $user->forgetAppPushToken();
+            }
         }
 
         Auth::guard('web')->logout();

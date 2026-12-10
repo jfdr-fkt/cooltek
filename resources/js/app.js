@@ -492,10 +492,10 @@ function initSteppers() {
     });
 }
 
-/* "Print" buttons (the flyer page): <button data-print>. */
+/* "Print" buttons (the flyer page): <button data-print>. Inside the staff app, the app prints. */
 function initPrintButtons() {
     document.querySelectorAll('[data-print]').forEach((button) => {
-        button.addEventListener('click', () => window.print());
+        button.addEventListener('click', () => (staffApp ? askApp('print', { title: document.title }) : window.print()));
     });
 }
 
@@ -794,9 +794,112 @@ function initInstallPrompt() {
     });
 }
 
+/*
+ * The Cooltek Staff Android app (android/ in this project): pages opened inside it get
+ * window.CooltekStaffApp, a message channel the app offers only to this site's own pages (it checks
+ * the origin of every frame). Through it a page reads the app's push token and alarm settings,
+ * opens the phone's settings screens, and prints. Each message is JSON: { id, cmd, ...details };
+ * the app answers with the same id.
+ */
+const staffApp = window.CooltekStaffApp ?? null;
+const appReplies = new Map();
+let appMessageId = 0;
+
+function askApp(cmd, details = {}) {
+    if (!staffApp) return Promise.resolve(null);
+    return new Promise((resolve) => {
+        const id = ++appMessageId;
+        appReplies.set(id, resolve);
+        staffApp.postMessage(JSON.stringify({ id, cmd, ...details }));
+        setTimeout(() => appReplies.delete(id) && resolve(null), 4000);
+    });
+}
+
+/* The first 16 hex digits of a SHA-256, to compare with the server's (StaffApp::tokenFingerprint). */
+async function fingerprint(text) {
+    if (!window.crypto?.subtle) return '';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+/* Hands the app's push token to the server when the server does not have this one yet. */
+async function registerAppToken(tries = 0) {
+    const save = document.body.dataset.appRegister;
+    if (!save) return;
+    const status = await askApp('status');
+    if (!status?.token) {
+        // The app gets its token from Google a few seconds after the first start.
+        if (tries < 10) setTimeout(() => registerAppToken(tries + 1), 3000);
+        return;
+    }
+    if (document.body.dataset.appToken && document.body.dataset.appToken === (await fingerprint(status.token))) return;
+    const response = await fetch(save, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+        },
+        body: JSON.stringify({ token: status.token }),
+    }).catch(() => null);
+    if (!response?.ok) return;
+    document.body.dataset.appToken = (await response.json()).fingerprint ?? '';
+    document.dispatchEvent(new Event('cooltek:app-registered'));
+}
+
+/*
+ * The alarm page inside the app ([data-app-alarms]): a tick or an "Allow" button for each thing the
+ * phone must allow, checked again when the person comes back from the phone's settings.
+ */
+function initAppAlarmSettings() {
+    const box = document.querySelector('[data-app-alarms]');
+    if (!box) return;
+    const refresh = async () => {
+        const status = await askApp('status');
+        if (!status) return;
+        box.querySelectorAll('[data-app-check]').forEach((row) => {
+            const ok = row.dataset.appCheck === 'token' ? Boolean(status.token) && Boolean(document.body.dataset.appToken) : Boolean(status[row.dataset.appCheck]);
+            row.querySelector('[data-app-ok]').hidden = !ok;
+            row.querySelector('[data-app-wait]')?.toggleAttribute('hidden', ok);
+            row.querySelector('[data-app-open]')?.toggleAttribute('hidden', ok);
+        });
+    };
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
+    document.addEventListener('cooltek:app-registered', refresh);
+    refresh();
+}
+
+function initStaffApp() {
+    if (!staffApp) return;
+    staffApp.onmessage = (event) => {
+        let reply;
+        try {
+            reply = JSON.parse(event.data);
+        } catch {
+            return;
+        }
+        appReplies.get(reply.id)?.(reply);
+        appReplies.delete(reply.id);
+    };
+    // <button data-app-open="notifications|fullScreen|background|sound">: the phone's own settings screen.
+    document.addEventListener('click', (event) => {
+        const button = event.target instanceof Element ? event.target.closest('[data-app-open]') : null;
+        if (button) askApp('open', { what: button.dataset.appOpen });
+    });
+    registerAppToken();
+    initAppAlarmSettings();
+}
+
 /* Installable app and job alarms: the service worker (public/sw.js), registered once the page has loaded. */
 function initServiceWorker() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    // The staff app has its own offline screen and alarms. A service worker there would load pages
+    // without the app's user agent, so the server could not tell the app's pages apart.
+    if (staffApp) {
+        navigator.serviceWorker.getRegistrations().then((all) => all.forEach((registration) => registration.unregister())).catch(() => {});
+        return;
+    }
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
     });
@@ -1099,4 +1202,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initHaptics();
     initAlarmListener();
     initInstallPrompt();
+    initStaffApp();
 });

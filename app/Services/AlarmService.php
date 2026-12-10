@@ -23,8 +23,9 @@ use Illuminate\Support\Facades\URL;
  * Delay (a new time and a note, so the customer can be told) or Send a technician. An answer stops
  * the alarms for that job time; a delayed job rings again before its new time.
  *
- * Runs every minute (cooltek:ring-alarms). Without a phone set up, an alarm still shows on the
- * dashboard.
+ * Runs every minute (cooltek:ring-alarms). Alarms reach a phone through the browser (Web Push) or
+ * the Cooltek Staff Android app (Firebase), which rings like an alarm clock. Without either, an
+ * alarm still shows on the dashboard.
  */
 class AlarmService
 {
@@ -33,6 +34,7 @@ class AlarmService
 
     public function __construct(
         private readonly PushSender $push,
+        private readonly AppPushSender $staffApp,
         private readonly BookingService $bookings,
     ) {}
 
@@ -152,6 +154,10 @@ class AlarmService
             }
 
             ActivityLogger::log('alarm.answered', 'jobs', $booking->booking_id, null, $log, $user);
+
+            // Phones still ringing for this job time stop, wherever the answer came from.
+            $rang = (clone $thisTime)->distinct()->pluck('user_id')->all();
+            DB::afterCommit(fn () => $this->silence($rang, 'job-'.$booking->booking_id));
         });
     }
 
@@ -185,28 +191,16 @@ class AlarmService
         return ['label' => 'Alarm rang · no answer yet', 'tone' => 'ringing'];
     }
 
-    /** A test alarm for this person's phone ('sent', 'expired', 'failed' or 'none' without a phone). */
+    /** A test alarm for this person's phones ('sent', 'expired', 'failed' or 'none' without a phone). */
     public function test(User $user): string
     {
-        $subscription = $user->pushSubscription();
-
-        if ($subscription === null) {
-            return 'none';
-        }
-
-        $outcome = $this->push->send($subscription, [
+        return $this->deliver($user, [
             'title' => 'Cooltek alarms work on this phone',
             'body' => 'This is how a job alarm looks. Real ones ring '.config('cooltek.alarms.lead_minutes').' minutes before each job.',
             'url' => route('alarms.edit'),
             'tag' => 'test',
             'alarm' => true,
         ]);
-
-        if ($outcome === 'expired') {
-            $user->forceFill(['push_subscription' => null])->save();
-        }
-
-        return $outcome;
     }
 
     /**
@@ -233,18 +227,66 @@ class AlarmService
             'status' => ReminderStatus::Pending,
         ]);
 
+        if ($this->deliver($user, $this->message($booking, $reminder)) === 'sent') {
+            $reminder->update(['status' => ReminderStatus::Sent]);
+        }
+    }
+
+    /**
+     * Send to each phone this person set up: the browser's (Web Push) and the staff app's
+     * (Firebase). A phone that no longer accepts messages is forgotten.
+     *
+     * @param  array{title: string, body: string, url: string, tag?: string, alarm?: bool, actions?: list<array{action: string, title: string}>, onItUrl?: string}  $message
+     * @return 'sent'|'expired'|'failed'|'none' sent when any phone got it; none without a phone
+     */
+    private function deliver(User $user, array $message): string
+    {
+        $outcomes = [];
         $subscription = $user->pushSubscription();
 
-        if ($subscription === null || ! $this->push->isConfigured()) {
+        if ($subscription !== null) {
+            $outcomes[] = $outcome = $this->push->isConfigured() ? $this->push->send($subscription, $message) : 'failed';
+
+            if ($outcome === 'expired') {
+                $user->forceFill(['push_subscription' => null])->save();
+            }
+        }
+
+        $token = $user->appPushToken();
+
+        if ($token !== null) {
+            $outcomes[] = $outcome = $this->staffApp->isConfigured() ? $this->staffApp->send($token, $message) : 'failed';
+
+            if ($outcome === 'expired') {
+                $user->forgetAppPushToken();
+            }
+        }
+
+        foreach (['sent', 'failed', 'expired'] as $outcome) {
+            if (in_array($outcome, $outcomes, true)) {
+                return $outcome;
+            }
+        }
+
+        return 'none';
+    }
+
+    /**
+     * Someone answered: the staff app stops ringing on these people's phones. (A browser cannot
+     * be told to stop; its notification is short and the next repeat no longer comes.)
+     *
+     * @param  list<int>  $userIds
+     */
+    private function silence(array $userIds, string $tag): void
+    {
+        if ($userIds === [] || ! $this->staffApp->isConfigured()) {
             return;
         }
 
-        $outcome = $this->push->send($subscription, $this->message($booking, $reminder));
-
-        if ($outcome === 'sent') {
-            $reminder->update(['status' => ReminderStatus::Sent]);
-        } elseif ($outcome === 'expired') {
-            $user->forceFill(['push_subscription' => null])->save();
+        foreach (User::query()->whereKey($userIds)->whereNotNull('app_push_token_hash')->get() as $user) {
+            if ($this->staffApp->send((string) $user->appPushToken(), ['type' => 'stop', 'tag' => $tag]) === 'expired') {
+                $user->forgetAppPushToken();
+            }
         }
     }
 
@@ -300,13 +342,7 @@ class AlarmService
     private function tellNewCrew(Booking $booking, array $userIds): void
     {
         foreach (User::query()->whereKey($userIds)->get() as $user) {
-            $subscription = $user->pushSubscription();
-
-            if ($subscription === null) {
-                continue;
-            }
-
-            $this->push->send($subscription, [
+            $this->deliver($user, [
                 'title' => 'You were sent to a job at '.$booking->timeLabel(),
                 'body' => $booking->services->pluck('type_name')->join(' + ').' in '.$booking->area->area_name.'. Open it for the address.',
                 'url' => route('tech.jobs.show', $booking),

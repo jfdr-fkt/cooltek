@@ -25,3 +25,6 @@ tests
 .idea
 .vscode
 .claude
+
+# The Android app is built on a computer, not on the server.
+android

@@ -1,0 +1,67 @@
+package com.cooltek.staff;
+
+import android.net.Uri;
+import android.webkit.WebView;
+
+import androidx.annotation.NonNull;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebMessageCompat;
+import androidx.webkit.WebViewCompat;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * window.CooltekStaffApp: how the staff pages talk to the app (resources/js/app.js, askApp).
+ * WebView offers it only to frames whose origin is the Cooltek site, and each message is checked
+ * again here. It can read the push token and the alarm settings, open the phone's settings and
+ * print: nothing that reads other apps, files or contacts.
+ *
+ * Messages are JSON: {"id": 1, "cmd": "status"}; the answer carries the same id.
+ */
+final class AppBridge implements WebViewCompat.WebMessageListener {
+
+    private final MainActivity activity;
+
+    AppBridge(MainActivity activity) {
+        this.activity = activity;
+    }
+
+    @Override
+    public void onPostMessage(@NonNull WebView view, @NonNull WebMessageCompat message, @NonNull Uri sourceOrigin,
+                              boolean isMainFrame, @NonNull JavaScriptReplyProxy replyProxy) {
+        if (!isMainFrame || !Site.owns(sourceOrigin) || message.getData() == null) {
+            return;
+        }
+
+        try {
+            JSONObject request = new JSONObject(message.getData());
+            JSONObject reply = new JSONObject().put("id", request.optInt("id"));
+
+            switch (request.optString("cmd")) {
+                case "status":
+                    reply.put("token", PushService.savedToken(activity))
+                            .put("notifications", activity.notificationsAllowed())
+                            .put("fullScreen", activity.fullScreenAllowed())
+                            .put("background", activity.backgroundAllowed())
+                            .put("version", BuildConfig.VERSION_NAME);
+                    break;
+                case "open":
+                    activity.openSettings(request.optString("what"));
+                    reply.put("ok", true);
+                    break;
+                case "print":
+                    activity.print(request.optString("title"));
+                    reply.put("ok", true);
+                    break;
+                default:
+                    reply.put("error", "unknown command");
+                    break;
+            }
+
+            replyProxy.postMessage(reply.toString());
+        } catch (JSONException e) {
+            // Not a message from our pages: ignored.
+        }
+    }
+}

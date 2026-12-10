@@ -1,3 +1,4 @@
+@use('App\Support\StaffApp')
 @use('App\Support\StaffNavigation')
 @php
     $user = auth()->user();
@@ -26,7 +27,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.extras')
 </head>
-<body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased">
+{{-- In the staff app, app.js hands the app's push token to the server when it has changed (initStaffApp). --}}
+<body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased" @if (StaffApp::inApp()) data-app-register="{{ route('alarms.app') }}" data-app-token="{{ StaffApp::tokenFingerprint($user->app_push_token_hash) }}" @endif>
     <a href="#main" class="skip-link">Skip to main content</a>
     @include('partials.demo-banner')
 

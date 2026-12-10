@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The full-screen job alarm: big text and big buttons, for gloves and sunlight. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/alarm_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <ImageView
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_bell"
+        android:tint="@color/alarm_accent" />
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:textColor="@color/alarm_text"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:textColor="@color/alarm_text"
+        android:textSize="19sp" />
+
+    <Button
+        android:id="@+id/on_it"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_marginTop="40dp"
+        android:backgroundTint="@color/alarm_accent"
+        android:text="@string/on_it"
+        android:textAllCaps="false"
+        android:textColor="@color/alarm_bg"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/open"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="#3D3214"
+        android:text="@string/open_job"
+        android:textAllCaps="false"
+        android:textColor="@color/alarm_text"
+        android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/silence"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="#3D3214"
+        android:text="@string/silence"
+        android:textAllCaps="false"
+        android:textColor="@color/alarm_text"
+        android:textSize="18sp" />
+</LinearLayout>

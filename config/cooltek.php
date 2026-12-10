@@ -72,6 +72,10 @@ return [
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),
 
+        // The Cooltek Staff Android app is reached through Firebase: the service account key file's
+        // path, or its JSON in base64. A secret: Render keeps it in the service's environment.
+        'app_credentials' => env('FCM_CREDENTIALS'),
+
         // Push services of the browsers people use. Alarms are only ever sent to these hosts, so a
         // made-up "subscription" cannot make the server call any other address.
         'hosts' => [
@@ -80,6 +84,12 @@ return [
             'push.apple.com',
             'notify.windows.com',
         ],
+    ],
+
+    'staff_app' => [
+        // Where staff download the Cooltek Staff Android app (an https link to the APK). Empty
+        // until it is published; the pages then offer the installable web app instead.
+        'download_url' => env('STAFF_APP_URL', ''),
     ],
 
     'stickers' => [

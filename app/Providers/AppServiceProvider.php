@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Services\AppPushSender;
+use App\Services\FcmSender;
 use App\Services\PushSender;
 use App\Services\WebPushSender;
 use App\Support\PhoneNumber;
@@ -22,8 +24,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Job alarms go out through Web Push; tests swap in a fake.
+        // Job alarms go out through Web Push (browsers) and Firebase (the staff app); tests swap in fakes.
         $this->app->singleton(PushSender::class, WebPushSender::class);
+        $this->app->singleton(AppPushSender::class, FcmSender::class);
     }
 
     public function boot(): void

@@ -7,7 +7,42 @@
     <h1 class="text-2xl font-semibold">Job alarms on this phone</h1>
     <p class="mt-1 text-slate-600">Rings {{ $lead }} minutes before each job, then every {{ $repeat }} minutes until someone answers.</p>
 
-    @unless ($ready)
+    @if ($inApp && ! $ready)
+        <div class="mt-4 flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200">
+            <x-icon name="info" class="shrink-0 text-amber-700" />
+            <p>App alarms are not set up on this server yet (the Firebase key is missing). Alarms still show on the Today page.</p>
+        </div>
+    @elseif ($inApp)
+        {{-- The Cooltek Staff app rings by itself; app.js (initAppAlarmSettings) ticks off what the phone allows. --}}
+        <section class="card mt-4" data-app-alarms aria-labelledby="app-alarms-heading">
+            <h2 id="app-alarms-heading" class="font-semibold">Rings like an alarm clock</h2>
+            <ul class="mt-2 divide-y divide-line">
+                @foreach ([
+                    'token' => 'Connected to Cooltek',
+                    'notifications' => 'Notifications allowed',
+                    'fullScreen' => 'Shows over the lock screen',
+                    'background' => 'Works with the screen off',
+                ] as $check => $label)
+                    <li class="flex min-h-13 items-center gap-3 py-2" data-app-check="{{ $check }}">
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700" data-app-ok hidden><x-icon name="check" class="h-5 w-5" /></span>
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700" data-app-wait><x-icon name="{{ $check === 'token' ? 'hourglass' : 'alert' }}" class="h-5 w-5" /></span>
+                        <span class="min-w-0 flex-1">{{ $label }}</span>
+                        @unless ($check === 'token')
+                            <button type="button" class="btn btn-secondary btn-sm shrink-0" data-app-open="{{ $check }}" hidden>Allow</button>
+                        @endunless
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+
+        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <form method="POST" action="{{ route('alarms.test') }}">
+                @csrf
+                <button type="submit" class="btn btn-primary w-full"><x-icon name="bell" /> Send a test alarm</button>
+            </form>
+            <button type="button" class="btn btn-secondary w-full" data-app-open="sound"><x-icon name="sliders" /> Alarm sound</button>
+        </div>
+    @elseif (! $ready)
         <div class="mt-4 flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200">
             <x-icon name="info" class="shrink-0 text-amber-700" />
             <p>Phone alarms are not set up on this server yet (the VAPID keys are missing). Alarms still show on the Today page.</p>
@@ -50,5 +85,5 @@
             <button type="button" class="btn btn-secondary js-only w-full" data-siren-test><x-icon name="bell" /> Play the alarm sound</button>
             <p class="text-sm text-slate-600">On Android, give the alarms their own loud ringtone: press and hold a Cooltek notification, then Settings, then Sound.</p>
         </div>
-    @endunless
+    @endif
 @endsection

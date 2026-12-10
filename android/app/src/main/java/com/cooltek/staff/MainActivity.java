@@ -1,0 +1,377 @@
+package com.cooltek.staff;
+
+import android.Manifest;
+import android.app.DownloadManager;
+import android.app.NotificationManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.PowerManager;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.activity.ComponentActivity;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import java.util.Collections;
+import java.util.Locale;
+
+/**
+ * The app's one screen: the Cooltek staff pages in a WebView, full screen with no browser bar.
+ * Only the Cooltek site opens here (Site.owns); calls, Messenger, maps and other sites open in the
+ * phone's own apps. Pages on the site can reach the app through AppBridge.
+ */
+public class MainActivity extends ComponentActivity {
+
+    static final String EXTRA_URL = "com.cooltek.staff.extra.URL";
+
+    private WebView web;
+    private View loading;
+    private View slowNote;
+    private View offline;
+    private boolean mainFrameFailed;
+    private ValueCallback<Uri[]> pendingFiles;
+    private boolean openSettingsIfRefused;
+
+    private final ActivityResultLauncher<Intent> pickFiles = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (pendingFiles != null) {
+                    pendingFiles.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.getResultCode(), result.getData()));
+                    pendingFiles = null;
+                }
+            });
+
+    private final ActivityResultLauncher<String> askNotifications = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (!granted && openSettingsIfRefused) {
+                    openAppSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                }
+                openSettingsIfRefused = false;
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        // The page fits between the status bar, the navigation bar and the keyboard.
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root), (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+
+        web = findViewById(R.id.web);
+        loading = findViewById(R.id.loading);
+        slowNote = findViewById(R.id.slow_note);
+        offline = findViewById(R.id.offline);
+        findViewById(R.id.retry).setOnClickListener(view -> {
+            offline.setVisibility(View.GONE);
+            loading.setVisibility(View.VISIBLE);
+            web.reload();
+        });
+
+        Alarms.createChannels(this);
+        PushService.refreshToken(this);
+        setUpWebView();
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (web.canGoBack()) {
+                    web.goBack();
+                } else {
+                    moveTaskToBack(true);
+                }
+            }
+        });
+
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
+            web.loadUrl(startUrl(getIntent()));
+        }
+
+        // The free server sleeps when nobody uses it; waking it takes up to a minute.
+        slowNote.postDelayed(() -> slowNote.setVisibility(View.VISIBLE), 6000);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String url = intent.getStringExtra(EXTRA_URL);
+
+        if (Site.owns(url)) {
+            web.loadUrl(url);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (web != null) {
+            web.saveState(outState);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.destroy();
+        }
+        super.onDestroy();
+    }
+
+    private String startUrl(Intent intent) {
+        String url = intent != null ? intent.getStringExtra(EXTRA_URL) : null;
+
+        // The login page sends someone already logged in straight to their home page.
+        return Site.owns(url) ? url : Site.url("/staff/login");
+    }
+
+    private void setUpWebView() {
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setGeolocationEnabled(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Lets the site show the app's own settings (App\Support\StaffApp). It grants nothing.
+        settings.setUserAgentString(settings.getUserAgentString() + " CooltekStaffApp/" + BuildConfig.VERSION_NAME);
+
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+
+        // window.CooltekStaffApp exists only in frames from the Cooltek site itself.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "CooltekStaffApp", Collections.singleton(Site.origin()), new AppBridge(this));
+        }
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (Site.owns(request.getUrl())) {
+                    return false;
+                }
+                openOutside(request.getUrl());
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                mainFrameFailed = false;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                loading.setVisibility(View.GONE);
+                if (!mainFrameFailed) {
+                    offline.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    mainFrameFailed = true;
+                    loading.setVisibility(View.GONE);
+                    offline.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // The page's engine crashed or was closed for memory: start the screen again.
+                ((ViewGroup) view.getParent()).removeView(view);
+                view.destroy();
+                web = null;
+                recreate();
+                return true;
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pendingFiles != null) {
+                    pendingFiles.onReceiveValue(null);
+                }
+                pendingFiles = callback;
+
+                try {
+                    pickFiles.launch(params.createIntent());
+                } catch (ActivityNotFoundException e) {
+                    pendingFiles = null;
+                    return false;
+                }
+
+                return true;
+            }
+        });
+
+        web.setDownloadListener((url, userAgent, contentDisposition, mimeType, length) -> download(url, userAgent, contentDisposition, mimeType));
+    }
+
+    /** CSV exports and other files from the site go to Downloads, with this login's cookie. */
+    private void download(String url, String userAgent, String contentDisposition, String mimeType) {
+        Uri uri = Uri.parse(url);
+
+        if (!Site.owns(uri)) {
+            openOutside(uri);
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, R.string.download_on_computer, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
+        DownloadManager.Request request = new DownloadManager.Request(uri)
+                .addRequestHeader("Cookie", String.valueOf(CookieManager.getInstance().getCookie(url)))
+                .addRequestHeader("User-Agent", userAgent)
+                .setMimeType(mimeType)
+                .setTitle(name)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+
+        getSystemService(DownloadManager.class).enqueue(request);
+        Toast.makeText(this, getString(R.string.downloading, name), Toast.LENGTH_SHORT).show();
+    }
+
+    /** Links that are not on the site: the phone's own apps. Anything else (intent:, file:, javascript:) is ignored. */
+    private void openOutside(Uri uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+
+        switch (scheme) {
+            case "https":
+            case "http":
+            case "tel":
+            case "sms":
+            case "mailto":
+            case "geo":
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show();
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    /* ---- Asked for by pages through AppBridge ---- */
+
+    /** What the alarm page shows: the push token, and whether the phone lets alarms through. */
+    boolean notificationsAllowed() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        android.app.NotificationChannel ring = manager.getNotificationChannel(Alarms.CHANNEL_RING);
+
+        return NotificationManagerCompat.from(this).areNotificationsEnabled()
+                && (ring == null || ring.getImportance() >= NotificationManager.IMPORTANCE_HIGH);
+    }
+
+    boolean fullScreenAllowed() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                || getSystemService(NotificationManager.class).canUseFullScreenIntent();
+    }
+
+    boolean backgroundAllowed() {
+        return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    /** The phone's settings screen for one thing the alarm page lists. */
+    void openSettings(String what) {
+        switch (what) {
+            case "notifications":
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    openSettingsIfRefused = true;
+                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS);
+                } else if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                    openAppSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                } else {
+                    openChannelSettings();
+                }
+                break;
+            case "fullScreen":
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    tryToOpen(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
+                }
+                break;
+            case "background":
+                // Allowed for this app's purpose: alarms must arrive while the phone sleeps.
+                tryToOpen(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                break;
+            case "sound":
+                openChannelSettings();
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** Prints the page on screen (sticker sheets, the flyer) through the phone's printing. */
+    void print(String title) {
+        String name = title == null || title.isEmpty() ? getString(R.string.app_name) : title;
+        PrintManager printing = getSystemService(PrintManager.class);
+        printing.print(name, web.createPrintDocumentAdapter(name), new PrintAttributes.Builder().build());
+    }
+
+    private void openChannelSettings() {
+        tryToOpen(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+                .putExtra(Settings.EXTRA_CHANNEL_ID, Alarms.CHANNEL_RING));
+    }
+
+    private void openAppSettings(String action) {
+        tryToOpen(new Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    /** Some phones lack a settings screen: the app's info page is the fallback. */
+    private void tryToOpen(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
+    }
+}

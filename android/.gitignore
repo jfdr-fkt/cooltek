@@ -1,0 +1,16 @@
+# Build output and IDE files
+.gradle/
+build/
+.idea/
+*.iml
+.cxx/
+captures/
+.kotlin/
+
+# Machine-specific and secret: never committed
+local.properties
+keystore.properties
+*.jks
+*.keystore
+# Firebase app config: download it from the Firebase console (project settings, Android app)
+app/google-services.json

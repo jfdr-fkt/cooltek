@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bar">#111A27</color>
+    <color name="canvas">#0B111C</color>
+    <color name="ink">#E7ECF3</color>
+    <color name="muted">#94A3B8</color>
+</resources>

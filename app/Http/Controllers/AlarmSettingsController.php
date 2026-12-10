@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Services\ActivityLogger;
 use App\Services\AlarmService;
+use App\Services\AppPushSender;
 use App\Services\PushSender;
 use App\Services\WebPushSender;
+use App\Support\StaffApp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,16 +15,20 @@ use Illuminate\View\View;
 
 /**
  * "Job alarms on this phone": each staff member turns alarms on for the phone they carry. The
- * browser gives a push address and keys (a subscription); it is stored encrypted, one phone each.
+ * browser gives a push address and keys (a subscription); the Cooltek Staff app gives a Firebase
+ * token. Both are stored encrypted, one of each per person.
  */
 class AlarmSettingsController extends Controller
 {
-    public function edit(Request $request, PushSender $push): View
+    public function edit(Request $request, PushSender $push, AppPushSender $staffApp): View
     {
+        $inApp = StaffApp::inApp($request);
+
         return view('staff.alarms', [
+            'inApp' => $inApp,
             'publicKey' => config('cooltek.push.public_key'),
-            'ready' => $push->isConfigured(),
-            'hasPhone' => $request->user()->pushSubscription() !== null,
+            'ready' => $inApp ? $staffApp->isConfigured() : $push->isConfigured(),
+            'hasPhone' => $inApp ? $request->user()->appPushToken() !== null : $request->user()->pushSubscription() !== null,
             'lead' => (int) config('cooltek.alarms.lead_minutes'),
             'repeat' => (int) config('cooltek.alarms.repeat_minutes'),
         ]);
@@ -51,6 +57,23 @@ class AlarmSettingsController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * The staff app hands over its Firebase token (app.js asks the app for it on staff pages).
+     * Google only delivers to a token from the app itself, so a made-up one reaches no phone.
+     */
+    public function registerApp(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'min:100', 'max:4096', 'regex:/^[A-Za-z0-9_:\-]+$/'],
+        ]);
+
+        $request->user()->useAppPushToken($data['token']);
+
+        ActivityLogger::log('alarms.app_added', 'staff', $request->user()->user_id);
+
+        return response()->json(['ok' => true, 'fingerprint' => StaffApp::tokenFingerprint($request->user()->app_push_token_hash)]);
+    }
+
     public function unsubscribe(Request $request): RedirectResponse|JsonResponse
     {
         $request->user()->forceFill(['push_subscription' => null])->save();
@@ -67,7 +90,7 @@ class AlarmSettingsController extends Controller
         return redirect()->route('alarms.edit')->with(...match ($alarms->test($request->user())) {
             'sent' => ['status', 'Test alarm sent. It should show on your phone in a few seconds.'],
             'expired' => ['error', 'This phone stopped accepting alarms. Turn them on again below.'],
-            'none' => ['error', 'Turn on alarms for this phone first.'],
+            'none' => ['error', StaffApp::inApp($request) ? 'The app is still connecting to Cooltek. Try again in a few seconds.' : 'Turn on alarms for this phone first.'],
             default => ['error', 'The test alarm could not be sent. Try again in a minute.'],
         });
     }
