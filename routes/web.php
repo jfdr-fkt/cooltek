@@ -123,6 +123,9 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
         Route::get('/flyer', [Admin\FlyerController::class, 'show'])->name('flyer');
         Route::get('/flyer/qr.{format}', [Admin\FlyerController::class, 'download'])->whereIn('format', ['svg', 'png'])->name('flyer.download');
 
+        Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports');
+        Route::get('/reports/jobs.csv', [Admin\ReportController::class, 'export'])->name('reports.export');
+
         Route::get('/follow-ups', [Admin\FollowupController::class, 'index'])->name('followups.index');
         Route::post('/follow-ups/{followup}', [Admin\FollowupController::class, 'update'])->name('followups.update');
 

@@ -669,6 +669,40 @@
         overflow: hidden;
     }
 
+    /* ---------- Charts (reports): one hue, recessive grid, text in text colours ---------- */
+
+    .chart-row {
+        @apply block h-5 w-full overflow-visible;
+    }
+
+    .chart-bar {
+        fill: var(--color-brand-600);
+        transition: fill 120ms;
+    }
+
+    .chart-mark:hover .chart-bar {
+        fill: var(--color-brand-500);
+    }
+
+    .chart-value {
+        fill: var(--color-ink);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .chart-grid {
+        @apply absolute inset-x-0 h-0 border-t border-line;
+    }
+
+    .stat-delta-up {
+        @apply text-emerald-700;
+    }
+
+    .stat-delta-down {
+        @apply text-rose-700;
+    }
+
     /* ---------- Job alarms: the bell (it rocks while an alarm waits for an answer) ---------- */
 
     .alarm-bell {
