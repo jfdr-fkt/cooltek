@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 /**
  * S5 Booking Requests: pending requests and the waiting list, oldest first
- * (the order they were received), each with the busy level of the day asked for.
+ * (the order they were received), each with a warning when the day asked for is full or not available.
  */
 class RequestController extends Controller
 {
@@ -31,7 +31,7 @@ class RequestController extends Controller
             ->withQueryString();
 
         // One availability calculation for all days on this page (no query per card). Each request
-        // shows the level of its day for its busiest service.
+        // is tagged when its day is Full or Not available for any of its services.
         $levels = [];
         if ($requests->isNotEmpty()) {
             $dates = $requests->getCollection()->map->preferred_date;

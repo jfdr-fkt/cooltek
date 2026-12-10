@@ -3,14 +3,15 @@
 namespace App\Enums;
 
 /**
- * Busy level of a day for one service (business rule "Busy level", Table 5.2).
- * The same values are stored in day_status.status when the Administrator
- * overrides a day.
+ * Whether a day takes requests for one service (business rule "Day availability", Table 5.2).
+ * Open until the day's confirmed work reaches the service's daily guide, then Full (requests go on
+ * the waiting list). Not available on the days of the week the shop does not take bookings, and on
+ * days the Administrator marks so. The Administrator's marks (Available, Not available) are stored
+ * in day_status.status with the same values.
  */
 enum DayLevel: string
 {
     case Open = 'open';
-    case Busy = 'busy';
     case Full = 'full';
     case Closed = 'closed';
 
@@ -18,39 +19,28 @@ enum DayLevel: string
     {
         return match ($this) {
             self::Open => 'Open',
-            self::Busy => 'Getting busy',
+            self::Full => 'Full',
+            self::Closed => 'Not available',
+        };
+    }
+
+    /** One word, for narrow places such as the 7-day week strip. Normal days show none. */
+    public function shortLabel(): string
+    {
+        return match ($this) {
+            self::Open => '',
             self::Full => 'Full',
             self::Closed => 'Closed',
         };
     }
 
-    /** One word, for narrow places such as the 7-day week strip. */
-    public function shortLabel(): string
+    /** What the Administrator picks when marking a day by hand. */
+    public function markLabel(): string
     {
         return match ($this) {
-            self::Busy => 'Busy',
-            default => $this->label(),
-        };
-    }
-
-    /** Colors are paired with a text label, so color is never the only signal. */
-    public function classes(): string
-    {
-        return match ($this) {
-            self::Open => 'bg-emerald-50 border-emerald-600 text-emerald-900',
-            self::Busy => 'bg-amber-50 border-amber-600 text-amber-900',
-            self::Full => 'bg-rose-50 border-rose-600 text-rose-900',
-            self::Closed => 'bg-slate-100 border-slate-400 text-slate-700',
-        };
-    }
-
-    public function barClasses(): string
-    {
-        return match ($this) {
-            self::Open => 'bg-emerald-600',
-            self::Busy => 'bg-amber-500',
-            self::Full => 'bg-rose-600',
-            self::Closed => 'bg-slate-400',
+            self::Open => 'Available',
+            self::Full => 'Full',
+            self::Closed => 'Not available',
         };
     }
 
@@ -60,8 +50,8 @@ enum DayLevel: string
     }
 
     /**
-     * The most limiting of the given levels (Open, then Getting busy, Full, Closed). A booking with
-     * several services needs room in each of them, so its day is as busy as its busiest service.
+     * The most limiting of the given levels (Open, then Full, then Not available). A booking with
+     * several services needs room in each of them, so its day is as limited as its fullest service.
      */
     public static function worst(self ...$levels): self
     {
@@ -74,7 +64,7 @@ enum DayLevel: string
         );
     }
 
-    /** Staff must tick "Accept anyway" to put a job on a Full or Closed day. */
+    /** Staff must tick "Accept anyway" to put a job on a Full or Not available day. */
     public function needsOverride(): bool
     {
         return $this === self::Full || $this === self::Closed;

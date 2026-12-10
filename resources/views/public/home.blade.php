@@ -52,7 +52,7 @@
                     </button>
                 @endif
             </div>
-            {{-- Computers: real availability, from the same busy levels as the booking page. --}}
+            {{-- Computers: real availability, from the same day levels as the booking page. --}}
             @if ($nextOpenDay)
                 <a href="{{ route('booking.create') }}" class="rise floating-card -bottom-6 -left-6 hidden [animation-delay:260ms] lg:flex">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700" aria-hidden="true"><x-icon name="calendar" class="h-5 w-5" /></span>

@@ -4,6 +4,26 @@
 
 @use('App\Models\Booking')
 
+@php
+    $place = collect([$booking->barangay?->barangay_name, $booking->area->area_name])->filter()->join(', ');
+    // What the saved picture shows (app.js, initSavePictures): only what this page shows, never the
+    // customer's name, number or address.
+    $picture = [
+        'title' => 'Booking request',
+        'shop' => config('cooltek.business.name'),
+        'code' => $booking->reference_code,
+        'message' => $booking->status->customerMessage(),
+        'rows' => [
+            [Str::plural('Service', $booking->services->count()), $booking->services->map(fn ($service): string => $service->type_name.' · '.Booking::unitsText($service->pivot->units_count))->all()],
+            ['Preferred day', [$booking->preferred_date->format('l, F j, Y')]],
+            ['Place', [$place]],
+        ],
+        'track' => 'Track it at '.preg_replace('#^https?://#', '', route('track.create')).' with this code and your mobile number.',
+        'phone' => config('cooltek.business.phone') ? 'Questions? Call '.config('cooltek.business.phone').'.' : null,
+        'file' => 'cooltek-booking-'.$booking->reference_code.'.png',
+    ];
+@endphp
+
 @section('content')
     <div class="text-center">
         <div class="success-check" aria-hidden="true">
@@ -19,10 +39,15 @@
     <div class="rise mt-6 rounded-2xl bg-slate-50 p-5 text-center ring-1 ring-line [animation-delay:150ms]">
         <p class="text-slate-600">Your booking code</p>
         <p class="mt-1 font-mono text-[2rem] font-semibold tracking-widest text-brand-800">{{ $booking->reference_code }}</p>
-        <button type="button" class="btn btn-sm btn-soft js-only mt-3" data-copy="{{ $booking->reference_code }}">
-            <x-icon name="copy" class="h-5 w-5" /> <span data-copy-label>Copy code</span>
-        </button>
-        <p class="mt-3 text-sm font-medium text-amber-900">Take a screenshot or save this code.</p>
+        <div class="js-only mt-3 flex flex-wrap justify-center gap-2">
+            <button type="button" class="btn btn-sm btn-soft" data-copy="{{ $booking->reference_code }}">
+                <x-icon name="copy" class="h-5 w-5" /> <span data-copy-label>Copy code</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-soft" data-save-picture="booking-picture">
+                <x-icon name="download" class="h-5 w-5" /> <span data-save-label>Save as picture</span>
+            </button>
+        </div>
+        <p class="mt-3 text-sm font-medium text-amber-900">Keep this code. You need it to track your booking.</p>
     </div>
 
     <dl class="rise mt-6 divide-y divide-line border-y border-line [animation-delay:200ms]">
@@ -40,7 +65,7 @@
         </div>
         <div class="flex justify-between gap-4 py-3">
             <dt class="text-slate-600">Place</dt>
-            <dd class="text-right font-medium">{{ collect([$booking->barangay?->barangay_name, $booking->area->area_name])->filter()->join(', ') }}</dd>
+            <dd class="text-right font-medium">{{ $place }}</dd>
         </div>
     </dl>
 
@@ -48,4 +73,6 @@
         <a href="{{ route('track.show') }}" class="btn btn-primary btn-lg">See my booking</a>
         <a href="{{ route('booking.create') }}" class="btn btn-secondary">Book another</a>
     </div>
+
+    <script type="application/json" id="booking-picture">@json($picture)</script>
 @endsection

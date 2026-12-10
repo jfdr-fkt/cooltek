@@ -7,23 +7,24 @@ use App\Enums\DayLevel;
 use App\Enums\GuideUnit;
 use App\Models\DayStatus;
 use App\Models\ServiceType;
+use App\Support\BookingWindow;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Busy level of each day (business rule "Busy level", Table 5.2; logic in Table 6.3).
+ * Whether each day takes requests (business rule "Day availability", Table 5.2; logic in Table 6.3).
  *
- * For every service and day the confirmed load is compared with the rough daily
- * guide (about 5 houses for cleaning, about 5 units for installation):
- *   load >= guide              -> Full
- *   load >= guide * busy_ratio -> Getting busy
- *   otherwise                  -> Open
+ * For every service and day:
+ *   the Administrator marked the day          -> that mark (Available or Not available)
+ *   the shop takes no bookings on that weekday -> Not available
+ *   confirmed load >= the daily guide          -> Full (requests go on the waiting list)
+ *   otherwise                                  -> Open
  *
- * An Administrator override in day_status always wins: first an override for
- * that service, then an override for all services. The whole range is computed
- * with two queries, no matter how many days are shown.
+ * The daily guide is rough: about 5 houses for cleaning, about 5 units for installation. A mark for
+ * one service wins over a mark for all services. The whole range is computed with two queries, no
+ * matter how many days are shown.
  *
  * A booking with several services (booking_services) counts once in each of them,
  * with that service's own number of units.
@@ -38,6 +39,7 @@ class AvailabilityService
     {
         $loads = $this->loads($from, $to, $excludeBookingId);
         $overrides = $this->overrides($from, $to);
+        $openWeekdays = BookingWindow::openWeekdays();
         $result = [];
 
         foreach ($services as $service) {
@@ -47,9 +49,14 @@ class AvailabilityService
                 $load = $service->guide_unit === GuideUnit::Units ? $row['units'] : $row['jobs'];
 
                 $override = $overrides[$date][$service->service_type_id] ?? $overrides[$date]['all'] ?? null;
+                $level = match (true) {
+                    $override !== null => $override->status,
+                    ! in_array($day->isoWeekday(), $openWeekdays, true) => DayLevel::Closed,
+                    default => $this->compute($service->daily_guide, $load),
+                };
 
                 $result[$service->service_type_id][$date] = [
-                    'level' => $override?->status ?? $this->compute($service->daily_guide, $load),
+                    'level' => $level,
                     'load' => $load,
                     'guide' => $service->daily_guide,
                     'note' => $override?->note,
@@ -62,7 +69,7 @@ class AvailabilityService
     }
 
     /**
-     * The level of one day for a booking with these services: as busy as its busiest service.
+     * The level of one day for a booking with these services: as limited as its fullest service.
      *
      * @param  Collection<int, ServiceType>  $services
      */
@@ -108,21 +115,10 @@ class AvailabilityService
         return $out;
     }
 
+    /** Full once the confirmed load reaches the daily guide; no guide means no limit. */
     public function compute(?int $guide, int $load): DayLevel
     {
-        if ($guide === null || $guide <= 0) {
-            return DayLevel::Open;
-        }
-
-        if ($load >= $guide) {
-            return DayLevel::Full;
-        }
-
-        if ($load >= (int) ceil($guide * (float) config('cooltek.booking.busy_ratio'))) {
-            return DayLevel::Busy;
-        }
-
-        return DayLevel::Open;
+        return $guide !== null && $guide > 0 && $load >= $guide ? DayLevel::Full : DayLevel::Open;
     }
 
     /** @return array<int, array<string, array{jobs: int, units: int}>> */

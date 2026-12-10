@@ -21,8 +21,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.extras')
 </head>
+@use('App\Support\StaffApp')
 @php
     $phone = config('cooltek.business.phone');
+    // Staff pages (the login, @section('staff')) leave out the customer links, the Call button and
+    // the footer; inside the staff app the cookie notice is left out too.
+    $staffPage = View::hasSection('staff');
+    $inApp = StaffApp::inApp();
     // Pages laid out for big screens (the home page) ask for room with @section('wide', true).
     $wide = View::hasSection('wide');
     $navLinks = [
@@ -36,23 +41,25 @@
 
     <header class="site-header">
         <div class="mx-auto flex h-16 max-w-xl items-center justify-between gap-3 px-4 lg:max-w-6xl lg:px-6">
-            <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-lg" @if (request()->routeIs('home')) aria-current="page" @endif>
+            <a href="{{ $inApp ? route('login') : route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-lg" @if (request()->routeIs('home')) aria-current="page" @endif>
                 @include('partials.logo')
                 <span class="text-lg font-semibold tracking-tight">Cooltek</span>
             </a>
             {{-- Computers: the main places one click away (phones reach them from the page itself). --}}
-            <nav aria-label="Main" class="hidden lg:block">
-                <ul class="flex items-center gap-1">
-                    @foreach ($navLinks as $link)
-                        <li>
-                            <a href="{{ route($link['route']) }}" class="top-link" @if (request()->routeIs($link['route'])) aria-current="page" @endif>{{ $link['label'] }}</a>
-                        </li>
-                    @endforeach
-                </ul>
-            </nav>
+            @unless ($staffPage)
+                <nav aria-label="Main" class="hidden lg:block">
+                    <ul class="flex items-center gap-1">
+                        @foreach ($navLinks as $link)
+                            <li>
+                                <a href="{{ route($link['route']) }}" class="top-link" @if (request()->routeIs($link['route'])) aria-current="page" @endif>{{ $link['label'] }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </nav>
+            @endunless
             <div class="flex shrink-0 items-center gap-1.5">
                 @include('partials.theme-toggle')
-                @if ($phone)
+                @if ($phone && ! $staffPage)
                     <a href="tel:{{ preg_replace('/\D/', '', $phone) }}" class="btn btn-soft btn-sm">
                         <x-icon name="phone" class="h-5 w-5" /> Call
                     </a>
@@ -68,7 +75,11 @@
         @yield('content')
     </main>
 
-    @include('partials.footer')
-    @include('partials.cookie-notice')
+    @unless ($inApp || $staffPage)
+        @include('partials.footer')
+    @endunless
+    @unless ($inApp)
+        @include('partials.cookie-notice')
+    @endunless
 </body>
 </html>

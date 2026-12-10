@@ -50,7 +50,7 @@ final class StaffNavigation
                     self::item('admin.flyer', 'QR code for flyers', 'Flyer QR code', 'qr'),
                     self::item('admin.stickers.index', 'QR stickers for aircons', 'Aircon stickers', 'aircon', ['admin.stickers.*']),
                     self::item('admin.import', 'Import old customer records', 'Import records', 'upload', ['admin.import*']),
-                    self::item('admin.settings', 'Services, towns and busy days', 'Settings', 'sliders', ['admin.settings*']),
+                    self::item('admin.settings', 'Services, towns and booking days', 'Settings', 'sliders', ['admin.settings*']),
                     self::item('admin.staff.index', 'Staff accounts', 'Staff', 'users', ['admin.staff.*']),
                     self::item('admin.data-requests.index', 'Privacy requests', 'Privacy requests', 'shield', ['admin.data-requests.*']),
                     self::item('admin.activity', 'Activity log', 'Activity log', 'list'),

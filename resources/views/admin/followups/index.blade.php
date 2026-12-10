@@ -49,15 +49,16 @@
                 </div>
 
                 @unless ($done)
-                    <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {{-- Phones: Call across the card, then the three answers side by side, all the same size. --}}
+                    <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                         @if ($phone)
-                            <a href="tel:{{ $phone }}" class="btn btn-primary col-span-2 sm:col-span-1"><x-icon name="phone" /> Call<span class="sr-only"> {{ PhoneNumber::format($phone) }}</span></a>
+                            <a href="tel:{{ $phone }}" class="btn btn-primary btn-sm col-span-3 sm:col-span-1"><x-icon name="phone" class="h-5 w-5" /> Call<span class="sr-only"> {{ PhoneNumber::format($phone) }}</span></a>
                         @endif
                         @foreach ([FollowupStatus::Called, FollowupStatus::Booked, FollowupStatus::Skipped] as $status)
-                            <form method="POST" action="{{ route('admin.followups.update', $call) }}" @class(['col-span-2 sm:col-span-1' => $loop->last && ! $phone])>
+                            <form method="POST" action="{{ route('admin.followups.update', $call) }}" @class(['sm:col-span-2' => $loop->first && ! $phone])>
                                 @csrf
                                 <input type="hidden" name="status" value="{{ $status->value }}">
-                                <button type="submit" @class(['btn w-full', 'btn-success' => $status === FollowupStatus::Booked, 'btn-secondary' => $status !== FollowupStatus::Booked])>
+                                <button type="submit" @class(['btn btn-sm w-full', 'btn-success' => $status === FollowupStatus::Booked, 'btn-secondary' => $status !== FollowupStatus::Booked])>
                                     {{ $status === FollowupStatus::Skipped ? 'Skip' : $status->label() }}
                                 </button>
                             </form>

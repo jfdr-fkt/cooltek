@@ -7,7 +7,7 @@ use App\Enums\DayLevel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Table 8.6 day_status: Administrator override of a day's busy level. */
+/** Table 8.6 day_status: a day the Administrator marked Available or Not available. */
 class DayStatus extends Model
 {
     public $timestamps = false;

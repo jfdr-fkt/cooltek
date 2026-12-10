@@ -5,8 +5,10 @@
       or, until they choose, when the phone itself is set to dark;
     - page motion (app.js, initPageTransitions): "same-page" when the same page opens again (another
       day, list or page number), so only its lists move; "tab-same" when the tab bar highlight is
-      already on this page's tab (it slid there on the tap), so it does not grow in a second time.
-      Both use sessionStorage: this tab only, gone when it is closed, never sent anywhere.
+      already on this page's tab (it slid there on the tap), so it does not grow in a second time;
+      data-slide when that glide was still under way as the page changed, so this page carries it on
+      from the same point (CSS tab-slide; 340 ms, as SLIDE_MS in app.js).
+      All use sessionStorage: this tab only, gone when it is closed, never sent anywhere.
     Allowed by the CSP through the per-request nonce. The switch itself is in app.js.
 --}}
 <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
@@ -32,6 +34,14 @@
             if (tab) {
                 if (sessionStorage.getItem('cooltek_tab') === tab) root.classList.add('tab-same');
                 sessionStorage.setItem('cooltek_tab', tab);
+            }
+            var slide = JSON.parse(sessionStorage.getItem('cooltek_slide') || 'null');
+            sessionStorage.removeItem('cooltek_slide');
+            var elapsed = slide ? Date.now() - slide.at : -1;
+            if (elapsed >= 0 && elapsed < 340 && (slide.group === 'tabs' || slide.group === 'seg') && isFinite(slide.shift)) {
+                root.setAttribute('data-slide', slide.group);
+                root.style.setProperty('--slide-dx', Number(slide.shift) + 'px');
+                root.style.setProperty('--slide-delay', -elapsed + 'ms');
             }
         } catch (e) {}
     })(document.documentElement);

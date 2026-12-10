@@ -5,11 +5,9 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -26,13 +24,17 @@ import java.util.Map;
 
 /**
  * Job alarms on this phone. An alarm rings like an alarm clock: on the alarm volume (so it is heard
- * even with the ringer on silent), its own siren on repeat, a long vibration, and a full-screen
- * alarm over the lock screen. It rings for RING_MS, then stays as a quiet notification. The server
- * repeats it every 10 minutes until someone answers, and tells every phone to stop when they do.
+ * even with the ringer on silent), the chosen sound on repeat (RingService), a long vibration, and a
+ * full-screen alarm over the lock screen. It rings for RING_MS, then stays as a quiet notification.
+ * The server repeats it every 10 minutes until someone answers, and tells every phone to stop when
+ * they do.
  */
 final class Alarms {
 
-    static final String CHANNEL_RING = "job-alarms-v1";
+    /** The ringing alarm. Silent itself: RingService plays the sound and the vibration. */
+    static final String CHANNEL_ALARM = "job-alarms-v2";
+    /** Rings with the app's siren, only when a phone will not let RingService run. */
+    static final String CHANNEL_BACKUP = "job-alarms-v1";
     static final String CHANNEL_QUIET = "job-alarms-quiet";
     static final String CHANNEL_NEWS = "job-updates";
 
@@ -51,8 +53,14 @@ final class Alarms {
     /** How long an alarm rings before it goes quiet. */
     static final long RING_MS = 2 * 60 * 1000L;
 
+    /** Alarm volume: heard even with the ringer on silent. */
+    static final AudioAttributes ALARM_VOLUME = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build();
+    static final long[] VIBRATION = {0, 900, 400, 900, 400, 900, 1200};
+
     private static final int ID = 1;
-    private static final long[] VIBRATION = {0, 900, 400, 900, 400, 900, 1200};
 
     private Alarms() {
     }
@@ -76,18 +84,18 @@ final class Alarms {
     }
 
     static void createChannels(Context context) {
-        Uri siren = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + context.getPackageName() + "/" + R.raw.job_alarm);
-        AudioAttributes alarmVolume = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-
-        NotificationChannel ring = new NotificationChannel(CHANNEL_RING, context.getString(R.string.channel_ring), NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel ring = new NotificationChannel(CHANNEL_ALARM, context.getString(R.string.channel_ring), NotificationManager.IMPORTANCE_HIGH);
         ring.setDescription(context.getString(R.string.channel_ring_about));
-        ring.setSound(siren, alarmVolume);
-        ring.enableVibration(true);
-        ring.setVibrationPattern(VIBRATION);
+        ring.setSound(null, null);
+        ring.enableVibration(false);
         ring.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+
+        NotificationChannel backup = new NotificationChannel(CHANNEL_BACKUP, context.getString(R.string.channel_backup), NotificationManager.IMPORTANCE_HIGH);
+        backup.setDescription(context.getString(R.string.channel_backup_about));
+        backup.setSound(AlarmSound.siren(context), ALARM_VOLUME);
+        backup.enableVibration(true);
+        backup.setVibrationPattern(VIBRATION);
+        backup.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
 
         NotificationChannel quiet = new NotificationChannel(CHANNEL_QUIET, context.getString(R.string.channel_quiet), NotificationManager.IMPORTANCE_LOW);
         quiet.setDescription(context.getString(R.string.channel_quiet_about));
@@ -97,14 +105,36 @@ final class Alarms {
         NotificationChannel news = new NotificationChannel(CHANNEL_NEWS, context.getString(R.string.channel_news), NotificationManager.IMPORTANCE_DEFAULT);
         news.setDescription(context.getString(R.string.channel_news_about));
 
-        manager(context).createNotificationChannels(Arrays.asList(ring, quiet, news));
+        manager(context).createNotificationChannels(Arrays.asList(ring, backup, quiet, news));
     }
 
-    /** Rings: the alarm channel's siren on repeat, and the alarm screen over the lock screen. */
+    /** Rings: the chosen sound on repeat (RingService), and the alarm screen over the lock screen. */
     static void ring(Context context, Bundle alarm) {
         createChannels(context);
+        // An earlier, quiet copy of the same alarm makes way for this one.
+        manager(context).cancel(alarm.getString(TAG), ID);
 
-        Notification notification = builder(context, CHANNEL_RING, alarm, NotificationCompat.CATEGORY_ALARM)
+        if (!RingService.ring(context, alarm)) {
+            ringWithBackupSound(context, alarm);
+        }
+    }
+
+    /** The ringing alarm's notification (RingService's): tapping it opens the alarm screen. */
+    static Notification ringing(Context context, Bundle alarm) {
+        return builder(context, CHANNEL_ALARM, alarm, NotificationCompat.CATEGORY_ALARM)
+                .setContentIntent(screen(context, alarm))
+                .setFullScreenIntent(screen(context, alarm), true)
+                .setAutoCancel(false)
+                .setOngoing(true)
+                // Swiped away: silenced, like the Silence button.
+                .setDeleteIntent(action(context, ACTION_SILENCE, alarm))
+                .addAction(0, context.getString(R.string.silence), action(context, ACTION_SILENCE, alarm))
+                .build();
+    }
+
+    /** When a phone will not let RingService run: the backup channel's siren on repeat. */
+    static void ringWithBackupSound(Context context, Bundle alarm) {
+        Notification notification = builder(context, CHANNEL_BACKUP, alarm, NotificationCompat.CATEGORY_ALARM)
                 .setFullScreenIntent(screen(context, alarm), true)
                 .addAction(0, context.getString(R.string.silence), action(context, ACTION_SILENCE, alarm))
                 .build();
@@ -119,13 +149,19 @@ final class Alarms {
     static void quiet(Context context, Bundle alarm) {
         String tag = alarm.getString(TAG);
         cancelQuietLater(context, alarm);
+        boolean wasRinging = RingService.stop(context, tag);
 
-        if (!isShowing(context, tag)) {
+        if (!wasRinging && !isShowing(context, tag)) {
             return;
         }
 
-        // Taken away first: that is what reliably stops a repeating sound.
+        // Taken away first: that is what reliably stops a repeating backup sound.
         manager(context).cancel(tag, ID);
+        leaveQuiet(context, alarm);
+    }
+
+    /** The alarm as a quiet notification: it still needs an answer, but no longer rings. */
+    static void leaveQuiet(Context context, Bundle alarm) {
         post(context, alarm, builder(context, CHANNEL_QUIET, alarm, NotificationCompat.CATEGORY_ALARM).setOnlyAlertOnce(true).build());
     }
 
@@ -135,6 +171,7 @@ final class Alarms {
         alarm.putString(TAG, cleanTag(rawTag));
 
         cancelQuietLater(context, alarm);
+        RingService.stop(context, alarm.getString(TAG));
         manager(context).cancel(alarm.getString(TAG), ID);
         context.sendBroadcast(new Intent(ACTION_CLOSE).setPackage(context.getPackageName()).putExtra(TAG, alarm.getString(TAG)));
     }

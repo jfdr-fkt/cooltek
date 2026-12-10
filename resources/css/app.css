@@ -160,6 +160,11 @@
         -webkit-tap-highlight-color: transparent;
     }
 
+    /* Staff pages work like an app: pulling past the top or bottom does not stretch the page and its bars. */
+    html.staff-app {
+        overscroll-behavior-y: none;
+    }
+
     body {
         line-height: 1.55;
         /* Long names, addresses and codes wrap instead of running out of their box on small phones. */
@@ -292,6 +297,26 @@
 
     .select-wrap:has(.select-input:open) .select-arrow {
         @apply rotate-180 text-brand-700;
+    }
+
+    /*
+     * Date and time fields open the phone's own calendar or clock. In Chrome, Edge and Safari they
+     * wear the dropdowns' arrow, in the same place, instead of the browser's own little icon; that
+     * icon still covers the whole field, unseen, so a tap anywhere on it opens the picker.
+     */
+    @supports selector(::-webkit-calendar-picker-indicator) {
+        .input:is([type='date'], [type='time']) {
+            @apply relative cursor-pointer bg-size-[1.25rem] bg-position-[right_1rem_center] bg-no-repeat pr-12;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        }
+
+        .dark .input:is([type='date'], [type='time']) {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d9bb1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        }
+
+        .input::-webkit-calendar-picker-indicator {
+            @apply absolute inset-0 m-0 h-auto w-auto cursor-pointer p-0 opacity-0;
+        }
     }
 
     .input[aria-invalid='true'] {
@@ -493,14 +518,6 @@
 
     .day-level:empty::before {
         display: none;
-    }
-
-    .day[data-level='open'] .day-level {
-        @apply text-emerald-700;
-    }
-
-    .day[data-level='busy'] .day-level {
-        @apply text-amber-700;
     }
 
     .day[data-level='full'] .day-level {
@@ -902,6 +919,12 @@
     }
 }
 
+@keyframes tab-slide {
+    from {
+        transform: translateX(var(--slide-dx, 0px));
+    }
+}
+
 @keyframes pill-in {
     from {
         opacity: 0;
@@ -955,7 +978,9 @@
 
     /*
      * Light/dark switch: the new colours spread out in a circle from the switch. app.js sets where
-     * (--switch-x, --switch-y) and how far (--switch-r). This is a CSS animation on purpose: a script
+     * (--switch-x, --switch-y) and how far (--switch-r), as percentages of the screen: Android's
+     * WebView (the staff app) reads px here as device pixels, which put the circle top-left at a
+     * quarter of its size. This is a CSS animation on purpose: a script
      * animation (element.animate) on these snapshots crashed Chrome's page when quick taps cut a
      * circle short, because the snapshot was removed while the animation still pointed at it.
      */
@@ -1068,6 +1093,15 @@
          */
         html:not(.tab-same) .bottom-nav-item[aria-current='page'] .nav-pill::before {
             animation: pill-in 0.3s var(--ease-soft) backwards;
+        }
+
+        /*
+         * A glide still under way when the page changed carries on here from the same point, with
+         * the same timing as the tap started it (app.js SLIDE_MS and SLIDE_EASE, partials/js-flag).
+         */
+        html[data-slide='tabs'] .bottom-nav-item[aria-current='page'] .nav-pill::before,
+        html[data-slide='seg'] .seg-item[aria-current='page']::before {
+            animation: tab-slide 340ms cubic-bezier(0.32, 0.72, 0, 1) var(--slide-delay, 0ms) both;
         }
 
         /* Progress bars fill up when the page opens. */

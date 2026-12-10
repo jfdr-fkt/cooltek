@@ -6,7 +6,6 @@
 @use('App\Enums\DayLevel')
 
 @php
-    $rank = ['open' => 0, 'busy' => 1, 'full' => 2, 'closed' => 3];
     $weekEnd = $weekStart->addDays(6);
 @endphp
 
@@ -27,13 +26,13 @@
         </a>
     </div>
 
-    {{-- Week overview: the busiest level of any service on each day --}}
+    {{-- Week overview: a day is marked Full or Closed when any service is --}}
     <nav aria-label="Days of the week" class="mt-3 grid grid-cols-7 gap-1" data-current-group>
         @for ($i = 0; $i < 7; $i++)
             @php
                 $d = $weekStart->addDays($i);
                 $key = $d->format('Y-m-d');
-                $worst = collect($week)->map(fn ($days) => $days[$key]['level'])->sortByDesc(fn ($l) => $rank[$l->value])->first() ?? DayLevel::Open;
+                $worst = DayLevel::worst(...collect($week)->map(fn (array $days): DayLevel => $days[$key]['level'])->values()->all());
                 $isCurrent = $d->isSameDay($day);
             @endphp
             <a href="{{ route('admin.schedule', ['date' => $key]) }}" class="day relative min-h-20 px-0"
@@ -59,7 +58,10 @@
     </form>
 
     <section class="mt-6" aria-labelledby="jobs-heading">
-        <h2 id="jobs-heading" class="section-title">{{ $day->isToday() ? 'Today' : $day->format('l, M j') }} · {{ $jobs->count() }} {{ Str::plural('job', $jobs->count()) }}</h2>
+        <div class="mb-3 flex items-center justify-between gap-3">
+            <h2 id="jobs-heading" class="section-title mb-0">{{ $day->isToday() ? 'Today' : $day->format('l, M j') }} · {{ $jobs->count() }} {{ Str::plural('job', $jobs->count()) }}</h2>
+            <a class="btn btn-soft btn-sm shrink-0" href="{{ route('admin.settings', ['date' => $day->format('Y-m-d')]) }}#mark-day">Mark this day</a>
+        </div>
         <div class="stagger space-y-3">
             @forelse ($jobs as $job)
                 <div>
@@ -84,13 +86,4 @@
         </div>
     </section>
 
-    <section class="card mt-6 space-y-3" aria-labelledby="busy-heading">
-        <div class="flex items-center justify-between gap-2">
-            <h2 id="busy-heading" class="font-semibold">How busy</h2>
-            <a class="btn btn-soft btn-sm" href="{{ route('admin.settings', ['date' => $day->format('Y-m-d')]) }}#mark-day">Mark this day</a>
-        </div>
-        @foreach ($services as $service)
-            <x-level-bar :info="$dayLevels[$service->service_type_id][$day->format('Y-m-d')]" :service="$service" />
-        @endforeach
-    </section>
 @endsection

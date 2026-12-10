@@ -12,7 +12,7 @@
     $wide = View::hasSection('wide');
 @endphp
 <!DOCTYPE html>
-<html lang="en" @if ($activeTab) data-tab="{{ $activeTab }}" @endif>
+<html lang="en" class="staff-app" @if ($activeTab) data-tab="{{ $activeTab }}" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

@@ -35,7 +35,7 @@ class HomeController extends Controller
 
     /**
      * The first day a request for the first service (cleaning) can still get a slot, from the same
-     * busy levels as the booking page: shown on the home page as "Next open day".
+     * availability as the booking page: shown on the home page as "Next open day".
      */
     private function nextOpenDay(AvailabilityService $availability, Collection $services): ?CarbonImmutable
     {
@@ -48,7 +48,7 @@ class HomeController extends Controller
         $days = $availability->range(BookingWindow::firstDay(), BookingWindow::lastDay(), collect([$first]))[$first->service_type_id] ?? [];
 
         foreach ($days as $date => $info) {
-            if (in_array($info['level'], [DayLevel::Open, DayLevel::Busy], true)) {
+            if ($info['level'] === DayLevel::Open) {
                 return CarbonImmutable::parse($date);
             }
         }

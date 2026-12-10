@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** S6 Schedule and Assignment: busy level of a day and technician assignment. */
+/** S6 Schedule and Assignment: the jobs of a day, which days take requests, and technician assignment. */
 class ScheduleController extends Controller
 {
     public function __invoke(Request $request, AvailabilityService $availability): View
@@ -35,7 +35,6 @@ class ScheduleController extends Controller
             'day' => $day,
             'jobs' => $jobs,
             'services' => $services,
-            'dayLevels' => $availability->range($day, $day, $services),
             'week' => $availability->range($weekStart, $weekStart->addDays(6), $services),
             'weekStart' => $weekStart,
             'staff' => User::active()->orderByRaw("case when role = 'technician' then 0 else 1 end")->orderBy('full_name')->get(['user_id', 'full_name', 'role']),

@@ -25,7 +25,7 @@
         <h2>3. A request is not yet a booking</h2>
         <p>
             Sending the form creates a <strong>request</strong> with a reference code. It becomes a booking only when the shop
-            confirms the date and time, by call or Messenger. The busy levels on the booking page (Open, Getting busy, Full)
+            confirms the date and time, by call or Messenger. The days on the booking page, and the Full mark on some of them,
             are a guide only, because the time a job takes depends on the unit, the problem and the site. If the day you pick is
             full, your request goes on a waiting list in the order received, and the shop will offer you the next open date.
             The shop may decline a request, for example if it is outside the coverage area.

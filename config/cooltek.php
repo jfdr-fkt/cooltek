@@ -28,11 +28,11 @@ return [
         // How many days ahead a booking can be asked for (two weeks), online or by staff.
         'days_ahead' => 14,
 
+        // Defaults until the Administrator changes them on the Settings page (App\Support\BookingWindow).
         // Requests for tomorrow close at this time (24-hour, shop time); later ones start the day after.
         'cutoff_time' => '17:00',
-
-        // A day becomes "Getting busy" once confirmed load reaches this share of the daily guide.
-        'busy_ratio' => 0.6,
+        // Days of the week customers can book (1 = Monday ... 7 = Sunday).
+        'open_days' => [1, 2, 3, 4, 5, 6, 7],
 
         // Largest number of houses or units accepted in one online request.
         'max_units' => 10,

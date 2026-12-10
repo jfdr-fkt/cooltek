@@ -108,16 +108,30 @@
         </p>
     </section>
 
-    @unless ($status->isFinal())
-        <section class="card mt-4" aria-labelledby="day-heading">
-            <h2 id="day-heading" class="mb-2 font-semibold">{{ $booking->effectiveDate()->format('l, M j') }}</h2>
-            <div class="space-y-3">
+    {{-- Only a day that is Full or Not available needs the staff's attention --}}
+    @if (! $status->isFinal() && $dayLevel->needsOverride())
+        <section class="mt-4 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-300" aria-labelledby="day-heading">
+            <h2 id="day-heading" class="flex items-center gap-2 font-semibold text-amber-950">
+                <x-icon name="calendar" class="h-5 w-5 shrink-0" /> {{ $booking->effectiveDate()->format('l, M j') }} is {{ strtolower($dayLevel->label()) }}
+            </h2>
+            <ul class="mt-1.5 space-y-1 text-sm text-amber-950">
                 @foreach ($booking->services as $service)
-                    <x-level-bar :info="$dayInfos[$service->service_type_id]" :service="$service" />
+                    @php($info = $dayInfos[$service->service_type_id])
+                    @continue(! $info['level']->needsOverride())
+                    <li>
+                        <span class="font-semibold">{{ $service->type_name }}:</span>
+                        @if ($info['overridden'])
+                            marked {{ strtolower($info['level']->markLabel()) }} by the administrator{{ $info['note'] ? ' ('.$info['note'].')' : '' }}
+                        @elseif ($info['level'] === DayLevel::Closed)
+                            customers cannot book {{ $booking->effectiveDate()->format('l') }}s
+                        @else
+                            {{ $info['load'] }} of about {{ $info['guide'] }} already booked
+                        @endif
+                    </li>
                 @endforeach
-            </div>
+            </ul>
         </section>
-    @endunless
+    @endif
 
     {{-- New request: confirm, waitlist or decline --}}
     @if ($isNew)
@@ -125,7 +139,8 @@
             <h2 id="confirm-heading" class="text-lg font-semibold">Accept this job</h2>
             <form method="POST" action="{{ route('admin.bookings.confirm', $booking) }}" class="mt-3 space-y-4">
                 @csrf
-                <div class="grid grid-cols-2 gap-3">
+                {{-- Side by side from tablets up; on phones each gets the full width, so no date is cut off. --}}
+                <div class="grid gap-3 sm:grid-cols-2">
                     <div>
                         <label for="scheduled_date" class="label">Day</label>
                         <input type="date" id="scheduled_date" name="scheduled_date" class="input" required
@@ -203,14 +218,14 @@
             </summary>
             <form method="POST" action="{{ route('admin.bookings.reschedule', $booking) }}" class="mt-4 space-y-4">
                 @csrf
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid gap-3 sm:grid-cols-2">
                     <div>
                         <label for="re-date" class="label">Day</label>
                         <input type="date" id="re-date" name="scheduled_date" class="input" required min="{{ now()->format('Y-m-d') }}" value="{{ old('scheduled_date', $booking->scheduled_date?->format('Y-m-d')) }}">
                     </div>
                     <div>
                         <label for="re-time" class="label">Time</label>
-                        <input type="time" id="re-time" name="scheduled_time" class="input" required step="900" value="{{ old('scheduled_time', $booking->scheduled_time) }}">
+                        <input type="time" id="re-time" name="scheduled_time" class="input" required step="900" value="{{ old('scheduled_time', substr((string) $booking->scheduled_time, 0, 5)) }}">
                     </div>
                 </div>
                 <input type="hidden" name="override" value="0">

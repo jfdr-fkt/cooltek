@@ -66,7 +66,7 @@ enum BookingStatus: string
         };
     }
 
-    /** Statuses that take up a place on the schedule (used by the busy level). */
+    /** Statuses that take up a place on the schedule (they count towards a day's daily guide). */
     public static function occupying(): array
     {
         return [self::Confirmed, self::Scheduled, self::Delayed, self::InProgress, self::Completed];

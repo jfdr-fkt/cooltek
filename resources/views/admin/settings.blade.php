@@ -1,14 +1,50 @@
 @extends('layouts.staff')
 
-@section('title', 'Services and busy days')
+@section('title', 'Services, towns and booking days')
+
+@use('App\Enums\DayLevel')
+@use('Carbon\CarbonImmutable')
 
 @section('content')
     <x-back :href="route('menu')" label="More" class="lg:hidden" />
-    <h1 class="text-2xl font-semibold">Services, towns and busy days</h1>
+    <h1 class="text-2xl font-semibold">Services, towns and booking days</h1>
 
     <div class="mt-4">
         <x-error-summary />
     </div>
+
+    {{-- The days customers can book online, and the cut-off for next-day requests --}}
+    <section aria-labelledby="booking-days-heading" class="mt-2">
+        <h2 id="booking-days-heading" class="mb-2 text-lg font-semibold">Booking days</h2>
+        <form method="POST" action="{{ route('admin.settings.booking-days.update') }}" class="card space-y-4">
+            @csrf
+            @method('PUT')
+            <fieldset>
+                <legend class="label">Customers can book</legend>
+                <div class="grid grid-cols-7 gap-1.5">
+                    @foreach (range(1, 7) as $weekday)
+                        @php($dayName = CarbonImmutable::create(2024, 1, $weekday)) {{-- 1 Jan 2024 was a Monday --}}
+                        <div>
+                            <input type="checkbox" class="peer sr-only" id="open-day-{{ $weekday }}" name="open_days[]" value="{{ $weekday }}"
+                                   @checked(in_array($weekday, array_map('intval', (array) old('open_days', $openWeekdays)), true))>
+                            <label for="open-day-{{ $weekday }}" class="choice min-h-11 px-0 text-sm">
+                                <span aria-hidden="true">{{ $dayName->format('D') }}</span><span class="sr-only">{{ $dayName->format('l') }}</span>
+                            </label>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="help">Days left unticked do not show on the booking page. Mark single days below.</p>
+                <x-field-error name="open_days" />
+            </fieldset>
+            <div>
+                <label for="cutoff_time" class="label">Cut-off for next-day requests</label>
+                <input type="time" id="cutoff_time" name="cutoff_time" class="input sm:max-w-56" required step="900" value="{{ old('cutoff_time', $cutoffTime) }}">
+                <p class="help">After this time, customers can no longer ask for the next day.</p>
+                <x-field-error name="cutoff_time" />
+            </div>
+            <button type="submit" class="btn btn-primary w-full sm:w-auto">Save booking days</button>
+        </form>
+    </section>
 
     {{-- Services --}}
     <section aria-labelledby="services-heading" class="mt-2">
@@ -31,7 +67,7 @@
                         <div>
                             <label for="unit-{{ $service->service_type_id }}" class="label">Counts</label>
                             <x-select id="unit-{{ $service->service_type_id }}" name="guide_unit" class="input">
-                                <option value="jobs" @selected($service->guide_unit->value === 'jobs')>Houses (jobs)</option>
+                                <option value="jobs" @selected($service->guide_unit->value === 'jobs')>Houses</option>
                                 <option value="units" @selected($service->guide_unit->value === 'units')>Units</option>
                             </x-select>
                         </div>
@@ -61,7 +97,7 @@
         <h2 id="day-heading" class="mb-2 text-lg font-semibold">Mark a day</h2>
         <form method="POST" action="{{ route('admin.settings.days.store') }}" class="card space-y-4">
             @csrf
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid gap-3 sm:grid-cols-2">
                 <div>
                     <label for="status_date" class="label">Date</label>
                     <input type="date" id="status_date" name="status_date" class="input" min="{{ now()->format('Y-m-d') }}" value="{{ old('status_date', request('date')) }}" required>
@@ -78,14 +114,15 @@
             </div>
             <fieldset>
                 <legend class="label">Mark as</legend>
-                <div class="grid grid-cols-4 gap-2">
-                    @foreach (\App\Enums\DayLevel::cases() as $level)
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach ([DayLevel::Closed, DayLevel::Open] as $level)
                         <div>
-                            <input type="radio" class="peer sr-only" id="level-{{ $level->value }}" name="status" value="{{ $level->value }}" @checked(old('status', 'full') === $level->value) required>
-                            <label for="level-{{ $level->value }}" class="choice text-sm">{{ $level === \App\Enums\DayLevel::Busy ? 'Busy' : $level->label() }}</label>
+                            <input type="radio" class="peer sr-only" id="level-{{ $level->value }}" name="status" value="{{ $level->value }}" @checked(old('status', DayLevel::Closed->value) === $level->value) required>
+                            <label for="level-{{ $level->value }}" class="choice">{{ $level->markLabel() }}</label>
                         </div>
                     @endforeach
                 </div>
+                <p class="help">Not available: customers cannot pick the day. Available: open on a day the shop normally takes no bookings, or past the daily guide.</p>
             </fieldset>
             <div>
                 <label for="note" class="label">Note <span class="font-normal text-slate-600">(optional, staff only)</span></label>
@@ -102,7 +139,7 @@
                         <div class="text-sm">
                             <span class="font-semibold">{{ $override->status_date->format('D, M j') }}</span>
                             · {{ $override->serviceType?->type_name ?? 'All services' }}
-                            · <span class="font-semibold">{{ $override->status->label() }}</span>
+                            · <span class="font-semibold">{{ $override->status->markLabel() }}</span>
                             @if ($override->note)
                                 <span class="block text-slate-600">{{ $override->note }}</span>
                             @endif

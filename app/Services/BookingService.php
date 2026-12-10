@@ -54,7 +54,7 @@ class BookingService
 
         if ($level === DayLevel::Closed && $staff === null) {
             throw ValidationException::withMessages([
-                'preferred_date' => 'The shop is closed on that day. Please pick another day.',
+                'preferred_date' => 'That day is not available. Please pick another day.',
             ]);
         }
 

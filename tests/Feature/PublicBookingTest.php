@@ -83,6 +83,21 @@ class PublicBookingTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['action' => 'booking.requested', 'record_id' => $booking->booking_id]);
     }
 
+    public function test_the_saved_picture_of_a_request_leaves_out_personal_details(): void
+    {
+        $this->post('/book', $this->validForm())->assertRedirect(route('booking.received'));
+
+        $page = $this->get(route('booking.received'))->assertOk()->assertSee('data-save-picture="booking-picture"', false);
+        $this->assertSame(1, preg_match('#<script type="application/json" id="booking-picture">(.+?)</script>#s', $page->getContent(), $match));
+        $picture = json_decode($match[1], true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(Booking::sole()->reference_code, $picture['code']);
+        $this->assertSame(['Service', ['Cleaning · 2 units']], $picture['rows'][0]);
+        $this->assertStringNotContainsString('Maria Santos', $match[1]);
+        $this->assertStringNotContainsString('0917', $match[1]);
+        $this->assertStringNotContainsString('Purok 3', $match[1]);
+    }
+
     public function test_personal_data_is_encrypted_at_rest(): void
     {
         $this->post('/book', $this->validForm())->assertRedirect(route('booking.received'));

@@ -45,6 +45,7 @@ final class AppBridge implements WebViewCompat.WebMessageListener {
                             .put("notifications", activity.notificationsAllowed())
                             .put("fullScreen", activity.fullScreenAllowed())
                             .put("background", activity.backgroundAllowed())
+                            .put("sound", AlarmSound.title(activity))
                             .put("version", BuildConfig.VERSION_NAME);
                     break;
                 case "open":

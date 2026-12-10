@@ -7,20 +7,24 @@ use App\Http\Controllers\Controller;
 use App\Models\DayStatus;
 use App\Models\ServiceArea;
 use App\Models\ServiceType;
+use App\Models\Setting;
 use App\Services\ActivityLogger;
+use App\Support\BookingWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** S13 Services and Busy Days: daily guides, service areas, day overrides. */
+/** S13 Services, Towns and Booking Days: daily guides, service areas, the days customers can book, marked days. */
 class SettingsController extends Controller
 {
     public function index(): View
     {
         return view('admin.settings', [
             'services' => ServiceType::orderBy('service_type_id')->get(),
+            'openWeekdays' => BookingWindow::openWeekdays(),
+            'cutoffTime' => BookingWindow::cutoffTime(),
             'areas' => ServiceArea::orderByDesc('servicing_covered')->orderBy('area_name')->get(),
             'overrides' => DayStatus::with(['serviceType:service_type_id,type_name', 'setBy:user_id,full_name'])
                 ->where('status_date', '>=', CarbonImmutable::today()->format('Y-m-d'))
@@ -46,6 +50,30 @@ class SettingsController extends Controller
         ActivityLogger::log('settings.service_updated', 'settings', $service->service_type_id, $old, $service->only($fields));
 
         return back()->with('status', "{$service->type_name} saved.");
+    }
+
+    /** The days of the week customers can book, and the cut-off for next-day requests. */
+    public function updateBookingDays(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'open_days' => ['required', 'array', 'min:1'],
+            'open_days.*' => ['integer', 'between:1,7', 'distinct'],
+            'cutoff_time' => ['required', 'date_format:H:i'],
+        ], [
+            'open_days.required' => 'Tick at least one day customers can book.',
+            'open_days.min' => 'Tick at least one day customers can book.',
+        ]);
+
+        $old = ['open_days' => BookingWindow::openWeekdays(), 'cutoff_time' => BookingWindow::cutoffTime()];
+        $days = array_map('intval', $data['open_days']);
+        sort($days);
+
+        Setting::put(BookingWindow::OPEN_DAYS, implode(',', $days), $request->user());
+        Setting::put(BookingWindow::CUTOFF, $data['cutoff_time'], $request->user());
+
+        ActivityLogger::log('settings.booking_days_updated', 'settings', null, $old, ['open_days' => $days, 'cutoff_time' => $data['cutoff_time']]);
+
+        return back()->with('status', 'Booking days saved. Customers can book '.BookingWindow::openDaysLabel().'.');
     }
 
     public function storeArea(Request $request): RedirectResponse
@@ -86,7 +114,7 @@ class SettingsController extends Controller
         $data = $request->validate([
             'status_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.now()->addYear()->format('Y-m-d')],
             'service_type_id' => ['nullable', 'integer', Rule::exists('service_types', 'service_type_id')],
-            'status' => ['required', Rule::enum(DayLevel::class)],
+            'status' => ['required', Rule::enum(DayLevel::class)->only([DayLevel::Open, DayLevel::Closed])],
             'note' => ['nullable', 'string', 'max:120'],
         ]);
 
@@ -97,7 +125,7 @@ class SettingsController extends Controller
 
         ActivityLogger::log('settings.day_marked', 'settings', $dayStatus->day_status_id, null, $dayStatus->only(['status_date', 'service_type_id', 'status', 'note']));
 
-        $label = DayLevel::from($data['status'])->label();
+        $label = DayLevel::from($data['status'])->markLabel();
 
         return back()->with('status', CarbonImmutable::parse($data['status_date'])->format('D, M j')." marked {$label}.");
     }
@@ -109,6 +137,6 @@ class SettingsController extends Controller
 
         ActivityLogger::log('settings.day_unmarked', 'settings', $dayStatus->day_status_id, $old, null);
 
-        return back()->with('status', 'Day override removed. The busy level is computed from bookings again.');
+        return back()->with('status', 'Mark removed. The day follows the open days and the daily guides again.');
     }
 }

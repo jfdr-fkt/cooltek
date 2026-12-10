@@ -103,6 +103,7 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
 
         Route::get('/settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('/settings/services/{service}', [Admin\SettingsController::class, 'updateService'])->name('settings.services.update');
+        Route::put('/settings/booking-days', [Admin\SettingsController::class, 'updateBookingDays'])->name('settings.booking-days.update');
         Route::post('/settings/areas', [Admin\SettingsController::class, 'storeArea'])->name('settings.areas.store');
         Route::put('/settings/areas/{area}', [Admin\SettingsController::class, 'updateArea'])->name('settings.areas.update');
         Route::post('/settings/days', [Admin\SettingsController::class, 'storeDayStatus'])->name('settings.days.store');

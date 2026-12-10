@@ -62,13 +62,22 @@ class ErrorPagesTest extends TestCase
         $this->get('/u/'.$code)->assertStatus(429)->assertSee('Too many attempts')->assertSee('Go to the booking page');
     }
 
-    public function test_a_customer_on_the_staff_login_finds_the_way_back(): void
+    public function test_the_staff_login_is_for_staff_with_a_way_back_for_customers(): void
     {
         $this->get(route('login'))
             ->assertOk()
             ->assertSee('Back to Cooltek')
-            ->assertSeeText("Customers don't need an account.")
-            ->assertSee('href="'.route('booking.create').'"', false)
-            ->assertSee('href="'.route('track.create').'"', false);
+            ->assertDontSee('href="'.route('booking.create').'"', false)
+            ->assertDontSee('href="tel:', false);
+    }
+
+    public function test_the_staff_login_in_the_staff_app_has_no_customer_links(): void
+    {
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 15) Chrome/131.0 Mobile CooltekStaffApp/1.0')
+            ->get(route('login'))
+            ->assertOk()
+            ->assertSee('Staff login')
+            ->assertDontSee('Back to Cooltek')
+            ->assertDontSee('href="'.route('track.create').'"', false);
     }
 }

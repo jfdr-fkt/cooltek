@@ -3,10 +3,16 @@
 @section('title', 'Staff login')
 @section('manifest', 'staff.webmanifest')
 @section('appTitle', 'Cooltek Staff')
+{{-- A staff page: the layout leaves out the customer links and the shop's Call button. --}}
+@section('staff', true)
+
+@use('App\Support\StaffApp')
 
 @section('content')
     <div class="mx-auto max-w-sm">
-        <x-back :href="route('home')" label="Back to Cooltek" />
+        @unless (StaffApp::inApp())
+            <x-back :href="route('home')" label="Back to Cooltek" />
+        @endunless
         <h1 class="text-[1.75rem] leading-tight font-semibold">Staff login</h1>
         <p class="mt-1 text-slate-600">For {{ config('cooltek.business.short_name') }} staff only.</p>
 
@@ -39,15 +45,5 @@
         <p class="mt-5 text-center text-slate-600">Forgot it? Ask the admin to reset it.</p>
 
         @include('partials.install-app', ['class' => 'mt-6'])
-
-        {{-- A customer who tapped "Staff login" by mistake: no account is needed to book. --}}
-        <div class="mt-8 rounded-2xl bg-slate-50 p-4 text-center ring-1 ring-line">
-            <p class="font-medium">Not staff?</p>
-            <p class="mt-0.5 text-slate-600">Customers don't need an account.</p>
-            <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                <a href="{{ route('booking.create') }}" class="btn btn-primary">Book a service</a>
-                <a href="{{ route('track.create') }}" class="btn btn-secondary">Track a booking</a>
-            </div>
-        </div>
     </div>
 @endsection

@@ -14,15 +14,17 @@
         </div>
     @else
         @php
-            // The days as busy as the busiest service picked (app.js redoes this on every tick).
-            $dates = array_column(reset($calendar), 'date');
+            // Each day is as limited as the most limited service picked; with none picked yet, a day
+            // shows unless no service takes it. Days that are not available are left out of sight.
+            // app.js redoes this on every tick.
+            $levelOn = fn (int $id, string $date): DayLevel => DayLevel::from(collect($calendar[$id] ?? [])->firstWhere('date', $date)['level'] ?? 'open');
             $days = array_map(fn (string $date): array => [
                 'date' => $date,
-                'level' => DayLevel::worst(...array_map(
-                    fn (int $id): DayLevel => DayLevel::from(collect($calendar[$id] ?? [])->firstWhere('date', $date)['level'] ?? 'open'),
-                    $selectedServices,
-                )),
-            ], $dates);
+                'level' => $selectedServices !== []
+                    ? DayLevel::worst(...array_map(fn (int $id): DayLevel => $levelOn($id, $date), $selectedServices))
+                    : (collect(array_keys($calendar))->every(fn (int $id): bool => $levelOn($id, $date) === DayLevel::Closed) ? DayLevel::Closed : DayLevel::Open),
+            ], array_column(reset($calendar), 'date'));
+            $months = collect($days)->groupBy(fn (array $day): string => substr($day['date'], 0, 7));
 
             // The wizard opens on the first step with an error after a failed send, else on step 1
             // (app.js decides the same). Drawn that way from the start, so nothing moves on load.
@@ -108,39 +110,41 @@
                 <p class="flex items-start gap-2 text-sm text-slate-600">
                     <x-icon name="clock" class="h-5 w-5 shrink-0 text-slate-500" />
                     <span>
-                        Up to {{ BookingWindow::aheadLabel() }} ahead.
-                        Requests for the next day close at {{ BookingWindow::cutoffLabel() }}@if ($pastCutoff), so the first open day is {{ CarbonImmutable::parse($dates[0])->format('l') }}@endif.
+                        We take bookings {{ BookingWindow::openDaysLabel() }}, up to {{ BookingWindow::aheadLabel() }} ahead.
+                        Requests for the next day close at {{ BookingWindow::cutoffLabel() }}{{ $pastCutoff ? ', so tomorrow is no longer offered' : '' }}.
                     </span>
                 </p>
 
-                {{-- Only days that need a warning are marked; the others are plain. --}}
-                <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700" aria-label="Marks">
-                    <li class="flex items-center gap-1.5"><span class="legend-dot bg-amber-600"></span> Getting busy</li>
-                    <li class="flex items-center gap-1.5"><span class="legend-dot bg-rose-600"></span> Full (waiting list)</li>
-                </ul>
+                {{-- Only a full day is marked; the others are plain. --}}
+                <p class="flex items-center gap-1.5 text-sm text-slate-700"><span class="legend-dot bg-rose-600"></span> Full: your request goes on the waiting list</p>
 
                 <fieldset>
                     <legend class="sr-only">Day</legend>
-                    <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                        @foreach ($days as $day)
-                            @php($date = CarbonImmutable::parse($day['date']))
-                            @if ($loop->first || $date->day === 1)
-                                <p class="col-span-full pt-2 font-medium text-slate-700" aria-hidden="true">{{ $date->format('F') }}</p>
-                            @endif
-                            <div>
-                                <input type="radio" class="peer sr-only" name="preferred_date"
-                                       id="day-{{ $day['date'] }}" value="{{ $day['date'] }}"
-                                       data-long="{{ $date->format('D, M j') }}"
-                                       @checked(old('preferred_date') === $day['date'])
-                                       @disabled($day['level'] === DayLevel::Closed) required>
-                                <label for="day-{{ $day['date'] }}" class="day" data-level="{{ $day['level']->value }}">
-                                    <span class="text-xs font-medium">{{ $date->format('D') }}<span class="sr-only"> {{ $date->format('F') }}</span></span>
-                                    <span class="text-2xl leading-tight font-semibold">{{ $date->format('j') }}</span>
-                                    <span class="day-level">@if ($day['level'] !== DayLevel::Open){{ $day['level']->shortLabel() }}@endif</span>
-                                </label>
-                            </div>
+                    <div class="grid grid-cols-4 gap-2 sm:grid-cols-7" data-day-grid>
+                        @foreach ($months as $monthDays)
+                            <p class="col-span-full pt-2 font-medium text-slate-700" aria-hidden="true" data-month
+                               @if (collect($monthDays)->every(fn (array $day): bool => $day['level'] === DayLevel::Closed)) hidden @endif>{{ CarbonImmutable::parse($monthDays->first()['date'])->format('F') }}</p>
+                            @foreach ($monthDays as $day)
+                                @php($date = CarbonImmutable::parse($day['date']))
+                                @php($closed = $day['level'] === DayLevel::Closed)
+                                <div @if ($closed) hidden @endif>
+                                    <input type="radio" class="peer sr-only" name="preferred_date"
+                                           id="day-{{ $day['date'] }}" value="{{ $day['date'] }}"
+                                           data-long="{{ $date->format('D, M j') }}"
+                                           @checked(! $closed && old('preferred_date') === $day['date'])
+                                           @disabled($closed) required>
+                                    <label for="day-{{ $day['date'] }}" class="day" data-level="{{ $day['level']->value }}">
+                                        <span class="text-xs font-medium">{{ $date->format('D') }}<span class="sr-only"> {{ $date->format('F') }}</span></span>
+                                        <span class="text-2xl leading-tight font-semibold">{{ $date->format('j') }}</span>
+                                        <span class="day-level">{{ $day['level']->shortLabel() }}</span>
+                                    </label>
+                                </div>
+                            @endforeach
                         @endforeach
                     </div>
+                    <p class="rounded-xl bg-slate-50 p-3 text-center text-slate-700 ring-1 ring-line" data-no-days @if ($days === [] || collect($days)->contains(fn (array $day): bool => $day['level'] !== DayLevel::Closed)) hidden @endif>
+                        No open days in the next {{ BookingWindow::aheadLabel() }} for what you picked. Please call the shop.
+                    </p>
                 </fieldset>
                 <p id="day-status" class="rounded-xl bg-slate-50 p-3 text-center font-medium ring-1 ring-line" aria-live="polite" hidden></p>
                 <x-field-error name="preferred_date" />

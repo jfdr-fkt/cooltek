@@ -40,7 +40,8 @@
                 @csrf
                 <button type="submit" class="btn btn-primary w-full"><x-icon name="bell" /> Send a test alarm</button>
             </form>
-            <button type="button" class="btn btn-secondary w-full" data-app-open="sound"><x-icon name="sliders" /> Alarm sound</button>
+            {{-- The phone's sound picker; app.js shows the chosen sound's name. --}}
+            <button type="button" class="btn btn-secondary w-full" data-app-open="sound"><x-icon name="sliders" /> <span class="min-w-0 truncate">Alarm sound<span class="font-normal" data-app-sound hidden></span></span></button>
         </div>
     @elseif (! $ready)
         <div class="mt-4 flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200">

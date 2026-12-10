@@ -9,11 +9,15 @@
     <string name="retry">Try again</string>
 
     <string name="channel_ring">Job alarms</string>
-    <string name="channel_ring_about">Rings before each job until someone answers. Uses the alarm volume.</string>
+    <string name="channel_ring_about">Rings before each job until someone answers. Uses the alarm volume and the sound chosen in the app.</string>
+    <string name="channel_backup">Job alarms (backup sound)</string>
+    <string name="channel_backup_about">Used only if this phone stops the app from playing the alarm sound itself.</string>
     <string name="channel_quiet">Job alarms (after ringing)</string>
     <string name="channel_quiet_about">An alarm that has stopped ringing but still needs an answer.</string>
     <string name="channel_news">Job updates</string>
     <string name="channel_news_about">For example, when you are sent to a job.</string>
+
+    <string name="sound_picker_title">Job alarm sound</string>
 
     <string name="on_it">On it</string>
     <string name="silence">Silence</string>

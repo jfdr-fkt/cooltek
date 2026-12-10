@@ -119,14 +119,19 @@ function initThemeToggle() {
             return;
         }
 
+        // In percentages of the screen, not px: see theme-circle in app.css. A circle's radius in % is
+        // measured against the screen's diagonal divided by √2.
         const box = button.getBoundingClientRect();
+        const width = window.innerWidth;
+        const height = window.innerHeight;
         const x = box.left + box.width / 2;
         const y = box.top + box.height / 2;
-        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+        const percent = (value, of) => `${((value / of) * 100).toFixed(2)}%`;
 
-        root.style.setProperty('--switch-x', `${x}px`);
-        root.style.setProperty('--switch-y', `${y}px`);
-        root.style.setProperty('--switch-r', `${Math.ceil(radius)}px`);
+        root.style.setProperty('--switch-x', percent(x, width));
+        root.style.setProperty('--switch-y', percent(y, height));
+        root.style.setProperty('--switch-r', percent(radius + 1, Math.hypot(width, height) / Math.SQRT2));
         root.classList.add('theme-switching');
         const transition = document.startViewTransition(() => apply(wanted));
         running = transition;
@@ -307,10 +312,10 @@ function initWizard() {
 }
 
 /* Same words as DayLevel::shortLabel() in PHP. Customers see no word on a normal day, only on days that need a warning. */
-const SHORT_LEVELS = { open: '', busy: 'Busy', full: 'Full', closed: 'Closed' };
+const SHORT_LEVELS = { open: '', full: 'Full', closed: 'Closed' };
 
 /* From least to most limiting, as DayLevel::worst() in PHP. */
-const LEVEL_ORDER = ['open', 'busy', 'full', 'closed'];
+const LEVEL_ORDER = ['open', 'full', 'closed'];
 
 /*
  * The services of one visit, each with its own number of units (x-service-picker). The units of a
@@ -347,7 +352,11 @@ function initServicePickers() {
     });
 }
 
-/* Booking page: each day shows as busy as the busiest service ticked; coverage is checked as you go. */
+/*
+ * Booking page: each day is as limited as the most limited service ticked, and days that are not
+ * available are hidden (with nothing ticked yet, only days no service takes). The server draws the
+ * same on load and checks the day again on send. Coverage is checked as you go.
+ */
 function initDayPicker() {
     const dataEl = document.getElementById('availability-data');
     const form = document.getElementById('booking-form');
@@ -373,9 +382,8 @@ function initDayPicker() {
         const level = day.nextElementSibling?.dataset.level;
         const messages = {
             open: 'We call or text to set the time',
-            busy: 'Getting busy, you can still book',
             full: 'Full: you will be put on the waiting list',
-            closed: 'Closed',
+            closed: 'Not available',
         };
         status.textContent = `${day.dataset.long} · ${messages[level] || ''}`;
         status.dataset.level = level || '';
@@ -394,18 +402,29 @@ function initDayPicker() {
         setShown(areaHint, problem, smooth);
     };
 
-    const applyServices = (smooth = true) => {
+    const grid = form.querySelector('[data-day-grid]');
+    const noDays = form.querySelector('[data-no-days]');
+    const allServices = Object.values(levels);
+
+    const levelOn = (date) => {
         const chosen = picked().map((service) => levels[service.value] || {});
+        if (chosen.length === 0) {
+            return allServices.length > 0 && allServices.every((days) => days[date] === 'closed') ? 'closed' : 'open';
+        }
+        return chosen.reduce((worst, days) => {
+            const own = days[date] || 'open';
+            return LEVEL_ORDER.indexOf(own) > LEVEL_ORDER.indexOf(worst) ? own : worst;
+        }, 'open');
+    };
+
+    const applyServices = (smooth = true) => {
+        let anyOpen = false;
 
         form.querySelectorAll('input[name="preferred_date"]').forEach((input) => {
             const label = input.nextElementSibling;
             if (!label) return;
 
-            const level = chosen.reduce((worst, days) => {
-                const own = days[input.value] || 'open';
-                return LEVEL_ORDER.indexOf(own) > LEVEL_ORDER.indexOf(worst) ? own : worst;
-            }, 'open');
-
+            const level = levelOn(input.value);
             label.dataset.level = level;
             const levelText = label.querySelector('.day-level');
             if (levelText) levelText.textContent = SHORT_LEVELS[level] ?? '';
@@ -413,7 +432,24 @@ function initDayPicker() {
             const closed = level === 'closed';
             input.disabled = closed;
             if (closed && input.checked) input.checked = false;
+            input.parentElement.hidden = closed;
+            anyOpen ||= !closed;
         });
+
+        // A month's name shows only above days that are shown.
+        let month = null;
+        let monthHasDays = false;
+        for (const child of grid?.children || []) {
+            if (child.hasAttribute('data-month')) {
+                if (month) month.hidden = !monthHasDays;
+                month = child;
+                monthHasDays = false;
+            } else if (!child.hidden) {
+                monthHasDays = true;
+            }
+        }
+        if (month) month.hidden = !monthHasDays;
+        if (noDays) noDays.hidden = anyOpen;
 
         describeDay(smooth);
         checkArea(smooth);
@@ -864,6 +900,11 @@ function initAppAlarmSettings() {
             row.querySelector('[data-app-wait]')?.toggleAttribute('hidden', ok);
             row.querySelector('[data-app-open]')?.toggleAttribute('hidden', ok);
         });
+        const sound = document.querySelector('[data-app-sound]');
+        if (sound && status.sound) {
+            sound.textContent = `: ${status.sound}`;
+            sound.hidden = false;
+        }
     };
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
     document.addEventListener('cooltek:app-registered', refresh);
@@ -882,7 +923,8 @@ function initStaffApp() {
         appReplies.get(reply.id)?.(reply);
         appReplies.delete(reply.id);
     };
-    // <button data-app-open="notifications|fullScreen|background|sound">: the phone's own settings screen.
+    // <button data-app-open="notifications|fullScreen|background|sound">: the phone's own settings screen
+    // (for "sound", its sound picker).
     document.addEventListener('click', (event) => {
         const button = event.target instanceof Element ? event.target.closest('[data-app-open]') : null;
         if (button) askApp('open', { what: button.dataset.appOpen });
@@ -991,6 +1033,155 @@ function initCopyButtons() {
             }
         });
     });
+}
+
+/*
+ * "Save as picture" (request received): draws the booking on a canvas and downloads it as a PNG, so
+ * the code is kept even without a screenshot. The details come with the page as JSON (no inline
+ * script), and only what the page shows goes in: never the customer's name, number or address.
+ */
+function initSavePictures() {
+    document.querySelectorAll('[data-save-picture]').forEach((button) => {
+        const source = document.getElementById(button.dataset.savePicture);
+        if (!source || typeof HTMLCanvasElement.prototype.toBlob !== 'function') {
+            button.hidden = true;
+            return;
+        }
+        const card = JSON.parse(source.textContent || '{}');
+        const label = button.querySelector('[data-save-label]') || button;
+        const original = label.textContent;
+
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                const picture = await drawBookingPicture(card);
+                const url = URL.createObjectURL(picture);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = card.file;
+                document.body.append(link);
+                link.click();
+                link.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+                label.textContent = 'Saved';
+            } catch {
+                label.textContent = 'Could not save. Take a screenshot.';
+            } finally {
+                button.disabled = false;
+                window.setTimeout(() => {
+                    label.textContent = original;
+                }, 2500);
+            }
+        });
+    });
+}
+
+/* The picture itself: always light (it is kept like a receipt), 1080 px wide, as tall as it needs. */
+async function drawBookingPicture(card) {
+    await document.fonts?.ready;
+    const width = 1080;
+    const pad = 84;
+    const sans = getComputedStyle(document.body).fontFamily;
+    const mono = getComputedStyle(document.querySelector('.font-mono') || document.body).fontFamily;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    /* Splits text into lines that fit the width, at spaces. */
+    const wrap = (text, maxWidth) => {
+        const lines = [];
+        let line = '';
+        for (const word of String(text).split(' ')) {
+            const next = line ? `${line} ${word}` : word;
+            if (line && ctx.measureText(next).width > maxWidth) {
+                lines.push(line);
+                line = word;
+            } else {
+                line = next;
+            }
+        }
+        return line ? [...lines, line] : lines;
+    };
+
+    /* Lays the picture out; draws only on the second pass, once the height is known. */
+    const layout = (draw) => {
+        let y = pad;
+        const text = (value, { size, weight = 400, color = '#0f1b2d', family = sans, align = 'left', x = pad, maxWidth = width - pad * 2, gap = 1.35, spacing = '0px' }) => {
+            ctx.font = `${weight} ${size}px ${family}`;
+            ctx.letterSpacing = spacing;
+            for (const line of wrap(value, maxWidth)) {
+                if (draw) {
+                    ctx.fillStyle = color;
+                    ctx.textAlign = align;
+                    ctx.fillText(line, align === 'center' ? width / 2 : x, y + size);
+                }
+                y += size * gap;
+            }
+            ctx.letterSpacing = '0px';
+        };
+
+        // Header: the brand on a navy band.
+        if (draw) {
+            ctx.fillStyle = '#1b3b64';
+            ctx.fillRect(0, 0, width, 200);
+        }
+        y = 46;
+        text('Cooltek', { size: 52, weight: 600, color: '#ffffff' });
+        text(card.shop, { size: 28, color: '#d7e7f7' });
+        y = 200 + 64;
+
+        text(card.title, { size: 34, weight: 600 });
+        y += 24;
+
+        // The code, big, on a tinted panel.
+        const panelTop = y;
+        if (draw) {
+            ctx.fillStyle = '#eef5fc';
+            ctx.beginPath();
+            ctx.roundRect(pad, panelTop, width - pad * 2, 220, 32);
+            ctx.fill();
+        }
+        y += 40;
+        text('Your booking code', { size: 30, color: '#475569', align: 'center' });
+        y += 6;
+        text(card.code, { size: 96, weight: 600, color: '#1b3b64', family: mono, align: 'center', spacing: '8px', gap: 1.1 });
+        y = panelTop + 220 + 48;
+
+        text(card.message, { size: 30, color: '#334155' });
+        y += 28;
+
+        // The details, label above value, with a hairline between them.
+        for (const [name, values] of card.rows) {
+            if (draw) {
+                ctx.fillStyle = '#e3e8ef';
+                ctx.fillRect(pad, y, width - pad * 2, 2);
+            }
+            y += 26;
+            text(name, { size: 26, color: '#64748b' });
+            y += 4;
+            values.forEach((value) => text(value, { size: 34, weight: 600 }));
+            y += 18;
+        }
+        if (draw) {
+            ctx.fillStyle = '#e3e8ef';
+            ctx.fillRect(pad, y, width - pad * 2, 2);
+        }
+        y += 40;
+
+        text(card.track, { size: 28, color: '#334155' });
+        if (card.phone) text(card.phone, { size: 28, color: '#334155' });
+        y += 16;
+        text(`Saved ${new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`, { size: 24, color: '#64748b' });
+
+        return y + pad;
+    };
+
+    canvas.width = width;
+    canvas.height = Math.ceil(layout(false));
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    layout(true);
+
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture'))), 'image/png'));
 }
 
 /* Home page: open a gallery photo bigger. Without JavaScript the link opens the photo itself. */
@@ -1132,17 +1323,35 @@ function initPageTransitions() {
 /*
  * Tabs and day strips that open another page ([data-current-group]): the tapped item is marked at
  * once, so the tap is answered before the next page arrives. In a "slide" group the highlight glides
- * over from the old item, and the next page shows it already in place (.tab-same, partials/js-flag).
+ * over from wherever it is (also when tapped again mid-way), and the next page carries the glide on
+ * from the same point (data-slide, partials/js-flag), so it never jumps when the page changes.
  */
+const SLIDE_MS = 340; // Also in the CSS (tab-slide) and partials/js-flag.
+const SLIDE_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+
 function initCurrentGroups() {
     const groups = [...document.querySelectorAll('[data-current-group]')];
     if (!groups.length) return;
 
+    const root = document.documentElement;
     const canSlide = typeof KeyframeEffect === 'function' && 'pseudoElement' in KeyframeEffect.prototype;
     const highlight = (item) => item.querySelector('[data-highlight]') ?? item;
+    const running = new WeakMap();
     const marked = groups.map((group) => {
         const item = group.querySelector('[aria-current]');
         return item ? { item, value: item.getAttribute('aria-current') } : null;
+    });
+
+    /* Where the highlight is drawn right now: its place plus any glide still under way. */
+    const drawnLeft = (item) => {
+        const box = highlight(item);
+        const shift = getComputedStyle(box, '::before').transform;
+        return box.getBoundingClientRect().left + (shift && shift !== 'none' ? new DOMMatrixReadOnly(shift).m41 : 0);
+    };
+
+    // The glide the last page started (CSS tab-slide) is over: the next tap starts its own.
+    root.addEventListener('animationend', (event) => {
+        if (event.animationName === 'tab-slide') delete root.dataset.slide;
     });
 
     groups.forEach((group) => {
@@ -1151,28 +1360,40 @@ function initCurrentGroups() {
             const from = group.querySelector('[aria-current]');
             if (!link || !from || link === from || event.defaultPrevented || !isPageLink(event, link)) return;
 
-            const start = highlight(from).getBoundingClientRect();
+            const slide = group.dataset.currentGroup === 'slide' && canSlide && !calm();
+            const startLeft = slide ? drawnLeft(from) : 0;
+
+            running.get(from)?.cancel();
+            delete root.dataset.slide;
             link.setAttribute('aria-current', from.getAttribute('aria-current'));
             from.removeAttribute('aria-current');
             if (link.dataset.tab) rememberForNextPage('cooltek_tab', link.dataset.tab);
+            if (!slide) return;
 
-            if (group.dataset.currentGroup === 'slide' && canSlide && !calm()) {
-                // The highlight glides over whole, so it must not also grow in on the new item (pill-in).
-                document.documentElement.classList.add('tab-same');
-                const end = highlight(link).getBoundingClientRect();
-                highlight(link).animate(
-                    { transform: [`translateX(${start.left - end.left}px)`, 'none'] },
-                    { duration: 260, easing: EASE_SOFT, pseudoElement: '::before' },
-                );
-            }
+            // The highlight glides over whole, so it must not also grow in on the new item (pill-in).
+            root.classList.add('tab-same');
+            const shift = startLeft - highlight(link).getBoundingClientRect().left;
+            running.set(
+                link,
+                highlight(link).animate({ transform: [`translateX(${shift}px)`, 'none'] }, { duration: SLIDE_MS, easing: SLIDE_EASE, pseudoElement: '::before' }),
+            );
+            rememberForNextPage(
+                'cooltek_slide',
+                JSON.stringify({ group: link.classList.contains('bottom-nav-item') ? 'tabs' : 'seg', shift: Math.round(shift), at: Date.now() }),
+            );
         });
     });
 
     // Back on this page from the browser's memory: the highlight returns to this page's item.
     window.addEventListener('pageshow', (event) => {
         if (!event.persisted) return;
+        delete root.dataset.slide;
+        rememberForNextPage('cooltek_slide', null);
         groups.forEach((group, index) => {
-            group.querySelectorAll('[aria-current]').forEach((item) => item.removeAttribute('aria-current'));
+            group.querySelectorAll('[aria-current]').forEach((item) => {
+                running.get(item)?.cancel();
+                item.removeAttribute('aria-current');
+            });
             if (marked[index]) marked[index].item.setAttribute('aria-current', marked[index].value);
         });
     });
@@ -1196,6 +1417,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initJobReport();
     initCopyButtons();
+    initSavePictures();
     initServiceWorker();
     initPushControls();
     initHoldButtons();

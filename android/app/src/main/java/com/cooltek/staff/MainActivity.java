@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,6 +36,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.IntentCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -77,6 +79,15 @@ public class MainActivity extends ComponentActivity {
                     openAppSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
                 }
                 openSettingsIfRefused = false;
+            });
+
+    /** The phone's sound picker, for the job alarm's sound (AlarmSound). */
+    private final ActivityResultLauncher<Intent> pickSound = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    AlarmSound.save(this, IntentCompat.getParcelableExtra(result.getData(), RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri.class));
+                }
             });
 
     @Override
@@ -170,6 +181,9 @@ public class MainActivity extends ComponentActivity {
      */
     @SuppressLint("SetJavaScriptEnabled")
     private void setUpWebView() {
+        // Pulling past the top or bottom does not stretch the page (and its tab bar) like a rubber band.
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -309,7 +323,7 @@ public class MainActivity extends ComponentActivity {
     /** What the alarm page shows: the push token, and whether the phone lets alarms through. */
     boolean notificationsAllowed() {
         NotificationManager manager = getSystemService(NotificationManager.class);
-        android.app.NotificationChannel ring = manager.getNotificationChannel(Alarms.CHANNEL_RING);
+        android.app.NotificationChannel ring = manager.getNotificationChannel(Alarms.CHANNEL_ALARM);
 
         return NotificationManagerCompat.from(this).areNotificationsEnabled()
                 && (ring == null || ring.getImportance() >= NotificationManager.IMPORTANCE_HIGH);
@@ -352,7 +366,11 @@ public class MainActivity extends ComponentActivity {
                 tryToOpen(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
                 break;
             case "sound":
-                openChannelSettings();
+                try {
+                    pickSound.launch(AlarmSound.picker(this));
+                } catch (ActivityNotFoundException e) {
+                    openChannelSettings();
+                }
                 break;
             default:
                 break;
@@ -369,7 +387,7 @@ public class MainActivity extends ComponentActivity {
     private void openChannelSettings() {
         tryToOpen(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
-                .putExtra(Settings.EXTRA_CHANNEL_ID, Alarms.CHANNEL_RING));
+                .putExtra(Settings.EXTRA_CHANNEL_ID, Alarms.CHANNEL_ALARM));
     }
 
     private void openAppSettings(String action) {

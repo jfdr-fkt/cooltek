@@ -2,6 +2,8 @@
 
 @section('title', 'Booking requests')
 
+@use('App\Enums\DayLevel')
+
 @section('content')
     <div class="flex items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold">Requests</h1>
@@ -29,8 +31,8 @@
                     <span class="mt-0.5 block text-slate-600">{{ $request->servicesLabel() }} · {{ $request->area->area_name }}</span>
                     <span class="mt-2 flex flex-wrap items-center gap-1.5">
                         <span class="badge bg-slate-100 text-slate-800"><x-icon name="calendar" class="h-4 w-4" /> {{ $request->preferred_date->format('D, M j') }}</span>
-                        @if ($level)
-                            <span class="badge {{ $level->classes() }} border">{{ $level->label() }}</span>
+                        @if ($level?->needsOverride())
+                            <span @class(['badge border', 'border-rose-200 bg-rose-50 text-rose-900' => $level === DayLevel::Full, 'border-slate-300 bg-slate-100 text-slate-800' => $level === DayLevel::Closed])>{{ $level->label() }}</span>
                         @endif
                         @if ($request->source->value !== 'link')
                             <span class="badge bg-slate-100 text-slate-700">{{ $request->source->label() }}</span>
