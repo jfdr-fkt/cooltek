@@ -80,8 +80,13 @@ class FollowupService
             ->get()
             // Only customers who can still be called (an erased customer has no number) and are not already booked.
             ->filter(fn (AcUnit $unit): bool => $unit->customer?->contact_hash !== null && ! $coming->has($unit->customer_id))
-            ->map(function (AcUnit $unit) use ($lastCleaned, $months): ?array {
-                $from = isset($lastCleaned[$unit->unit_id]) ? CarbonImmutable::parse($lastCleaned[$unit->unit_id]) : $unit->install_date;
+            ->map(function (AcUnit $unit) use ($lastCleaned, $months, $cleaning): ?array {
+                // The latest of: a cleaning done through Cooltek, a cleaning from the imported logbook.
+                $dates = array_filter([
+                    isset($lastCleaned[$unit->unit_id]) ? CarbonImmutable::parse($lastCleaned[$unit->unit_id]) : null,
+                    in_array($unit->last_service_type_id, $cleaning, false) ? $unit->last_service_date : null,
+                ]);
+                $from = $dates !== [] ? max($dates) : $unit->install_date;
 
                 return $from ? ['reason' => FollowupReason::YearlyCleaning->value, 'unit_id' => $unit->unit_id, 'booking_id' => null, 'due_date' => $from->addMonthsNoOverflow($months)->toDateString()] : null;
             })

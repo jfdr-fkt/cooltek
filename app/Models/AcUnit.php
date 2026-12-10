@@ -23,6 +23,8 @@ class AcUnit extends Model
         'purchase_date',
         'installed_by_shop',
         'install_date',
+        'last_service_type_id',
+        'last_service_date',
     ];
 
     protected function casts(): array
@@ -32,7 +34,14 @@ class AcUnit extends Model
             'installed_by_shop' => 'boolean',
             'purchase_date' => DateOnly::class,
             'install_date' => DateOnly::class,
+            'last_service_date' => DateOnly::class,
         ];
+    }
+
+    /** The last service before Cooltek (imported records); later jobs are bookings. */
+    public function lastServiceType(): BelongsTo
+    {
+        return $this->belongsTo(ServiceType::class, 'last_service_type_id');
     }
 
     public function customer(): BelongsTo

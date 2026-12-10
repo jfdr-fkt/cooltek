@@ -123,6 +123,12 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
         Route::get('/flyer', [Admin\FlyerController::class, 'show'])->name('flyer');
         Route::get('/flyer/qr.{format}', [Admin\FlyerController::class, 'download'])->whereIn('format', ['svg', 'png'])->name('flyer.download');
 
+        Route::get('/import', [Admin\ImportController::class, 'index'])->name('import');
+        Route::post('/import', [Admin\ImportController::class, 'upload'])->name('import.upload');
+        Route::post('/import/save', [Admin\ImportController::class, 'save'])->name('import.save');
+        Route::post('/import/cancel', [Admin\ImportController::class, 'cancel'])->name('import.cancel');
+        Route::get('/import/template.csv', [Admin\ImportController::class, 'template'])->name('import.template');
+
         Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports');
         Route::get('/reports/jobs.csv', [Admin\ReportController::class, 'export'])->name('reports.export');
 
