@@ -17,17 +17,35 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.extras')
 </head>
-@php($phone = config('cooltek.business.phone'))
+@php
+    $phone = config('cooltek.business.phone');
+    // Pages laid out for big screens (the home page) ask for room with @section('wide', true).
+    $wide = View::hasSection('wide');
+    $navLinks = [
+        ['route' => 'booking.create', 'label' => 'Book a service'],
+        ['route' => 'track.create', 'label' => 'Track my booking'],
+    ];
+@endphp
 <body class="flex min-h-screen flex-col bg-white font-sans text-ink antialiased">
     <a href="#main" class="skip-link">Skip to main content</a>
     @include('partials.demo-banner')
 
     <header class="site-header">
-        <div class="mx-auto flex h-16 max-w-xl items-center justify-between gap-3 px-4">
+        <div class="mx-auto flex h-16 max-w-xl items-center justify-between gap-3 px-4 lg:max-w-6xl lg:px-6">
             <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-2.5 rounded-lg" @if (request()->routeIs('home')) aria-current="page" @endif>
                 @include('partials.logo')
                 <span class="text-lg font-semibold tracking-tight">Cooltek</span>
             </a>
+            {{-- Computers: the main places one click away (phones reach them from the page itself). --}}
+            <nav aria-label="Main" class="hidden lg:block">
+                <ul class="flex items-center gap-1">
+                    @foreach ($navLinks as $link)
+                        <li>
+                            <a href="{{ route($link['route']) }}" class="top-link" @if (request()->routeIs($link['route'])) aria-current="page" @endif>{{ $link['label'] }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
             <div class="flex shrink-0 items-center gap-1.5">
                 @include('partials.theme-toggle')
                 @if ($phone)
@@ -41,7 +59,7 @@
 
     @yield('hero')
 
-    <main id="main" class="page page-part mx-auto w-full max-w-xl flex-1 px-4 pt-6 pb-12" tabindex="-1">
+    <main id="main" @class(['page page-part mx-auto w-full max-w-xl flex-1 px-4 pt-6 pb-12', 'lg:max-w-6xl lg:px-6 lg:pb-20' => $wide]) tabindex="-1">
         @include('partials.flash')
         @yield('content')
     </main>

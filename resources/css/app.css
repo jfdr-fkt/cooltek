@@ -558,6 +558,24 @@
         @apply fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)];
     }
 
+    /* Computers: small cards floating over the home page photo (real facts: next open day, pay after). */
+    .floating-card {
+        @apply absolute z-10 items-center gap-3 rounded-2xl bg-white p-3 pr-5 shadow-float ring-1 ring-line;
+    }
+
+    a.floating-card {
+        @apply transition-transform duration-200 hover:-translate-y-0.5;
+    }
+
+    /* Computers: links in the customer header. */
+    .top-link {
+        @apply inline-flex min-h-10 items-center rounded-full px-4 font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-ink;
+    }
+
+    .top-link[aria-current='page'] {
+        @apply bg-brand-50 text-brand-800;
+    }
+
     /* Computers: the staff sidebar, under the sticky header, scrolling on its own when it is long. */
     .side-nav {
         @apply sticky top-15 h-[calc(100dvh-3.75rem)] w-64 shrink-0 overflow-y-auto border-r border-line bg-white;

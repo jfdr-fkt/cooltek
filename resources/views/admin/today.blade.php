@@ -1,6 +1,7 @@
 @extends('layouts.staff')
 
 @section('title', 'Today')
+@section('wide', true)
 
 {{-- Stat tiles follow the KPI-card pattern of "Admin Dashboard Cards" (wrapcoders) and "Dashboard Overview" (uniquesonu) on 21st.dev. --}}
 @section('content')
@@ -28,6 +29,9 @@
         </a>
     </div>
 
+    {{-- Computers: today on the left, the wider view (busy level, this month, calls) on the right. --}}
+    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-6">
+    <div class="min-w-0">
     {{-- Job alarms nobody has answered yet: the most urgent thing on the page. --}}
     @foreach ($ringing as $job)
         @php($reminder = $job->reminders->where('user_id', auth()->id())->sortByDesc('remind_at')->first() ?? $job->reminders->sortByDesc('remind_at')->first())
@@ -74,10 +78,42 @@
         </div>
     </section>
 
-    <section class="card mt-7 space-y-3" aria-labelledby="busy-today">
-        <h2 id="busy-today" class="font-semibold">How busy is today</h2>
-        @foreach ($services as $service)
-            <x-level-bar :info="$levels[$service->service_type_id][$today->format('Y-m-d')]" :service="$service" />
-        @endforeach
-    </section>
+    </div>
+
+    <aside class="mt-7 space-y-4 lg:sticky lg:top-20 lg:mt-5" aria-label="At a glance">
+        <section class="card space-y-3" aria-labelledby="busy-today">
+            <h2 id="busy-today" class="font-semibold">How busy is today</h2>
+            @foreach ($services as $service)
+                <x-level-bar :info="$levels[$service->service_type_id][$today->format('Y-m-d')]" :service="$service" />
+            @endforeach
+        </section>
+
+        <a href="{{ route('admin.reports') }}" class="card-link block" aria-labelledby="month-heading">
+            <span class="flex items-center justify-between gap-3">
+                <span id="month-heading" class="font-semibold">{{ $today->format('F') }} so far</span>
+                <x-icon name="chart" class="h-5 w-5 text-brand-700" />
+            </span>
+            <span class="mt-3 grid grid-cols-2 gap-3">
+                <span>
+                    <span class="block text-2xl leading-none font-semibold tabular-nums">{{ $month['jobs'] }}</span>
+                    <span class="mt-1 block text-sm text-slate-600">jobs done</span>
+                </span>
+                <span>
+                    <span class="block text-2xl leading-none font-semibold tabular-nums">₱{{ number_format($month['earnings'], 0) }}</span>
+                    <span class="mt-1 block text-sm text-slate-600">earned</span>
+                </span>
+            </span>
+            <span class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-700">Open reports <x-icon name="arrow-right" class="h-4 w-4" /></span>
+        </a>
+
+        <a href="{{ route('admin.followups.index') }}" @class(['card-link flex items-center gap-3', 'border-amber-300 bg-amber-50' => $callsToMake > 0])>
+            <span class="list-icon"><x-icon name="phone" /></span>
+            <span class="min-w-0 flex-1">
+                <span class="block font-semibold">{{ $callsToMake }} {{ Str::plural('customer', $callsToMake) }} to call</span>
+                <span class="block text-sm text-slate-600">Cleanings due, warranties ending, waiting list</span>
+            </span>
+            <x-icon name="chevron-right" class="shrink-0 text-slate-400" />
+        </a>
+    </aside>
+    </div>
 @endsection
