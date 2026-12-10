@@ -34,11 +34,11 @@
                 </div>
                 @unless ($person->is(auth()->user()))
                     <div class="mt-3 flex flex-wrap gap-2">
-                        <form method="POST" action="{{ route('admin.staff.reset', $person) }}" data-confirm="Reset the password of {{ $person->full_name }}? They will be logged out.">
+                        <form method="POST" action="{{ route('admin.staff.reset', $person) }}" data-hold="Reset the password of {{ $person->full_name }}? They will be logged out.">
                             @csrf
                             <button type="submit" class="btn btn-secondary btn-sm">Reset password</button>
                         </form>
-                        <form method="POST" action="{{ route('admin.staff.toggle', $person) }}" data-confirm="{{ $person->isActive() ? 'Deactivate' : 'Activate' }} {{ $person->full_name }}?">
+                        <form method="POST" action="{{ route('admin.staff.toggle', $person) }}" data-hold="{{ $person->isActive() ? 'Deactivate' : 'Activate' }} {{ $person->full_name }}?">
                             @csrf
                             <button type="submit" class="btn btn-sm {{ $person->isActive() ? 'btn-danger' : 'btn-secondary' }}">{{ $person->isActive() ? 'Deactivate' : 'Activate' }}</button>
                         </form>

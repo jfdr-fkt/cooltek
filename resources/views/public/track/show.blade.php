@@ -160,7 +160,7 @@
                 <x-icon name="chevron-right" class="transition-transform duration-300 group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('track.cancel') }}" class="mt-4 space-y-4"
-                  data-confirm="Cancel booking {{ $booking->reference_code }}?">
+                  data-hold="Cancel booking {{ $booking->reference_code }}?">
                 @csrf
                 <div>
                     <label for="reason" class="label">Why? <span class="font-normal text-slate-600">(optional)</span></label>

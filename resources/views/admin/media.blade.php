@@ -50,7 +50,7 @@
         </form>
 
         @if ($hero)
-            <form method="POST" action="{{ route('admin.media.destroy', $hero) }}" class="mt-2" data-confirm="Remove the banner? The sample picture will show instead.">
+            <form method="POST" action="{{ route('admin.media.destroy', $hero) }}" class="mt-2" data-hold="Remove the banner? The sample picture will show instead.">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger btn-sm w-full">Remove banner</button>
@@ -92,7 +92,7 @@
                     </form>
 
                     @if ($photo)
-                        <form method="POST" action="{{ route('admin.media.destroy', $photo) }}" class="mt-2" data-confirm="Remove this photo?">
+                        <form method="POST" action="{{ route('admin.media.destroy', $photo) }}" class="mt-2" data-hold="Remove this photo?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-danger btn-sm w-full">Remove photo</button>
@@ -156,7 +156,7 @@
                                         <input type="hidden" name="direction" value="down">
                                         <button type="submit" class="icon-btn bg-slate-100" aria-label="Move down" @disabled($loop->last)><x-icon name="chevron-right" class="rotate-90" /></button>
                                     </form>
-                                    <form method="POST" action="{{ route('admin.media.destroy', $item) }}" class="ml-auto" data-confirm="Delete this {{ strtolower($item->kind->label()) }}?">
+                                    <form method="POST" action="{{ route('admin.media.destroy', $item) }}" class="ml-auto" data-hold="Delete this {{ strtolower($item->kind->label()) }}?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="icon-btn bg-rose-50 text-rose-700" aria-label="Delete"><x-icon name="x" /></button>

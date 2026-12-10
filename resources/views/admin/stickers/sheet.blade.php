@@ -37,7 +37,7 @@
         </div>
 
         <form method="POST" action="{{ route('admin.stickers.sheet.retire', $sheet) }}" class="mt-6"
-              data-confirm="Turn off the {{ $stickers->count() }} unused stickers of sheet {{ $sheet }}? Scanning them will show &quot;not found&quot;.">
+              data-hold="Turn off the {{ $stickers->count() }} unused stickers of sheet {{ $sheet }}? Scanning them will show &quot;not found&quot;.">
             @csrf
             <button type="submit" class="btn btn-secondary w-full text-rose-800"><x-icon name="ban" /> Sheet lost? Turn off its unused stickers</button>
         </form>

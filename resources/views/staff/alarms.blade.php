@@ -37,7 +37,7 @@
                     @csrf
                     <button type="submit" class="btn btn-secondary w-full"><x-icon name="bell" /> Send a test alarm</button>
                 </form>
-                <form method="POST" action="{{ route('alarms.unsubscribe') }}" data-confirm="Turn off job alarms for your phone?">
+                <form method="POST" action="{{ route('alarms.unsubscribe') }}" data-hold="Turn off job alarms for your phone?">
                     @csrf
                     <button type="submit" class="btn btn-secondary w-full text-rose-800"><x-icon name="x" /> Turn off</button>
                 </form>

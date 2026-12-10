@@ -687,6 +687,40 @@
         overflow: hidden;
     }
 
+    /* ---------- Hold to confirm (app.js): a fill sweeps across while the button is held ---------- */
+
+    .hold-btn {
+        @apply relative isolate overflow-hidden select-none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+    }
+
+    .hold-btn::after {
+        content: '';
+        @apply pointer-events-none absolute inset-0 -z-10 origin-left scale-x-0 bg-current opacity-20;
+    }
+
+    /* Linear on purpose: the fill is a timer, so it moves at a steady speed. */
+    .hold-btn.is-holding::after {
+        @apply scale-x-100;
+        transition: scale 900ms linear;
+    }
+
+    .hold-hint {
+        @apply mt-1.5 min-h-5 text-center text-sm text-slate-600;
+    }
+
+    /* ---------- Success: the circle pops in, then the tick draws itself ---------- */
+
+    .success-check {
+        @apply mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200;
+    }
+
+    .success-check path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 0;
+    }
+
     /* ---------- Charts (reports): one hue, recessive grid, text in text colours ---------- */
 
     .chart-row {
@@ -825,6 +859,23 @@
     }
 }
 
+@keyframes check-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+
+    60% {
+        transform: scale(1.06);
+    }
+}
+
+@keyframes check-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+
 @keyframes pill-in {
     from {
         opacity: 0;
@@ -867,6 +918,15 @@
  * so only the content changes. (A cross-fade of page snapshots made the header stretch and blur.)
  */
 @media (prefers-reduced-motion: no-preference) {
+    /* Request sent: the circle pops in, then the tick draws (still and fully drawn with reduced motion). */
+    .success-check {
+        animation: check-pop 420ms var(--ease-soft) both;
+    }
+
+    .success-check path {
+        animation: check-draw 360ms 260ms var(--ease-soft) both;
+    }
+
     /*
      * Light/dark switch: the new colours spread out in a circle from the switch. app.js sets where
      * (--switch-x, --switch-y) and how far (--switch-r). This is a CSS animation on purpose: a script

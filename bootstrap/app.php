@@ -16,7 +16,9 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as FrameworkPreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -63,4 +65,23 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // There is no API: errors are JSON only for a request that asks for JSON.
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());
+
+        // A form left open until its session ended: back to the same form with what was typed and a
+        // note, instead of a dead-end "Page expired". Only back to a page of this site; a post that
+        // came from elsewhere (a forgery) still gets the plain 419 page.
+        // (The framework has already turned the token error into a 419 by the time this runs.)
+        $exceptions->render(function (HttpException $e, Request $request) {
+            $previous = url()->previous();
+
+            if (! $e->getPrevious() instanceof TokenMismatchException
+                || $request->expectsJson()
+                || parse_url($previous, PHP_URL_HOST) !== $request->getHost()) {
+                return null;
+            }
+
+            // The flash banner shows on every page (partials/flash), whatever form it was.
+            return redirect()->to($previous)
+                ->withInput($request->except(['password', 'current_password', 'password_confirmation', '_token', '_started', 'website']))
+                ->with('error', 'This page was open for a long time, so it expired. Nothing was sent. Please press the button again.');
+        });
     })->create();

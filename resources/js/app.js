@@ -592,6 +592,83 @@ function initJobReport() {
 }
 
 /* Copy a value to the clipboard: <button data-copy="CT-4F9K2Q"> */
+/* A short tick on phones that can vibrate (Android); everywhere else it does nothing. */
+function buzz(ms = 8) {
+    try {
+        if (navigator.vibrate) navigator.vibrate(ms);
+    } catch {
+        /* not allowed here */
+    }
+}
+
+/* Light ticks when something is picked: a service, a town, a day, a crew member, a +/- step. */
+function initHaptics() {
+    document.addEventListener('change', (event) => {
+        if (event.target instanceof HTMLInputElement && ['radio', 'checkbox'].includes(event.target.type)) buzz(6);
+    });
+    document.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-step-by]')) buzz(6);
+    });
+}
+
+/*
+ * Hold to confirm (<form data-hold="Cancel this booking?">): for actions that cannot be undone, the
+ * button must be pressed and held while a fill sweeps across it (0.9 s); letting go early does
+ * nothing. A quick tap only says to hold. Keyboard users get the question as a dialog instead.
+ */
+const HOLD_MS = 900;
+
+function initHoldButtons() {
+    document.querySelectorAll('form[data-hold]').forEach((form) => {
+        const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type])')];
+        if (!buttons.length) return;
+
+        const hint = document.createElement('p');
+        hint.className = 'hold-hint';
+        hint.setAttribute('aria-live', 'polite');
+        buttons.at(-1).insertAdjacentElement('afterend', hint);
+
+        buttons.forEach((button) => {
+            let timer = 0;
+            button.classList.add('hold-btn');
+            button.setAttribute('aria-description', `${form.dataset.hold} Press and hold to confirm.`);
+
+            const stop = () => {
+                window.clearTimeout(timer);
+                button.classList.remove('is-holding');
+            };
+
+            button.addEventListener('pointerdown', (event) => {
+                if (event.button !== 0 || form.dataset.sending) return;
+                hint.textContent = 'Keep holding…';
+                button.classList.add('is-holding');
+                timer = window.setTimeout(() => {
+                    button.classList.remove('is-holding');
+                    hint.textContent = '';
+                    buzz(18);
+                    form.requestSubmit(button);
+                }, HOLD_MS);
+            });
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => button.addEventListener(type, () => {
+                if (button.classList.contains('is-holding')) hint.textContent = 'Hold the button until it fills to confirm.';
+                stop();
+            }));
+            // A long press on a phone would otherwise open the text menu.
+            button.addEventListener('contextmenu', (event) => event.preventDefault());
+
+            button.addEventListener('click', (event) => {
+                // Taps and clicks never submit by themselves: only a full hold does (requestSubmit above).
+                if (event.detail > 0) {
+                    event.preventDefault();
+                    return;
+                }
+                // Enter or Space on the keyboard: ask instead.
+                if (!window.confirm(form.dataset.hold)) event.preventDefault();
+            });
+        });
+    });
+}
+
 /* Installable app and job alarms: the service worker (public/sw.js), registered once the page has loaded. */
 function initServiceWorker() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -893,4 +970,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initCopyButtons();
     initServiceWorker();
     initPushControls();
+    initHoldButtons();
+    initHaptics();
 });

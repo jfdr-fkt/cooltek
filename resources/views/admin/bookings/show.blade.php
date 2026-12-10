@@ -170,7 +170,7 @@
                 <span class="flex items-center gap-2"><x-icon name="x" /> Decline request</span>
                 <x-icon name="chevron-right" class="transition group-open:rotate-90" />
             </summary>
-            <form method="POST" action="{{ route('admin.bookings.decline', $booking) }}" class="mt-4 space-y-3" data-confirm="Decline this request?">
+            <form method="POST" action="{{ route('admin.bookings.decline', $booking) }}" class="mt-4 space-y-3" data-hold="Decline this request?">
                 @csrf
                 <label for="decline-reason" class="label">Reason</label>
                 <input type="text" id="decline-reason" name="reason" class="input" maxlength="255" required placeholder="e.g. outside our area">
@@ -232,7 +232,7 @@
                 <span class="flex items-center gap-2"><x-icon name="x" /> Cancel booking</span>
                 <x-icon name="chevron-right" class="transition group-open:rotate-90" />
             </summary>
-            <form method="POST" action="{{ route('admin.bookings.cancel', $booking) }}" class="mt-4 space-y-3" data-confirm="Cancel booking {{ $booking->reference_code }}?">
+            <form method="POST" action="{{ route('admin.bookings.cancel', $booking) }}" class="mt-4 space-y-3" data-hold="Cancel booking {{ $booking->reference_code }}?">
                 @csrf
                 <label for="cancel-reason" class="label">Reason</label>
                 <input type="text" id="cancel-reason" name="reason" class="input" maxlength="255" required placeholder="e.g. customer called to cancel">
@@ -264,7 +264,7 @@
                                 <span class="block font-mono">{{ $code->short_code }}</span>
                                 <span class="block text-sm text-slate-600">{{ $code->batch_no ? 'Sticker from sheet '.$code->batch_no : "Shown on the customer's status page" }}</span>
                             </span>
-                            <form method="POST" action="{{ route('admin.stickers.retire', $code) }}" data-confirm="Turn off {{ $code->short_code }}? Scanning it will show &quot;not found&quot;.">
+                            <form method="POST" action="{{ route('admin.stickers.retire', $code) }}" data-hold="Turn off {{ $code->short_code }}? Scanning it will show &quot;not found&quot;.">
                                 @csrf
                                 <button type="submit" class="btn btn-secondary btn-sm text-rose-800">Turn off</button>
                             </form>

@@ -107,7 +107,7 @@
                                 <span class="block text-slate-600">{{ $override->note }}</span>
                             @endif
                         </div>
-                        <form method="POST" action="{{ route('admin.settings.days.destroy', $override) }}" data-confirm="Remove this mark?">
+                        <form method="POST" action="{{ route('admin.settings.days.destroy', $override) }}" data-hold="Remove this mark?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-danger btn-sm">Remove</button>

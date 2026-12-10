@@ -6,8 +6,11 @@
 
 @section('content')
     <div class="text-center">
-        <div class="rise mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
-            <x-icon name="check" class="h-9 w-9" />
+        <div class="success-check" aria-hidden="true">
+            {{-- pathLength="1" lets the CSS draw the tick from start to end whatever its real length. --}}
+            <svg class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+            </svg>
         </div>
         <h1 class="rise mt-4 text-[1.75rem] leading-tight font-semibold [animation-delay:50ms]">Request sent</h1>
         <p class="rise mt-1 text-slate-600 [animation-delay:100ms]">{{ $booking->status->customerMessage() }}</p>

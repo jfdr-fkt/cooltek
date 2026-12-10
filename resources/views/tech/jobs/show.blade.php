@@ -251,7 +251,7 @@
                 <span class="flex items-center gap-2"><x-icon name="x" /> Customer cancelled</span>
                 <x-icon name="chevron-right" class="transition group-open:rotate-90" />
             </summary>
-            <form method="POST" action="{{ route('tech.jobs.cancel', $booking) }}" class="mt-4 space-y-3" data-confirm="Cancel this job? No fee is charged.">
+            <form method="POST" action="{{ route('tech.jobs.cancel', $booking) }}" class="mt-4 space-y-3" data-hold="Cancel this job? No fee is charged.">
                 @csrf
                 <label for="cancel-reason" class="label">What happened?</label>
                 <input type="text" id="cancel-reason" name="reason" class="input" maxlength="255" required placeholder="e.g. did not agree to the price">
