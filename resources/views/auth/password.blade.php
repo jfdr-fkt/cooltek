@@ -5,7 +5,7 @@
 @section('content')
     <div class="mx-auto max-w-md">
         @unless ($forced)
-            <x-back :href="route('menu')" label="More" />
+            <x-back :href="route('menu')" label="More" class="lg:hidden" />
         @endunless
 
         <h1 class="text-2xl font-semibold">{{ $forced ? 'Make your own password' : 'Change password' }}</h1>

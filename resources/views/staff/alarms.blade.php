@@ -3,12 +3,9 @@
 @section('title', 'Job alarms')
 
 @section('content')
-    <x-back :href="route('menu')" label="More" />
+    <x-back :href="route('menu')" label="More" class="lg:hidden" />
     <h1 class="text-2xl font-semibold">Job alarms on this phone</h1>
-    <p class="mt-1 text-slate-600">
-        Before each job, this phone rings {{ $lead }} minutes ahead, then every {{ $repeat }} minutes until someone answers:
-        <strong class="font-semibold text-ink">On it</strong>, <strong class="font-semibold text-ink">Delay</strong> or <strong class="font-semibold text-ink">Send a technician</strong>.
-    </p>
+    <p class="mt-1 text-slate-600">Rings {{ $lead }} minutes before each job, then every {{ $repeat }} minutes until someone answers.</p>
 
     @unless ($ready)
         <div class="mt-4 flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200">
@@ -44,12 +41,14 @@
             </div>
         @endif
 
-        <h2 class="section-title mt-6">On an iPhone</h2>
-        <ol class="card list-decimal space-y-1 pl-9 text-slate-700">
-            <li>Open this page in Safari.</li>
-            <li>Tap Share, then <strong class="font-semibold text-ink">Add to Home Screen</strong>.</li>
-            <li>Open Cooltek Staff from the Home Screen and turn alarms on here.</li>
-        </ol>
-        <p class="mt-3 text-sm text-slate-600">Android: Chrome works as is. The alarm shows even when the browser is closed.</p>
+        {{-- iPhones only get alarms from the installed app; the card says how. --}}
+        @include('partials.install-app', ['class' => 'mt-4'])
+
+        <h2 class="section-title mt-6">Make it hard to miss</h2>
+        <div class="card space-y-3">
+            <p>With Cooltek open on screen, an alarm also sounds a loud siren until you answer.</p>
+            <button type="button" class="btn btn-secondary js-only w-full" data-siren-test><x-icon name="bell" /> Play the alarm sound</button>
+            <p class="text-sm text-slate-600">On Android, give the alarms their own loud ringtone: press and hold a Cooltek notification, then Settings, then Sound.</p>
+        </div>
     @endunless
 @endsection

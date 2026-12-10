@@ -3,7 +3,7 @@
 @section('title', 'Staff accounts')
 
 @section('content')
-    <x-back :href="route('menu')" label="More" />
+    <x-back :href="route('menu')" label="More" class="lg:hidden" />
     <h1 class="text-2xl font-semibold">Staff accounts</h1>
 
     @if (session('temporary_password'))

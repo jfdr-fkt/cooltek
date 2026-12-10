@@ -157,20 +157,20 @@
         <details class="card group mt-4">
             <summary class="flex min-h-8 cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 Cancel this booking
-                <x-icon name="chevron-right" class="transition-transform duration-300 group-open:rotate-90" />
+                <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('track.cancel') }}" class="mt-4 space-y-4"
                   data-hold="Cancel booking {{ $booking->reference_code }}?">
                 @csrf
                 <div>
                     <label for="reason" class="label">Why? <span class="font-normal text-slate-600">(optional)</span></label>
-                    <select id="reason" name="reason" class="input">
+                    <x-select id="reason" name="reason" class="input">
                         <option value="">Prefer not to say</option>
                         <option value="schedule_changed">My schedule changed</option>
                         <option value="not_needed">I don't need it anymore</option>
                         <option value="found_other">I found another option</option>
                         <option value="other">Other reason</option>
-                    </select>
+                    </x-select>
                 </div>
                 <button type="submit" class="btn btn-danger w-full">Yes, cancel (free)</button>
             </form>

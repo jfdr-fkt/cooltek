@@ -3,7 +3,7 @@
 @section('title', 'QR code for flyers')
 
 @section('content')
-    <x-back :href="route('menu')" label="More" />
+    <x-back :href="route('menu')" label="More" class="lg:hidden" />
     <h1 class="text-2xl font-semibold">QR code for flyers</h1>
     <p class="mt-1 text-slate-600">Put it on flyers and posters. Scanning it opens the website, where people see the services and book.</p>
 

@@ -3,7 +3,7 @@
 @section('title', 'Services and busy days')
 
 @section('content')
-    <x-back :href="route('menu')" label="More" />
+    <x-back :href="route('menu')" label="More" class="lg:hidden" />
     <h1 class="text-2xl font-semibold">Services, towns and busy days</h1>
 
     <div class="mt-4">
@@ -30,17 +30,17 @@
                         </div>
                         <div>
                             <label for="unit-{{ $service->service_type_id }}" class="label">Counts</label>
-                            <select id="unit-{{ $service->service_type_id }}" name="guide_unit" class="input">
+                            <x-select id="unit-{{ $service->service_type_id }}" name="guide_unit" class="input">
                                 <option value="jobs" @selected($service->guide_unit->value === 'jobs')>Houses (jobs)</option>
                                 <option value="units" @selected($service->guide_unit->value === 'units')>Units</option>
-                            </select>
+                            </x-select>
                         </div>
                         <div class="col-span-2 sm:col-span-1">
                             <label for="status-{{ $service->service_type_id }}" class="label">Status</label>
-                            <select id="status-{{ $service->service_type_id }}" name="status" class="input">
+                            <x-select id="status-{{ $service->service_type_id }}" name="status" class="input">
                                 <option value="active" @selected($service->status->value === 'active')>Active</option>
                                 <option value="inactive" @selected($service->status->value === 'inactive')>Hidden</option>
-                            </select>
+                            </x-select>
                         </div>
                     </div>
                     <div class="mt-3">
@@ -68,12 +68,12 @@
                 </div>
                 <div>
                     <label for="service_type_id" class="label">Applies to</label>
-                    <select id="service_type_id" name="service_type_id" class="input">
+                    <x-select id="service_type_id" name="service_type_id" class="input">
                         <option value="">All services</option>
                         @foreach ($services as $service)
                             <option value="{{ $service->service_type_id }}">{{ $service->type_name }} only</option>
                         @endforeach
-                    </select>
+                    </x-select>
                 </div>
             </div>
             <fieldset>
@@ -134,10 +134,10 @@
                             <label for="servicing-{{ $area->area_id }}">Cleaning &amp; repair</label>
                         </span>
                         <label for="area-status-{{ $area->area_id }}" class="sr-only">Status of {{ $area->area_name }}</label>
-                        <select id="area-status-{{ $area->area_id }}" name="status" class="input min-h-10 w-32 py-1 text-sm">
+                        <x-select id="area-status-{{ $area->area_id }}" name="status" class="min-h-10 py-1 text-sm" wrap-class="w-32">
                             <option value="active" @selected($area->status->value === 'active')>Active</option>
                             <option value="inactive" @selected($area->status->value === 'inactive')>Hidden</option>
-                        </select>
+                        </x-select>
                         <button type="submit" class="btn btn-secondary btn-sm">Save</button>
                     </form>
                 </li>

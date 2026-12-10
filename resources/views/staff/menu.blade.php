@@ -15,6 +15,8 @@
         </div>
     </div>
 
+    @include('partials.install-app', ['class' => 'mt-4'])
+
     {{-- The same list as the computer's sidebar (App\Support\StaffNavigation). --}}
     @foreach (StaffNavigation::for($user)['sections'] as $section)
         <h2 class="section-title mt-6">{{ $section['title'] }}</h2>

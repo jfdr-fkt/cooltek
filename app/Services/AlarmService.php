@@ -199,6 +199,7 @@ class AlarmService
             'body' => 'This is how a job alarm looks. Real ones ring '.config('cooltek.alarms.lead_minutes').' minutes before each job.',
             'url' => route('alarms.edit'),
             'tag' => 'test',
+            'alarm' => true,
         ]);
 
         if ($outcome === 'expired') {
@@ -251,7 +252,7 @@ class AlarmService
      * What the phone shows. A lock screen can be seen by others, so the customer's name is masked
      * and no address is shown; the alarm page (after unlocking) has the details.
      *
-     * @return array{title: string, body: string, url: string, tag: string, actions: list<array{action: string, title: string}>, onItUrl: string}
+     * @return array{title: string, body: string, url: string, tag: string, alarm: true, actions: list<array{action: string, title: string}>, onItUrl: string}
      */
     private function message(Booking $booking, Reminder $reminder): array
     {
@@ -261,6 +262,8 @@ class AlarmService
             'url' => route('alarms.show', $reminder),
             // One notification per job: each repeat replaces the last instead of piling up.
             'tag' => 'job-'.$booking->booking_id,
+            // Rings as an alarm: long vibration, and a loud siren on any Cooltek page open on screen.
+            'alarm' => true,
             'actions' => [
                 ['action' => 'on-it', 'title' => 'On it'],
                 ['action' => 'open', 'title' => 'Delay or send someone'],

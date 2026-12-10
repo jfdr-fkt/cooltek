@@ -1,6 +1,8 @@
 @extends('layouts.public')
 
 @section('title', 'Staff login')
+@section('manifest', 'staff.webmanifest')
+@section('appTitle', 'Cooltek Staff')
 
 @section('content')
     <div class="mx-auto max-w-sm">
@@ -35,6 +37,8 @@
         </form>
 
         <p class="mt-5 text-center text-slate-600">Forgot it? Ask the admin to reset it.</p>
+
+        @include('partials.install-app', ['class' => 'mt-6'])
 
         {{-- A customer who tapped "Staff login" by mistake: no account is needed to book. --}}
         <div class="mt-8 rounded-2xl bg-slate-50 p-4 text-center ring-1 ring-line">

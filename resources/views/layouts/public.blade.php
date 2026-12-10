@@ -11,7 +11,11 @@
     @endif
     @stack('head')
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-    @include('partials.app-meta')
+    {{-- The staff login installs as the staff app (@section('manifest')); every other page as the customer one. --}}
+    @include('partials.app-meta', [
+        'manifest' => trim($__env->yieldContent('manifest')) ?: 'manifest.webmanifest',
+        'appTitle' => trim($__env->yieldContent('appTitle')) ?: 'Cooltek',
+    ])
     @include('partials.js-flag')
     @include('partials.font-preload')
     @vite(['resources/css/app.css', 'resources/js/app.js'])

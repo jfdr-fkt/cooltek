@@ -37,15 +37,8 @@
                 <span class="text-lg font-semibold tracking-tight">Cooltek</span>
                 <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">Staff</span>
             </a>
-            <div class="flex min-w-0 items-center gap-1">
-                @include('partials.theme-toggle')
-                @if ($showNav)
-                    <a href="{{ route('menu') }}" class="flex min-w-0 items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-slate-700 transition-colors hover:bg-slate-100">
-                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-700" aria-hidden="true">{{ mb_substr($user->firstName(), 0, 1) }}</span>
-                        <span class="truncate max-[359px]:sr-only">{{ $user->firstName() }}</span>
-                    </a>
-                @endif
-            </div>
+            {{-- One way to each place: account pages are under More (phones) or in the sidebar (computers). --}}
+            @include('partials.theme-toggle')
         </div>
     </header>
 
@@ -83,8 +76,9 @@
                             </ul>
                         </div>
                     @endforeach
-                    <form method="POST" action="{{ route('logout') }}" class="mt-auto">
+                    <form method="POST" action="{{ route('logout') }}" class="mt-auto border-t border-line pt-3">
                         @csrf
+                        <p class="px-3 pb-2 text-sm text-slate-600">{{ $user->full_name }}</p>
                         <button type="submit" class="side-link w-full text-rose-800"><x-icon name="logout" class="h-5 w-5" /> Log out</button>
                     </form>
                 </nav>

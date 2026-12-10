@@ -273,6 +273,27 @@
         @apply block min-h-13 w-full rounded-xl border border-field bg-white px-3.5 py-2 text-base text-ink transition-colors placeholder:text-slate-500 focus:border-brand-600 focus:ring-4 focus:ring-brand-100 focus:outline-none;
     }
 
+    /* Dropdowns (x-select): our own arrow, clear of the edge, turning over while the list is open. */
+    .select-wrap {
+        @apply relative block;
+    }
+
+    .select-input {
+        @apply cursor-pointer appearance-none pr-12;
+    }
+
+    .select-arrow {
+        @apply pointer-events-none absolute top-1/2 right-4 h-5 w-5 -translate-y-1/2 text-slate-500 transition-[rotate,color] duration-300 ease-soft;
+    }
+
+    .select-wrap:hover .select-arrow {
+        @apply text-ink;
+    }
+
+    .select-wrap:has(.select-input:open) .select-arrow {
+        @apply rotate-180 text-brand-700;
+    }
+
     .input[aria-invalid='true'] {
         @apply border-rose-700 ring-4 ring-rose-100;
     }
@@ -767,6 +788,11 @@
 
     .alarm-bell.is-ringing {
         @apply bg-amber-100 text-amber-800;
+    }
+
+    /* Pinned to the top of the screen while the siren sounds (app.js). */
+    .alarm-toast {
+        @apply fixed inset-x-3 top-3 z-[70] mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-amber-50 p-3 text-amber-950 shadow-float ring-2 ring-amber-400;
     }
 
     @media (prefers-reduced-motion: no-preference) {

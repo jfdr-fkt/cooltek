@@ -12,7 +12,7 @@
 @endphp
 
 @section('content')
-    <x-back :href="route('menu')" label="More" />
+    <x-back :href="route('menu')" label="More" class="lg:hidden" />
 
     <div class="flex items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold">Photos &amp; videos</h1>

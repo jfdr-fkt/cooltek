@@ -168,7 +168,7 @@
         <details class="card group mt-3" @if ($errors->has('reason')) open @endif>
             <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 <span class="flex items-center gap-2"><x-icon name="x" /> Decline request</span>
-                <x-icon name="chevron-right" class="transition group-open:rotate-90" />
+                <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('admin.bookings.decline', $booking) }}" class="mt-4 space-y-3" data-hold="Decline this request?">
                 @csrf
@@ -184,7 +184,6 @@
     @if ($onSchedule)
         <section @class(['card mt-4', 'ring-2 ring-rose-400' => $crew === []]) aria-labelledby="assign-heading">
             <h2 id="assign-heading" class="text-lg font-semibold">{{ $crew === [] ? 'Pick the technicians' : 'Technicians' }}</h2>
-            <p class="text-sm text-slate-600">Tick everyone going. Each of them sees the job on their phone.</p>
             <form method="POST" action="{{ route('admin.bookings.assign', $booking) }}" class="mt-3 space-y-3">
                 @csrf
                 <fieldset>
@@ -200,7 +199,7 @@
         <details class="card group mt-3" @if ($errors->has('override')) open @endif>
             <summary class="flex cursor-pointer list-none items-center justify-between font-medium">
                 <span class="flex items-center gap-2"><x-icon name="calendar" class="text-brand-700" /> Move to another day or time</span>
-                <x-icon name="chevron-right" class="transition group-open:rotate-90" />
+                <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('admin.bookings.reschedule', $booking) }}" class="mt-4 space-y-4">
                 @csrf
@@ -230,7 +229,7 @@
         <details class="card group mt-3">
             <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 <span class="flex items-center gap-2"><x-icon name="x" /> Cancel booking</span>
-                <x-icon name="chevron-right" class="transition group-open:rotate-90" />
+                <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('admin.bookings.cancel', $booking) }}" class="mt-4 space-y-3" data-hold="Cancel booking {{ $booking->reference_code }}?">
                 @csrf

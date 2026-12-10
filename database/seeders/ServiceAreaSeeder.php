@@ -25,7 +25,8 @@ class ServiceAreaSeeder extends Seeder
             ServiceArea::updateOrCreate(['area_name' => $name], ['locality' => $locality, 'servicing_covered' => true, 'status' => 'active']);
         }
 
-        // Installation is accepted from any location, for the administrator's approval.
-        ServiceArea::updateOrCreate(['area_name' => 'Other location'], ['locality' => null, 'servicing_covered' => false, 'status' => 'active']);
+        // No catch-all "Other location": requests come from the towns above. (An installation-only
+        // place can still be added in Settings; an old catch-all is switched off here.)
+        ServiceArea::query()->where('area_name', 'Other location')->update(['status' => 'inactive']);
     }
 }

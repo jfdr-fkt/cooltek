@@ -58,13 +58,13 @@
 
             <div>
                 <label for="area_id" class="label">Town</label>
-                <select id="area_id" name="area_id" class="input" required>
+                <x-select id="area_id" name="area_id" class="input" required>
                     <option value="">Choose…</option>
                     @foreach ($areas as $area)
                         <option value="{{ $area->area_id }}" data-locality="{{ $area->locality }}" data-servicing="{{ $area->servicing_covered ? '1' : '0' }}"
                                 @selected((int) old('area_id') === $area->area_id)>{{ $area->area_name }}{{ $area->servicing_covered ? '' : ' (install only)' }}</option>
                     @endforeach
-                </select>
+                </x-select>
                 <x-field-error name="area_id" />
             </div>
 

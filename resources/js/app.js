@@ -669,6 +669,131 @@ function initHoldButtons() {
     });
 }
 
+/*
+ * Loud alarm. A phone notification plays the phone's usual tone, easy to miss on a job site, so when
+ * a job alarm arrives while a Cooltek page is open (the service worker passes it on), the page also
+ * sounds a two-tone siren for up to a minute, until Open or Silence is tapped. Made with Web Audio:
+ * no sound file to download.
+ */
+let siren = null;
+
+function startSiren(seconds = 60) {
+    if (siren) return;
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    const context = new Context();
+    context.resume?.();
+    const volume = context.createGain();
+    volume.gain.value = 0.0001;
+    volume.connect(context.destination);
+    const tone = context.createOscillator();
+    tone.type = 'square';
+    tone.connect(volume);
+    const start = context.currentTime + 0.05;
+    for (let i = 0; i < seconds * 2; i++) {
+        const at = start + i * 0.5;
+        tone.frequency.setValueAtTime(i % 2 ? 660 : 880, at);
+        volume.gain.setValueAtTime(0.22, at);
+        volume.gain.setValueAtTime(0.0001, at + 0.38);
+    }
+    tone.start(start);
+    tone.stop(start + seconds);
+    const stop = () => {
+        try {
+            tone.stop();
+        } catch {
+            /* already stopped */
+        }
+        context.close();
+        siren = null;
+    };
+    tone.onended = () => {
+        if (siren) stop();
+    };
+    siren = { stop };
+    buzz(600);
+}
+
+function stopSiren() {
+    siren?.stop();
+    document.querySelector('.alarm-toast')?.remove();
+}
+
+/* The banner pinned to the top of the screen while the siren sounds. Text is set with textContent. */
+function showAlarmToast({ title, body, url }) {
+    document.querySelector('.alarm-toast')?.remove();
+    const toast = document.createElement('div');
+    toast.className = 'alarm-toast';
+    toast.setAttribute('role', 'alert');
+    const text = document.createElement('div');
+    text.className = 'min-w-0 flex-1';
+    const heading = document.createElement('p');
+    heading.className = 'font-semibold';
+    heading.textContent = title;
+    const detail = document.createElement('p');
+    detail.className = 'text-sm';
+    detail.textContent = body;
+    text.append(heading, detail);
+    const open = document.createElement('a');
+    open.className = 'btn btn-primary btn-sm';
+    open.href = url;
+    open.textContent = 'Open';
+    open.addEventListener('click', stopSiren);
+    const silence = document.createElement('button');
+    silence.type = 'button';
+    silence.className = 'btn btn-secondary btn-sm';
+    silence.textContent = 'Silence';
+    silence.addEventListener('click', stopSiren);
+    toast.append(text, open, silence);
+    document.body.append(toast);
+}
+
+function initAlarmListener() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data?.type !== 'cooltek-alarm') return;
+            showAlarmToast(event.data);
+            startSiren();
+        });
+    }
+    // "Play the alarm sound" on the alarms page: a three-second sample.
+    document.querySelectorAll('[data-siren-test]').forEach((button) => {
+        button.addEventListener('click', () => (siren ? stopSiren() : startSiren(3)));
+    });
+}
+
+/*
+ * "Install the app" ([data-install]): shown when the browser offers to install (Android, computers),
+ * or with the Share steps on an iPhone; hidden once Cooltek runs as an installed app.
+ */
+function initInstallPrompt() {
+    const boxes = [...document.querySelectorAll('[data-install]')];
+    if (!boxes.length) return;
+    const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (installed) return;
+    let offer = null;
+    const show = (part) => boxes.forEach((box) => {
+        box.hidden = false;
+        box.querySelector(part)?.removeAttribute('hidden');
+    });
+
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) show('[data-install-ios]');
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        offer = event;
+        show('[data-install-button]');
+    });
+    window.addEventListener('appinstalled', () => boxes.forEach((box) => (box.hidden = true)));
+    document.addEventListener('click', async (event) => {
+        if (!(event.target instanceof Element) || !event.target.closest('[data-install-button]') || !offer) return;
+        offer.prompt();
+        const { outcome } = await offer.userChoice;
+        offer = null;
+        if (outcome === 'accepted') boxes.forEach((box) => (box.hidden = true));
+    });
+}
+
 /* Installable app and job alarms: the service worker (public/sw.js), registered once the page has loaded. */
 function initServiceWorker() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -972,4 +1097,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initPushControls();
     initHoldButtons();
     initHaptics();
+    initAlarmListener();
+    initInstallPrompt();
 });

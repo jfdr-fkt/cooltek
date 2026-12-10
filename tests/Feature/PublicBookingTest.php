@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\ServiceArea;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -152,7 +153,8 @@ class PublicBookingTest extends TestCase
 
     public function test_cleaning_outside_coverage_is_rejected_but_installation_is_accepted(): void
     {
-        $other = $this->area('Other location')->area_id;
+        // An installation-only place the admin added in Settings (no barangay list).
+        $other = ServiceArea::create(['area_name' => 'Carmen', 'servicing_covered' => false, 'status' => 'active'])->area_id;
 
         $cleaning = $this->service('Cleaning')->service_type_id;
         $installation = $this->service('Installation')->service_type_id;

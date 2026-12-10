@@ -170,8 +170,7 @@
                     <label for="sticker_code" class="label">QR sticker code <span class="font-normal text-slate-600">(if you put one on)</span></label>
                     <input type="text" id="sticker_code" name="sticker_code" class="input font-mono uppercase" maxlength="12" placeholder="AC-4F9K2Q"
                            autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ old('sticker_code') }}"
-                           aria-describedby="sticker_code-hint @error('sticker_code') sticker_code-error @enderror" @error('sticker_code') aria-invalid="true" @enderror>
-                    <p id="sticker_code-hint" class="mt-1 text-sm text-slate-600">Printed under the QR. The customer scans it later to book this aircon again.</p>
+                           @error('sticker_code') aria-invalid="true" aria-describedby="sticker_code-error" @enderror>
                     <x-field-error name="sticker_code" />
                 </div>
             </fieldset>
@@ -249,7 +248,7 @@
         <details class="card group mt-4">
             <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-rose-800">
                 <span class="flex items-center gap-2"><x-icon name="x" /> Customer cancelled</span>
-                <x-icon name="chevron-right" class="transition group-open:rotate-90" />
+                <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('tech.jobs.cancel', $booking) }}" class="mt-4 space-y-3" data-hold="Cancel this job? No fee is charged.">
                 @csrf

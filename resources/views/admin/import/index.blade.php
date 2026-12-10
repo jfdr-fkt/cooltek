@@ -7,10 +7,6 @@
 
 @section('content')
     <h1 class="text-2xl font-semibold">Import old customer records</h1>
-    <p class="mt-1 max-w-2xl text-slate-600">
-        Bring in customers and their aircons from the logbook or a spreadsheet. Every row is checked first;
-        nothing is saved until you confirm.
-    </p>
 
     <x-error-summary class="mt-4" />
 
@@ -18,7 +14,7 @@
         <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <section class="card" aria-labelledby="upload-heading">
                 <h2 id="upload-heading" class="font-semibold">1. Fill in the template</h2>
-                <p class="mt-1 text-slate-600">One row per aircon. A customer with two aircons has two rows with the same mobile number.</p>
+                <p class="mt-1 text-slate-600">One row per aircon.</p>
                 <a href="{{ route('admin.import.template') }}" class="btn btn-secondary mt-3 w-full" download><x-icon name="download" /> Download the template (CSV)</a>
 
                 <h2 class="mt-6 font-semibold">2. Upload it</h2>
@@ -29,7 +25,6 @@
                     <x-field-error name="file" />
                     <button type="submit" class="btn btn-primary w-full"><x-icon name="upload" /> Check the file</button>
                 </form>
-                <p class="mt-3 text-sm text-slate-600">From Excel or Google Sheets: save or download as CSV.</p>
             </section>
 
             <section class="card" aria-labelledby="columns-heading">
@@ -74,7 +69,6 @@
             @if ($problems > 0)
                 <section class="card" aria-labelledby="problems-heading">
                     <h2 id="problems-heading" class="font-semibold">Rows that will be skipped</h2>
-                    <p class="text-sm text-slate-600">Fix them in the file and import them again later.</p>
                     <ul class="mt-3 divide-y divide-line">
                         @foreach ($preview['problems'] as $problem)
                             <li class="py-2">
@@ -93,7 +87,7 @@
             @if ($dupes > 0)
                 <section class="card" aria-labelledby="dupes-heading">
                     <h2 id="dupes-heading" class="font-semibold">Same mobile number, brand and model as a unit on record</h2>
-                    <p class="text-sm text-slate-600">Skipped unless you tick it (for example, the customer has two identical aircons).</p>
+                    <p class="text-sm text-slate-600">Skipped unless ticked.</p>
                     <ul class="mt-3 space-y-2">
                         @foreach ($preview['duplicates'] as $row)
                             <li class="flex items-start gap-3">

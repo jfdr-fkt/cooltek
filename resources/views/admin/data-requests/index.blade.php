@@ -3,7 +3,7 @@
 @section('title', 'Privacy requests')
 
 @section('content')
-    <x-back :href="route('menu')" label="More" />
+    <x-back :href="route('menu')" label="More" class="lg:hidden" />
     <h1 class="text-2xl font-semibold">Privacy requests</h1>
 
     <nav aria-label="Request status" class="seg mt-4" data-current-group="slide">

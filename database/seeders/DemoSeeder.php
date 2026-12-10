@@ -55,7 +55,7 @@ class DemoSeeder extends Seeder
             ['Sample Customer F', '09990000106', 'Panabo', [$cleaning->service_type_id => 1], 1, BookingStatus::Scheduled, '10:30', [2]],
             ['Sample Customer G', '09990000107', 'Tagum', [$cleaning->service_type_id => 1], 1, BookingStatus::Confirmed, '13:00', []],
             ['Sample Customer H', '09990000108', 'Maco', [$repair->service_type_id => 1], 2, BookingStatus::Pending, null, []],
-            ['Sample Customer I', '09990000109', 'Other location', [$install->service_type_id => 2], 3, BookingStatus::Pending, null, []],
+            ['Sample Customer I', '09990000109', 'Maco', [$install->service_type_id => 2], 3, BookingStatus::Pending, null, []],
             ['Sample Customer J', '09990000110', 'Pantukan', [$cleaning->service_type_id => 1], 1, BookingStatus::Waitlisted, null, []],
             // One visit, three jobs: cleaning of the old units, a repair, and installation in the new rooms.
             ['Sample Customer K', '09990000111', 'Tagum', [$cleaning->service_type_id => 3, $repair->service_type_id => 1, $install->service_type_id => 2], 2, BookingStatus::Pending, null, []],
@@ -63,7 +63,7 @@ class DemoSeeder extends Seeder
 
         foreach ($demo as [$name, $phone, $areaName, $services, $offset, $status, $time, $crew]) {
             $area = $areas[$areaName];
-            // A real barangay of the town (the first on its list); "Other location" has none.
+            // A real barangay of the town (the first on its list).
             $barangay = $area->barangays->first();
             $street = $barangay ? 'Purok 1' : 'Purok 1, Sample Barangay, Sample Town';
             ksort($services);

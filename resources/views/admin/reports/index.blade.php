@@ -86,7 +86,6 @@
             <div class="card">
                 <p class="text-sm text-slate-600">Average job</p>
                 <p class="mt-1 text-[1.75rem] leading-none font-semibold tabular-nums">{{ $r['averagePrice'] !== null ? $peso($r['averagePrice']) : '—' }}</p>
-                <p class="mt-2 text-sm text-slate-600">What customers paid</p>
             </div>
         </div>
 
@@ -164,7 +163,6 @@
                         </tbody>
                     </table>
                 @endif
-                <p class="mt-2 text-xs text-slate-500">A job done by a crew counts once for each person on it.</p>
             </section>
         </div>
     </div>

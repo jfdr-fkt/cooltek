@@ -78,20 +78,29 @@ self.addEventListener('push', (event) => {
         data = { title: 'Cooltek', body: event.data ? event.data.text() : '' };
     }
 
-    const isAlarm = Boolean(data.onItUrl);
+    const isAlarm = Boolean(data.alarm || data.onItUrl);
+    const url = sameSite(data.url) ?? '/';
     event.waitUntil(
-        self.registration.showNotification(data.title || 'Cooltek', {
-            body: data.body || '',
-            icon: '/app-icons/icon-192.png',
-            badge: '/app-icons/badge-96.png',
-            tag: data.tag || 'cooltek',
-            // A repeat of the same job's alarm buzzes again instead of updating silently.
-            renotify: true,
-            requireInteraction: isAlarm,
-            vibrate: isAlarm ? [400, 150, 400, 150, 800] : [200],
-            data: { url: sameSite(data.url) ?? '/', onItUrl: sameSite(data.onItUrl) },
-            actions: Array.isArray(data.actions) ? data.actions.slice(0, 2) : [],
-        }),
+        (async () => {
+            await self.registration.showNotification(data.title || 'Cooltek', {
+                body: data.body || '',
+                icon: '/app-icons/icon-192.png',
+                badge: '/app-icons/badge-96.png',
+                tag: data.tag || 'cooltek',
+                // A repeat of the same job's alarm buzzes again instead of updating silently.
+                renotify: true,
+                requireInteraction: isAlarm,
+                // Long and uneven, so it is felt in a pocket on a noisy job site.
+                vibrate: isAlarm ? [700, 200, 700, 200, 700, 200, 1400] : [200],
+                data: { url, onItUrl: sameSite(data.onItUrl) },
+                actions: Array.isArray(data.actions) ? data.actions.slice(0, 2) : [],
+            });
+            // A Cooltek page open on screen sounds a loud alarm too (app.js), until it is answered.
+            if (isAlarm) {
+                const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+                windows.forEach((client) => client.postMessage({ type: 'cooltek-alarm', title: data.title || 'Job alarm', body: data.body || '', url }));
+            }
+        })(),
     );
 });
 

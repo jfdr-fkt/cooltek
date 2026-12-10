@@ -5,12 +5,8 @@
 @use('Carbon\CarbonImmutable')
 
 @section('content')
-    <x-back :href="route('menu')" label="More" />
+    <x-back :href="route('menu')" label="More" class="lg:hidden" />
     <h1 class="text-2xl font-semibold">QR stickers for aircons</h1>
-    <p class="mt-1 text-slate-600">
-        After a job, the technician sticks one on the aircon and types its code in the job report.
-        Scanning it shows the customer that aircon's services and warranty, and books it again in two taps.
-    </p>
 
     <x-error-summary class="mt-4" />
 
@@ -41,9 +37,5 @@
         </ul>
     @endif
 
-    <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
-        <li>Print on A4 or letter sticker paper at actual size (100%), then cut along the dashed lines.</li>
-        <li>Stick it on the side of the indoor unit, where a phone can reach it and the air does not blow on it.</li>
-        <li>Sticker lost, or on the wrong aircon? Open that customer's booking and turn its code off.</li>
-    </ul>
+    <p class="mt-4 text-sm text-slate-600">Print at actual size (100%) on sticker paper, then cut along the dashed lines.</p>
 @endsection

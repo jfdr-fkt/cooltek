@@ -70,7 +70,7 @@
         <details class="card group mt-3" @if ($errors->hasAny(['time', 'note'])) open @endif>
             <summary class="flex cursor-pointer list-none items-center justify-between font-medium">
                 <span class="flex items-center gap-2"><x-icon name="clock" class="text-brand-700" /> Delay to a later time</span>
-                <x-icon name="chevron-right" class="transition group-open:rotate-90" />
+                <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('alarms.answer', $reminder) }}" class="mt-4 space-y-4">
                 @csrf
@@ -93,7 +93,7 @@
             <details class="card group mt-3" @if ($errors->has('technician_ids') || $errors->has('technician_ids.*')) open @endif>
                 <summary class="flex cursor-pointer list-none items-center justify-between font-medium">
                     <span class="flex items-center gap-2"><x-icon name="users" class="text-brand-700" /> Send a technician</span>
-                    <x-icon name="chevron-right" class="transition group-open:rotate-90" />
+                    <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
                 </summary>
                 <form method="POST" action="{{ route('alarms.answer', $reminder) }}" class="mt-4 space-y-3">
                     @csrf

@@ -10,7 +10,6 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold">Follow-up calls</h1>
-            <p class="mt-1 text-slate-600">Customers to call this week. The list updates itself from the job records.</p>
         </div>
     </div>
 
@@ -33,11 +32,6 @@
                     FollowupReason::WarrantyEnding => $call->unit->label().' · warranty ends '.$call->due_date->format('M j'),
                     FollowupReason::WaitlistSlot => 'Waited for '.$call->booking->preferred_date->format('D, M j').' · '.$call->booking->servicesLabel(),
                 };
-                $suggestion = match ($call->reason) {
-                    FollowupReason::YearlyCleaning => 'Offer a cleaning.',
-                    FollowupReason::WarrantyEnding => 'Offer a check-up while the warranty still covers it.',
-                    FollowupReason::WaitlistSlot => 'The day has room now: offer it, then confirm the request.',
-                };
             @endphp
             <li class="card">
                 <div class="flex items-start gap-3">
@@ -50,8 +44,6 @@
                         <p class="mt-0.5 text-slate-600">{{ $detail }}</p>
                         @if ($done)
                             <p class="mt-1 text-sm text-slate-600">{{ $call->status->label() }} by {{ $call->handledBy?->firstName() ?? 'staff' }} · {{ $call->handled_at?->format('M j, g:i A') }}</p>
-                        @else
-                            <p class="mt-1 text-sm text-slate-600">{{ $suggestion }}</p>
                         @endif
                     </div>
                 </div>
