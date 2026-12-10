@@ -78,7 +78,10 @@ RUN sed -ri 's!DocumentRoot /var/www/html!DocumentRoot /var/www/html/public!' /e
         '</IfModule>' \
         > /etc/apache2/conf-available/zz-cooltek.conf \
     && a2enconf zz-cooltek \
-    && a2enmod rewrite headers
+    && a2enmod rewrite headers \
+    # Apache's stock /icons/ folder (its directory-listing pictures) would answer at /icons/ on
+    # this site and tell scanners what server runs it: turned off.
+    && sed -ri 's!^(\s*)(Alias /icons/)!\1#\2!' /etc/apache2/mods-available/alias.conf
 
 RUN mkdir -p storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache public/media \
     && sed -i 's/\r$//' docker-entrypoint.sh \

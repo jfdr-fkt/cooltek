@@ -6,7 +6,7 @@
  * Pages are never stored (staff and customer pages hold personal data); only the offline page,
  * the built CSS/JS/fonts (their names change with their content) and the icons are kept.
  */
-const CACHE = 'cooltek-v1';
+const CACHE = 'cooltek-v2';
 const OFFLINE = '/offline';
 
 self.addEventListener('install', (event) => {
@@ -18,7 +18,7 @@ self.addEventListener('install', (event) => {
             await cache.put(OFFLINE, response);
             // The offline page's own stylesheet and font, so it looks right with no signal.
             const assets = [...html.matchAll(/(?:href|src)="([^"]*\/build\/assets\/[^"]+)"/g)].map((m) => new URL(m[1], self.location.origin).pathname);
-            await cache.addAll([...new Set(assets), '/icons/icon-192.png', '/icons/badge-96.png']);
+            await cache.addAll([...new Set(assets), '/app-icons/icon-192.png', '/app-icons/badge-96.png']);
             await self.skipWaiting();
         })(),
     );
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
 
-    if (url.pathname.startsWith('/build/assets/') || url.pathname.startsWith('/icons/')) {
+    if (url.pathname.startsWith('/build/assets/') || url.pathname.startsWith('/app-icons/')) {
         event.respondWith(
             (async () => {
                 const cache = await caches.open(CACHE);
@@ -82,8 +82,8 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(data.title || 'Cooltek', {
             body: data.body || '',
-            icon: '/icons/icon-192.png',
-            badge: '/icons/badge-96.png',
+            icon: '/app-icons/icon-192.png',
+            badge: '/app-icons/badge-96.png',
             tag: data.tag || 'cooltek',
             // A repeat of the same job's alarm buzzes again instead of updating silently.
             renotify: true,
@@ -114,8 +114,8 @@ self.addEventListener('notificationclick', (event) => {
                     if (!response.ok) throw new Error(String(response.status));
                     await self.registration.showNotification('Got it: you are on it', {
                         body: 'The alarm is off for this job.',
-                        icon: '/icons/icon-192.png',
-                        badge: '/icons/badge-96.png',
+                        icon: '/app-icons/icon-192.png',
+                        badge: '/app-icons/badge-96.png',
                         tag,
                     });
                 } catch {
