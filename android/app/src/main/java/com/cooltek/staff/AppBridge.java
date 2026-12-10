@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -59,7 +60,9 @@ final class AppBridge implements WebViewCompat.WebMessageListener {
                     break;
             }
 
-            replyProxy.postMessage(reply.toString());
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                replyProxy.postMessage(reply.toString());
+            }
         } catch (JSONException e) {
             // Not a message from our pages: ignored.
         }

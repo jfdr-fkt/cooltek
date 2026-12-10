@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Firebase Cloud Messaging (HTTP v1) for the Cooltek Staff app. The server signs in with a service
- * account key (FCM_CREDENTIALS: a file path, or the key file's JSON in base64), gets a one-hour
+ * Firebase Cloud Messaging (HTTP v1) for the Cooltek Staff app, addressed to the app's Firebase
+ * installation ID (message.fid). The server signs in with a service account key (FCM_CREDENTIALS: a file path, or the key file's JSON in base64), gets a one-hour
  * access token, and sends data-only messages so the app decides how to ring.
  *
  * Only Google's fixed addresses are ever called, never one taken from the key file or a request.
@@ -48,7 +48,7 @@ class FcmSender implements AppPushSender
                 ->connectTimeout(5)
                 ->post(sprintf(self::SEND_URL, rawurlencode($credentials['project_id'])), [
                     'message' => [
-                        'token' => $token,
+                        'fid' => $token,
                         'data' => self::data($message),
                         // Alarms are delivered at once even when the phone is idle, and are useless
                         // after 10 minutes, when the next repeat replaces it. "Stop" shows nothing,

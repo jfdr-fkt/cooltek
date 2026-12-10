@@ -1,5 +1,6 @@
 package com.cooltek.staff;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -17,16 +18,23 @@ import java.util.Map;
  * "alarm" rings (Alarms.ring), "stop" silences it because someone answered, "notice" is a plain
  * notification (for example, "You were sent to a job").
  *
- * The token (this phone's push address) is kept here until a staff page hands it to the server.
+ * This phone's push address (its Firebase installation ID) is kept here until a staff page hands
+ * it to the server. (onRegistered replaces the retired onNewToken, which lint still asks for.)
  */
+@SuppressLint("MissingFirebaseInstanceTokenRefresh")
 public class PushService extends FirebaseMessagingService {
 
     private static final String PREFS = "push";
     private static final String TOKEN = "token";
 
     @Override
-    public void onNewToken(@NonNull String token) {
-        save(this, token);
+    public void onRegistered(@NonNull String installationId) {
+        save(this, installationId);
+    }
+
+    @Override
+    public void onUnregistered(@NonNull String installationId) {
+        save(this, "");
     }
 
     @Override
@@ -50,10 +58,13 @@ public class PushService extends FirebaseMessagingService {
         }
     }
 
-    /** Asks Firebase for this phone's token (it changes when the app is reinstalled). */
+    /** Registers this phone with Firebase; onRegistered then gets its ID (new after a reinstall). */
     static void refreshToken(Context context) {
-        Context app = context.getApplicationContext();
-        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> save(app, token));
+        try {
+            FirebaseMessaging.getInstance().register();
+        } catch (IllegalStateException e) {
+            // Built without google-services.json: the site works, alarms do not reach this phone.
+        }
     }
 
     static String savedToken(Context context) {

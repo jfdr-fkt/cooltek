@@ -2,7 +2,14 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
+}
+
+// Firebase settings (google-services.json, from the Firebase console). Without the file the app
+// still builds and opens the site, but job alarms cannot reach it.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+} else {
+    logger.warn("google-services.json is missing: this build cannot receive job alarms.")
 }
 
 /** Reads an optional, git-ignored properties file next to settings.gradle.kts. */
@@ -73,5 +80,11 @@ dependencies {
 
     implementation("androidx.core:core:1.19.1")
     implementation("androidx.activity:activity:1.13.0")
+    implementation("androidx.fragment:fragment:1.9.1")
     implementation("androidx.webkit:webkit:1.18.0")
+}
+
+// Show every use of an outdated Android API by name, so none slips in unnoticed.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
 }

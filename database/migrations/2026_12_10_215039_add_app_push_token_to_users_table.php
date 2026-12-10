@@ -5,9 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The Cooltek Staff Android app's push address (a Firebase token), kept encrypted like the browser
- * subscription. The hash finds the same phone under another account, since one phone rings for
- * one person: the last one who logged in on it.
+ * The Cooltek Staff Android app's push address (its Firebase installation ID), kept encrypted like
+ * the browser subscription. The hash finds the same phone under another account, since one phone
+ * rings for one person: the last one who logged in on it.
  */
 return new class extends Migration
 {

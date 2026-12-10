@@ -58,13 +58,13 @@ class AlarmSettingsController extends Controller
     }
 
     /**
-     * The staff app hands over its Firebase token (app.js asks the app for it on staff pages).
-     * Google only delivers to a token from the app itself, so a made-up one reaches no phone.
+     * The staff app hands over its Firebase installation ID (app.js asks the app for it on staff
+     * pages). Google only delivers to an ID the app registered, so a made-up one reaches no phone.
      */
     public function registerApp(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'token' => ['required', 'string', 'min:100', 'max:4096', 'regex:/^[A-Za-z0-9_:\-]+$/'],
+            'token' => ['required', 'string', 'min:20', 'max:4096', 'regex:/^[A-Za-z0-9_:\-]+$/'],
         ]);
 
         $request->user()->useAppPushToken($data['token']);

@@ -3,8 +3,9 @@
 namespace App\Services;
 
 /**
- * Delivers one message to the Cooltek Staff Android app on one phone (a Firebase token). The app
- * rings job alarms itself: on the alarm volume, over the lock screen, until someone answers.
+ * Delivers one message to the Cooltek Staff Android app on one phone (its Firebase installation
+ * ID). The app rings job alarms itself: on the alarm volume, over the lock screen, until someone
+ * answers.
  * FcmSender does it for real; tests use a fake that records what would be sent.
  */
 interface AppPushSender

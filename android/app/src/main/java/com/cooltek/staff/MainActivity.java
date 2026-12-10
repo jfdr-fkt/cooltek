@@ -1,6 +1,7 @@
 package com.cooltek.staff;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.DownloadManager;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
@@ -163,6 +164,11 @@ public class MainActivity extends ComponentActivity {
         return Site.owns(url) ? url : Site.url("/staff/login");
     }
 
+    /*
+     * JavaScript is needed by the staff pages. Only the Cooltek site over https loads here (other
+     * links open outside), so no other page's script ever runs in this WebView.
+     */
+    @SuppressLint("SetJavaScriptEnabled")
     private void setUpWebView() {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -318,7 +324,11 @@ public class MainActivity extends ComponentActivity {
         return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
     }
 
-    /** The phone's settings screen for one thing the alarm page lists. */
+    /**
+     * The phone's settings screen for one thing the alarm page lists. Asking to skip battery saving
+     * is what an alarm app needs (BatteryLife is a Play Store rule; this app is installed directly).
+     */
+    @SuppressLint("BatteryLife")
     void openSettings(String what) {
         switch (what) {
             case "notifications":

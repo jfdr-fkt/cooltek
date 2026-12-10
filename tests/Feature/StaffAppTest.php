@@ -81,7 +81,7 @@ class StaffAppTest extends TestCase
 
         $this->postJson(route('alarms.app'), ['token' => $this->token('guest')])->assertUnauthorized();
         $this->actingAs($user)->postJson(route('alarms.app'), ['token' => 'short'])->assertJsonValidationErrors('token');
-        $this->actingAs($user)->postJson(route('alarms.app'), ['token' => str_repeat('a', 150).'<script>'])->assertJsonValidationErrors('token');
+        $this->actingAs($user)->postJson(route('alarms.app'), ['token' => str_repeat('a', 30).'<script>'])->assertJsonValidationErrors('token');
 
         $this->assertNull($user->fresh()->appPushToken());
     }
@@ -205,10 +205,10 @@ class StaffAppTest extends TestCase
         }
     }
 
-    /** Something shaped like a Firebase token (they are about 160 characters). */
+    /** Something shaped like a Firebase installation ID (22 letters, digits, - and _). */
     private function token(string $name): string
     {
-        return str_pad($name.':APA91b', 163, 'x');
+        return str_pad($name.'-Fid_', 22, 'x');
     }
 
     /**

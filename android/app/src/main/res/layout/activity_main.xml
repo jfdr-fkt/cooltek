@@ -2,10 +2,11 @@
 <!-- The staff pages, with a loading screen (the free server can take a minute to wake) and an
      offline screen in front of them when needed. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bar">
+    tools:ignore="MergeRootFrame">
 
     <WebView
         android:id="@+id/web"

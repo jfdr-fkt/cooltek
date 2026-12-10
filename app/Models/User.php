@@ -85,7 +85,7 @@ class User extends Authenticatable
             : null;
     }
 
-    /** The Cooltek Staff app on this person's phone (a Firebase token), or null. */
+    /** The Cooltek Staff app on this person's phone (its Firebase installation ID), or null. */
     public function appPushToken(): ?string
     {
         return filled($this->app_push_token) ? $this->app_push_token : null;
