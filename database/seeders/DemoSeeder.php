@@ -104,6 +104,7 @@ class DemoSeeder extends Seeder
         }
 
         $this->seedUnitAndStickers($today);
+        $this->seedPastJobs($today, $areas->all(), $cleaning, $repair);
 
         $this->command?->info('Demo bookings created.');
     }
@@ -144,6 +145,53 @@ class DemoSeeder extends Seeder
 
         for ($i = 0; $i < (int) config('cooltek.stickers.per_sheet'); $i++) {
             UnitSticker::issue($i === 0 ? $unit : null, batchNo: 1);
+        }
+    }
+
+    /**
+     * Two past customers for the follow-up call list: an aircon cleaned a year ago (cleaning due)
+     * and a repair whose 3-month shop warranty ends in about ten days.
+     */
+    private function seedPastJobs(CarbonImmutable $today, array $areas, ServiceType $cleaning, ServiceType $repair): void
+    {
+        foreach ([
+            ['Sample Customer L', '09990000112', 'Tagum', $cleaning, $today->subYear(), 'LG', '1.5 HP Dual Inverter'],
+            ['Sample Customer M', '09990000113', 'Panabo', $repair, $today->subDays(80), 'Panasonic', '1.0 HP Window'],
+        ] as [$name, $phone, $areaName, $service, $date, $brand, $model]) {
+            $area = $areas[$areaName];
+            $barangay = $area->barangays->first();
+            $customer = Customer::create(['area_id' => $area->area_id, 'full_name' => $name, 'contact_number' => $phone, 'address' => 'Purok 2, '.$barangay?->barangay_name]);
+            $unit = AcUnit::create(['customer_id' => $customer->customer_id, 'brand' => $brand, 'model' => $model]);
+
+            $booking = new Booking([
+                'service_type_id' => $service->service_type_id,
+                'area_id' => $area->area_id,
+                'barangay_id' => $barangay?->barangay_id,
+                'source' => 'messenger',
+                'service_address' => 'Purok 2',
+                'preferred_date' => $date,
+                'scheduled_date' => $date,
+                'scheduled_time' => '10:00',
+                'units_count' => 1,
+            ]);
+            $booking->customer_id = $customer->customer_id;
+            $booking->unit_id = $unit->unit_id;
+            $booking->status = BookingStatus::Completed;
+            $booking->reference_code = ReferenceCode::generate('CT', fn ($c) => Booking::where('reference_code', $c)->exists());
+            $booking->save();
+            $booking->services()->attach($service->service_type_id, ['units_count' => 1]);
+
+            JobReport::create([
+                'booking_id' => $booking->booking_id,
+                'started_at' => $date->setTime(10, 5),
+                'finished_at' => $date->setTime(11, 20),
+                'work_done' => $service === $cleaning ? 'General cleaning.' : 'Replaced the capacitor.',
+                'assessed_price' => $service === $cleaning ? 1200 : 1800,
+                'payment_method' => PaymentMethod::Gcash,
+                'amount_paid' => $service === $cleaning ? 1200 : 1800,
+            ]);
+
+            app(WarrantyService::class)->onJobCompleted($booking, $unit, $date);
         }
     }
 }

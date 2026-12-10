@@ -55,6 +55,17 @@ return [
         'give_up_minutes' => 120,
     ],
 
+    'followups' => [
+        // An aircon is due for cleaning this many months after its last one (or its installation).
+        'cleaning_every_months' => 12,
+
+        // Calls show up this many days before the cleaning is due, so the day can be planned.
+        'days_ahead' => 7,
+
+        // A warranty ending within this many days is worth a call (a check-up while it still covers).
+        'warranty_days' => 14,
+    ],
+
     'push' => [
         // Web Push (VAPID) keys: php artisan cooltek:vapid. Without them alarms still show on the
         // dashboard, they just do not reach phones.

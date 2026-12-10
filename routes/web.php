@@ -123,6 +123,9 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
         Route::get('/flyer', [Admin\FlyerController::class, 'show'])->name('flyer');
         Route::get('/flyer/qr.{format}', [Admin\FlyerController::class, 'download'])->whereIn('format', ['svg', 'png'])->name('flyer.download');
 
+        Route::get('/follow-ups', [Admin\FollowupController::class, 'index'])->name('followups.index');
+        Route::post('/follow-ups/{followup}', [Admin\FollowupController::class, 'update'])->name('followups.update');
+
         Route::get('/stickers', [Admin\StickerController::class, 'index'])->name('stickers.index');
         Route::post('/stickers', [Admin\StickerController::class, 'store'])->name('stickers.store');
         Route::get('/stickers/sheets/{sheet}', [Admin\StickerController::class, 'sheet'])->whereNumber('sheet')->name('stickers.sheet');
