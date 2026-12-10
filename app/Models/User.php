@@ -68,6 +68,20 @@ class User extends Authenticatable
         return $this->role === UserRole::Admin;
     }
 
+    /**
+     * This person's phone for job alarms (a Web Push subscription), or null.
+     *
+     * @return array{endpoint: string, keys: array{p256dh: string, auth: string}}|null
+     */
+    public function pushSubscription(): ?array
+    {
+        $subscription = $this->push_subscription ? json_decode($this->push_subscription, true) : null;
+
+        return is_array($subscription) && isset($subscription['endpoint'], $subscription['keys']['p256dh'], $subscription['keys']['auth'])
+            ? $subscription
+            : null;
+    }
+
     public function isActive(): bool
     {
         return $this->status === RecordStatus::Active;

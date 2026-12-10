@@ -18,6 +18,12 @@ if [ -z "${BLIND_INDEX_KEY:-}" ]; then
     export BLIND_INDEX_KEY
 fi
 
+# Web Push keys for job alarms. Without host values, fresh ones per run: phones set up earlier must
+# turn alarms on again, which they must anyway on the free plan (its database is new on each start).
+if [ -z "${VAPID_PUBLIC_KEY:-}" ] || [ -z "${VAPID_PRIVATE_KEY:-}" ]; then
+    eval "$(php artisan cooltek:vapid --show --no-ansi --no-interaction | sed 's/^/export /')"
+fi
+
 # Render provides the public https:// address of the service.
 APP_URL="${APP_URL:-${RENDER_EXTERNAL_URL:-http://localhost}}"
 export APP_URL
@@ -69,5 +75,10 @@ fi
 
 # Files written above (database, compiled views) must belong to the web server user.
 chown -R www-data:www-data storage bootstrap/cache database public/media
+
+# The scheduler (job alarms every minute, the nightly warranty refresh). The free plan has no cron,
+# so it runs beside the web server, as the same user (it writes to the same database), whenever the
+# service is awake. Its output goes to the service log.
+su -p -s /bin/sh -c 'php artisan schedule:work --no-ansi' www-data &
 
 exec apache2-foreground

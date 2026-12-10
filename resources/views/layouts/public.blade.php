@@ -11,6 +11,7 @@
     @endif
     @stack('head')
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    @include('partials.app-meta')
     @include('partials.js-flag')
     @include('partials.font-preload')
     @vite(['resources/css/app.css', 'resources/js/app.js'])

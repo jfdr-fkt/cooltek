@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AlarmController;
+use App\Http\Controllers\AlarmSettingsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Public;
@@ -56,6 +58,16 @@ Route::middleware(['auth', 'nostore'])->group(function () {
     Route::post('/staff/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/staff/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/staff/password', [PasswordController::class, 'update'])->middleware('throttle:login')->name('password.update');
+});
+
+// Job alarms, for both roles: turn them on for this phone, and answer them (S8).
+Route::middleware(['auth', 'role:technician,admin', 'password.changed', 'nostore'])->group(function () {
+    Route::get('/staff/alarms', [AlarmSettingsController::class, 'edit'])->name('alarms.edit');
+    Route::post('/staff/alarms/phone', [AlarmSettingsController::class, 'subscribe'])->middleware('throttle:alarms')->name('alarms.subscribe');
+    Route::post('/staff/alarms/phone/remove', [AlarmSettingsController::class, 'unsubscribe'])->name('alarms.unsubscribe');
+    Route::post('/staff/alarms/test', [AlarmSettingsController::class, 'test'])->middleware('throttle:alarms')->name('alarms.test');
+    Route::get('/alarms/{reminder}', [AlarmController::class, 'show'])->name('alarms.show');
+    Route::post('/alarms/{reminder}/answer', [AlarmController::class, 'answer'])->name('alarms.answer');
 });
 
 // "More" tab: account and less-used pages, for both roles.

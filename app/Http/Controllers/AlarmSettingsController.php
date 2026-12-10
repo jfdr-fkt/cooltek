@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\ActivityLogger;
+use App\Services\AlarmService;
+use App\Services\PushSender;
+use App\Services\WebPushSender;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * "Job alarms on this phone": each staff member turns alarms on for the phone they carry. The
+ * browser gives a push address and keys (a subscription); it is stored encrypted, one phone each.
+ */
+class AlarmSettingsController extends Controller
+{
+    public function edit(Request $request, PushSender $push): View
+    {
+        return view('staff.alarms', [
+            'publicKey' => config('cooltek.push.public_key'),
+            'ready' => $push->isConfigured(),
+            'hasPhone' => $request->user()->pushSubscription() !== null,
+            'lead' => (int) config('cooltek.alarms.lead_minutes'),
+            'repeat' => (int) config('cooltek.alarms.repeat_minutes'),
+        ]);
+    }
+
+    public function subscribe(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'endpoint' => ['required', 'string', 'max:1000', 'url:https'],
+            'keys.p256dh' => ['required', 'string', 'max:200', 'regex:/^[A-Za-z0-9_\-=]+$/'],
+            'keys.auth' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_\-=]+$/'],
+        ]);
+
+        // The server will send to this address, so only the browsers' own push services are accepted.
+        if (! WebPushSender::allowedEndpoint($data['endpoint'])) {
+            return response()->json(['message' => 'This browser\'s push service is not supported.'], 422);
+        }
+
+        $request->user()->forceFill(['push_subscription' => json_encode([
+            'endpoint' => $data['endpoint'],
+            'keys' => ['p256dh' => $data['keys']['p256dh'], 'auth' => $data['keys']['auth']],
+        ])])->save();
+
+        ActivityLogger::log('alarms.phone_added', 'staff', $request->user()->user_id, null, ['push_host' => parse_url($data['endpoint'], PHP_URL_HOST)]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function unsubscribe(Request $request): RedirectResponse|JsonResponse
+    {
+        $request->user()->forceFill(['push_subscription' => null])->save();
+
+        ActivityLogger::log('alarms.phone_removed', 'staff', $request->user()->user_id);
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true])
+            : redirect()->route('alarms.edit')->with('status', 'Alarms are off for this phone.');
+    }
+
+    public function test(Request $request, AlarmService $alarms): RedirectResponse
+    {
+        return redirect()->route('alarms.edit')->with(...match ($alarms->test($request->user())) {
+            'sent' => ['status', 'Test alarm sent. It should show on your phone in a few seconds.'],
+            'expired' => ['error', 'This phone stopped accepting alarms. Turn them on again below.'],
+            'none' => ['error', 'Turn on alarms for this phone first.'],
+            default => ['error', 'The test alarm could not be sent. Try again in a minute.'],
+        });
+    }
+}

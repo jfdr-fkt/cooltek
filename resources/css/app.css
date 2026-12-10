@@ -558,6 +558,23 @@
         @apply fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)];
     }
 
+    /* Computers: the staff sidebar, under the sticky header, scrolling on its own when it is long. */
+    .side-nav {
+        @apply sticky top-15 h-[calc(100dvh-3.75rem)] w-64 shrink-0 overflow-y-auto border-r border-line bg-white;
+    }
+
+    .side-title {
+        @apply px-3 text-xs font-semibold tracking-wide text-slate-500 uppercase;
+    }
+
+    .side-link {
+        @apply flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-[0.9375rem] font-medium text-slate-700 transition-colors hover:bg-slate-100;
+    }
+
+    .side-link[aria-current='page'] {
+        @apply bg-brand-50 font-semibold text-brand-800;
+    }
+
     .bottom-nav-item {
         @apply relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium text-slate-600 transition-colors;
     }
@@ -652,6 +669,27 @@
         overflow: hidden;
     }
 
+    /* ---------- Job alarms: the bell (it rocks while an alarm waits for an answer) ---------- */
+
+    .alarm-bell {
+        @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600;
+    }
+
+    .alarm-bell.is-on {
+        @apply bg-emerald-50 text-emerald-700;
+    }
+
+    .alarm-bell.is-ringing {
+        @apply bg-amber-100 text-amber-800;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .alarm-bell.is-ringing svg {
+            animation: bell-ring 1.6s ease-in-out infinite;
+            transform-origin: 50% 15%;
+        }
+    }
+
     /* ---------- QR sticker sheet (admin): paper-white even in dark mode; printed sizes below ---------- */
 
     .sticker-sheet {
@@ -693,6 +731,25 @@
     from {
         opacity: 0;
         transform: translateY(10px);
+    }
+}
+
+/* A job alarm waiting for an answer: the bell rocks twice, then rests. */
+@keyframes bell-ring {
+    0%,
+    50%,
+    100% {
+        transform: rotate(0);
+    }
+
+    10%,
+    30% {
+        transform: rotate(14deg);
+    }
+
+    20%,
+    40% {
+        transform: rotate(-14deg);
     }
 }
 

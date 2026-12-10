@@ -1,11 +1,12 @@
 {{--
     One job on an agenda.
     Expects: $job (Booking with customer, services, area; technicians when $showTeam), $href.
-    Optional: $showTeam (default true), $showDate (default false).
+    Optional: $showTeam (default true), $showDate (default false), $alarm (AlarmService::stateFor()).
 --}}
 @php
     $showTeam ??= true;
     $showDate ??= false;
+    $alarm ??= null;
     [$clock, $meridiem] = $job->scheduled_time ? explode(' ', $job->timeLabel()) : ['—', ''];
 @endphp
 <a href="{{ $href }}" class="card-link flex items-start gap-3">
@@ -28,6 +29,13 @@
             <x-status-badge :status="$job->status" />
             @if ($showTeam && $job->technicians->isEmpty() && ! $job->status->isFinal())
                 <span class="badge bg-rose-50 text-rose-800 ring-1 ring-rose-200"><x-icon name="alert" class="h-4 w-4" /> Needs a technician</span>
+            @endif
+            @if ($alarm)
+                <span @class([
+                    'badge',
+                    'bg-amber-100 text-amber-900 ring-1 ring-amber-300' => $alarm['tone'] === 'ringing',
+                    'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' => $alarm['tone'] === 'answered',
+                ])><x-icon name="bell" class="h-4 w-4" /> {{ $alarm['label'] }}</span>
             @endif
         </span>
     </span>

@@ -28,6 +28,19 @@
         </a>
     </div>
 
+    {{-- Job alarms nobody has answered yet: the most urgent thing on the page. --}}
+    @foreach ($ringing as $job)
+        @php($reminder = $job->reminders->where('user_id', auth()->id())->sortByDesc('remind_at')->first() ?? $job->reminders->sortByDesc('remind_at')->first())
+        <a href="{{ route('alarms.show', $reminder) }}" class="mt-4 flex items-center gap-3 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-300 transition-colors hover:bg-amber-100">
+            <span class="alarm-bell is-ringing h-10 w-10" aria-hidden="true"><x-icon name="bell" class="h-5 w-5" /></span>
+            <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-amber-950">No answer yet: {{ $job->timeLabel() }} job</span>
+                <span class="block text-sm text-amber-900">{{ $job->customer->full_name }} · {{ $job->area->area_name }}. Tap to answer.</span>
+            </span>
+            <x-icon name="chevron-right" class="shrink-0 text-amber-700" />
+        </a>
+    @endforeach
+
     {{-- What needs attention --}}
     <div class="stagger mt-5 grid grid-cols-3 gap-2 min-[360px]:gap-2.5">
         @foreach ($tiles as $tile)
@@ -51,7 +64,7 @@
         </div>
         <div class="stagger space-y-2.5">
             @forelse ($jobs as $job)
-                @include('partials.job-card', ['job' => $job, 'href' => route('admin.bookings.show', $job)])
+                @include('partials.job-card', ['job' => $job, 'href' => route('admin.bookings.show', $job), 'alarm' => $alarmStates[$job->booking_id]])
             @empty
                 <div class="card py-8 text-center">
                     <p class="font-medium">No jobs today</p>

@@ -212,4 +212,20 @@ class Booking extends Model
 
         return CarbonImmutable::createFromFormat('H:i', $this->scheduled_time)->format('g:i A');
     }
+
+    /** The scheduled day and time together (shop time), or null while either is missing. */
+    public function startsAt(): ?CarbonImmutable
+    {
+        if (! $this->scheduled_date || ! $this->scheduled_time) {
+            return null;
+        }
+
+        return $this->scheduled_date->setTimeFromTimeString($this->scheduled_time);
+    }
+
+    /** Job alarms sent for this booking (and the answers). */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class, 'booking_id');
+    }
 }

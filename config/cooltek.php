@@ -44,6 +44,33 @@ return [
         'max_form_minutes' => 120,
     ],
 
+    'alarms' => [
+        // The first phone alarm rings this many minutes before a job's time...
+        'lead_minutes' => 30,
+
+        // ...then again every this many minutes until someone answers (On it, Delay, Send a technician).
+        'repeat_minutes' => 10,
+
+        // A job this long past its time no longer rings.
+        'give_up_minutes' => 120,
+    ],
+
+    'push' => [
+        // Web Push (VAPID) keys: php artisan cooltek:vapid. Without them alarms still show on the
+        // dashboard, they just do not reach phones.
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+
+        // Push services of the browsers people use. Alarms are only ever sent to these hosts, so a
+        // made-up "subscription" cannot make the server call any other address.
+        'hosts' => [
+            'fcm.googleapis.com',
+            'push.services.mozilla.com',
+            'push.apple.com',
+            'notify.windows.com',
+        ],
+    ],
+
     'stickers' => [
         // QR stickers for aircons: one printed sheet (A4 or letter) holds 3 x 8 stickers of 63 x 32 mm.
         'per_sheet' => 24,

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Services\PushSender;
+use App\Services\WebPushSender;
 use App\Support\PhoneNumber;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +22,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Job alarms go out through Web Push; tests swap in a fake.
+        $this->app->singleton(PushSender::class, WebPushSender::class);
     }
 
     public function boot(): void
@@ -88,6 +91,9 @@ class AppServiceProvider extends ServiceProvider
         // Tracking, data requests: stops guessing reference codes or phone numbers.
         RateLimiter::for('lookup', fn (Request $request) => Limit::perMinute(6)->by('ip:'.$request->ip())
             ->response($tooMany('Too many attempts. Please wait a minute and try again.')));
+
+        // Turning alarms on and test alarms: a person needs a few tries, a script gets nowhere.
+        RateLimiter::for('alarms', fn (Request $request) => Limit::perMinute(10)->by('user:'.$request->user()?->getAuthIdentifier()));
 
         // Aircon QR pages: generous for people scanning, but a script cannot hammer the code lookup.
         RateLimiter::for('sticker', fn (Request $request) => Limit::perMinute(30)->by('ip:'.$request->ip()));

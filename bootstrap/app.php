@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlarmController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Public\SecurityTxtController;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as FrameworkPreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -25,6 +27,13 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::get('/up', HealthController::class)->name('health');
             Route::get('/.well-known/security.txt', SecurityTxtController::class)->name('security-txt');
+            // Kept by the service worker for when a phone has no signal.
+            Route::view('/offline', 'public.offline')->name('offline');
+
+            // "On it" tapped on a job alarm notification: the signed, expiring link is the proof.
+            Route::post('/alarms/{reminder}/on-it', [AlarmController::class, 'quick'])
+                ->middleware(['signed', 'throttle:sticker', SubstituteBindings::class])
+                ->name('alarms.quick');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

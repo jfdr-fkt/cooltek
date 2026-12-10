@@ -1,19 +1,14 @@
+@use('App\Support\StaffNavigation')
 @php
     $user = auth()->user();
     $showNav = ! $user->must_change_password;
-    $tabs = $user->isAdmin()
-        ? [
-            ['route' => 'admin.today', 'match' => ['admin.today'], 'label' => 'Today', 'icon' => 'home'],
-            ['route' => 'admin.requests.index', 'match' => ['admin.requests.*', 'admin.bookings.show'], 'label' => 'Requests', 'icon' => 'inbox', 'count' => $pendingRequestCount ?? 0],
-            ['route' => 'admin.schedule', 'match' => ['admin.schedule'], 'label' => 'Schedule', 'icon' => 'calendar'],
-            ['route' => 'menu', 'match' => ['menu', 'admin.settings*', 'admin.staff.*', 'admin.media.*', 'admin.activity', 'admin.data-requests.*', 'admin.bookings.create', 'tech.jobs.*', 'password.*'], 'label' => 'More', 'icon' => 'menu'],
-        ]
-        : [
-            ['route' => 'tech.jobs.index', 'match' => ['tech.jobs.*'], 'label' => 'My jobs', 'icon' => 'clipboard'],
-            ['route' => 'menu', 'match' => ['menu', 'password.*'], 'label' => 'More', 'icon' => 'menu'],
-        ];
+    $nav = StaffNavigation::for($user, $pendingRequestCount ?? 0);
+    // Phones: the main pages as tabs, everything else under "More". Computers: all of it in the sidebar.
+    $tabs = [...$nav['tabs'], ['route' => 'menu', 'match' => StaffNavigation::morePatterns($nav), 'label' => 'More', 'icon' => 'menu']];
     // The tab this page belongs to: lets the tab bar highlight stay still between pages of one tab (partials/js-flag).
     $activeTab = $showNav ? collect($tabs)->first(fn (array $tab): bool => request()->routeIs(...$tab['match']))['route'] ?? null : null;
+    // Dashboards and tables ask for more room (@section('wide', true)); forms and detail pages stay narrow.
+    $wide = View::hasSection('wide');
 @endphp
 <!DOCTYPE html>
 <html lang="en" @if ($activeTab) data-tab="{{ $activeTab }}" @endif>
@@ -24,6 +19,8 @@
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title') · Cooltek Staff</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.app-meta', ['manifest' => 'staff.webmanifest', 'appTitle' => 'Cooltek Staff'])
     @include('partials.js-flag')
     @include('partials.font-preload')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -34,7 +31,7 @@
     @include('partials.demo-banner')
 
     <header class="site-header">
-        <div class="mx-auto flex h-15 max-w-3xl items-center justify-between gap-3 px-4">
+        <div class="mx-auto flex h-15 max-w-3xl items-center justify-between gap-3 px-4 lg:max-w-none lg:px-6">
             <a href="{{ $user->isAdmin() ? route('admin.today') : route('tech.jobs.index') }}" class="flex items-center gap-2.5 rounded-lg">
                 @include('partials.logo')
                 <span class="text-lg font-semibold tracking-tight">Cooltek</span>
@@ -52,13 +49,62 @@
         </div>
     </header>
 
-    <main id="main" @class(['page page-part mx-auto w-full max-w-3xl flex-1 px-4 pt-5', 'pb-28' => $showNav, 'pb-10' => ! $showNav]) tabindex="-1">
-        @include('partials.flash')
-        @yield('content')
-    </main>
+    <div class="flex flex-1">
+        @if ($showNav)
+            {{-- Computers: every page one click away. Hidden on phones, which use the tabs below. --}}
+            <aside class="side-nav hidden lg:block">
+                <nav aria-label="Main" class="flex min-h-full flex-col gap-6 px-3 py-5">
+                    <ul class="space-y-1">
+                        @foreach ($nav['tabs'] as $tab)
+                            <li>
+                                <a href="{{ route($tab['route']) }}" class="side-link" @if (request()->routeIs(...$tab['match'])) aria-current="page" @endif>
+                                    <x-icon :name="$tab['icon']" class="h-5 w-5" />
+                                    <span class="flex-1">{{ $tab['short'] }}</span>
+                                    @if (! empty($tab['count']))
+                                        <span class="count-dot">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
+                                        <span class="sr-only">new</span>
+                                    @endif
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @foreach ($nav['sections'] as $section)
+                        <div>
+                            <p class="side-title">{{ $section['title'] }}</p>
+                            <ul class="mt-1.5 space-y-1">
+                                @foreach ($section['items'] as $item)
+                                    <li>
+                                        <a href="{{ route($item['route']) }}" class="side-link" @if (request()->routeIs(...$item['match'])) aria-current="page" @endif>
+                                            <x-icon :name="$item['icon']" class="h-5 w-5" />
+                                            <span class="flex-1">{{ $item['short'] }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endforeach
+                    <form method="POST" action="{{ route('logout') }}" class="mt-auto">
+                        @csrf
+                        <button type="submit" class="side-link w-full text-rose-800"><x-icon name="logout" class="h-5 w-5" /> Log out</button>
+                    </form>
+                </nav>
+            </aside>
+        @endif
+
+        <main id="main" @class([
+            'page page-part mx-auto w-full min-w-0 flex-1 px-4 pt-5 lg:px-8 lg:pt-8',
+            'max-w-6xl' => $wide,
+            'max-w-3xl' => ! $wide,
+            'pb-28 lg:pb-12' => $showNav,
+            'pb-10' => ! $showNav,
+        ]) tabindex="-1">
+            @include('partials.flash')
+            @yield('content')
+        </main>
+    </div>
 
     @if ($showNav)
-        <nav aria-label="Main" class="bottom-nav">
+        <nav aria-label="Main" class="bottom-nav lg:hidden">
             <ul class="mx-auto flex max-w-3xl" data-current-group="slide">
                 @foreach ($tabs as $tab)
                     <li class="flex flex-1">

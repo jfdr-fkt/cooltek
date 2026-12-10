@@ -592,6 +592,79 @@ function initJobReport() {
 }
 
 /* Copy a value to the clipboard: <button data-copy="CT-4F9K2Q"> */
+/* Installable app and job alarms: the service worker (public/sw.js), registered once the page has loaded. */
+function initServiceWorker() {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
+
+/* Web Push wants the server's public key as bytes; it is given as URL-safe base64. */
+function keyBytes(base64) {
+    const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+}
+
+/*
+ * "Job alarms on this phone" ([data-push]): asks the browser for permission, subscribes this phone
+ * with the server's key and saves the subscription. The page then reloads to show the test button.
+ */
+function initPushControls() {
+    const box = document.querySelector('[data-push]');
+    if (!box) return;
+    const status = box.querySelector('[data-push-status]');
+    const button = box.querySelector('[data-push-on]');
+    const say = (text) => {
+        status.textContent = text;
+    };
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        button.hidden = true;
+        say(iphone && !installed
+            ? 'On an iPhone, add Cooltek Staff to the Home Screen first (steps below), then open it from there.'
+            : 'This browser cannot receive alarms. Use Chrome on Android, or Cooltek Staff from an iPhone Home Screen.');
+        return;
+    }
+    if (Notification.permission === 'denied') {
+        say('Notifications are blocked for this site. Allow them in the browser settings, then come back.');
+    }
+
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') {
+                say('Alarms need permission to show notifications. Tap the button again and choose Allow.');
+                return;
+            }
+            const registration = await navigator.serviceWorker.register('/sw.js');
+            await navigator.serviceWorker.ready;
+            const old = await registration.pushManager.getSubscription();
+            if (old) await old.unsubscribe();
+            const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(box.dataset.key) });
+            const response = await fetch(box.dataset.save, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                },
+                body: JSON.stringify(subscription.toJSON()),
+            });
+            if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'The server did not save this phone.');
+            window.location.reload();
+        } catch (error) {
+            say(`Alarms could not be turned on: ${error.message}`);
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+
 function initCopyButtons() {
     document.querySelectorAll('[data-copy]').forEach((button) => {
         // Copying needs a secure (https) page; without it the button would do nothing.
@@ -818,4 +891,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initJobReport();
     initCopyButtons();
+    initServiceWorker();
+    initPushControls();
 });
