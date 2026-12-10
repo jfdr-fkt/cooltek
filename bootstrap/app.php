@@ -1,27 +1,40 @@
 <?php
 
+use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Public\SecurityTxtController;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\NoStore;
+use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ProtectFromBots;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as FrameworkPreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
+        // Plain answers for machines (the host's health check, security.txt): outside the web
+        // group, so they start no session and set no cookies.
+        then: function (): void {
+            Route::get('/up', HealthController::class)->name('health');
+            Route::get('/.well-known/security.txt', SecurityTxtController::class)->name('security-txt');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Appended, so it runs after TrustProxies: behind a hosting proxy, HTTPS is only known
         // once the proxy's X-Forwarded-Proto header has been trusted.
         $middleware->append(ForceHttps::class);
         $middleware->append(SecurityHeaders::class);
+
+        // Same check of form posts, without the script-readable XSRF-TOKEN cookie (see the class).
+        $middleware->web(replace: [FrameworkPreventRequestForgery::class => PreventRequestForgery::class]);
 
         $middleware->alias([
             'role' => EnsureRole::class,
@@ -39,7 +52,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // Never send passwords or tokens to the log when validation fails.
         $exceptions->dontFlash(['password', 'current_password', 'password_confirmation', '_started']);
 
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        // There is no API: errors are JSON only for a request that asks for JSON.
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());
     })->create();

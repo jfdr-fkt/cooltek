@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
-
 return [
 
     /*
@@ -127,9 +125,12 @@ return [
     |
     */
 
+    // On HTTPS the "__Host-" prefix makes browsers refuse the cookie unless it is Secure, for the
+    // whole site and set by this host only, so a neighbouring site cannot plant or overwrite it.
+    // The name also no longer tells scanners which framework runs the site.
     'cookie' => env(
         'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
+        env('SESSION_SECURE_COOKIE') ? '__Host-cooltek_session' : 'cooltek_session'
     ),
 
     /*

@@ -18,8 +18,15 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
-    # Send Requests To Front Controller...
-    RewriteCond %{REQUEST_FILENAME} !-d
+    # Vite's list of built files is read from disk by the app; browsers never need it.
+    RewriteRule ^build/manifest\.json$ index.php [L]
+
+    # Send Requests To Front Controller, folders included: a folder has nothing to show, and
+    # this way it gets the site's own "not found" page instead of the web server's.
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Anything the web server itself refuses (such as this file) also gets the site's own page,
+# so no stock server page says what software runs the site.
+ErrorDocument 403 /index.php
