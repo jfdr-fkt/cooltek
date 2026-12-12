@@ -28,3 +28,9 @@ tests
 
 # The Android app is built on a computer, not on the server.
 android
+
+# Server and hosting files, used outside the image.
+compose.yaml
+Caddyfile
+server.sh
+render.yaml

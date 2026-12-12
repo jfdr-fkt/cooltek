@@ -73,7 +73,73 @@ On the live server, add the scheduler to cron (it refreshes warranty statuses da
 
 ### Going live
 
-Set `APP_ENV=production`, `APP_DEBUG=false`, an `https://` `APP_URL`, `SESSION_SECURE_COOKIE=true` and `LOG_LEVEL=warning`. Then run `php artisan config:cache route:cache view:cache` and `npm run build`. Never change `BLIND_INDEX_KEY` or `APP_KEY` after go-live: encrypted data and phone lookups depend on them. Behind a proxy that handles HTTPS (load balancer, Render, Cloudflare), set `TRUSTED_PROXIES` (`*` or the proxy IPs).
+The real installation runs on one small Linux server with Docker:
+
+- `compose.yaml` runs Caddy for HTTPS (a free Let's Encrypt certificate that renews by itself), the app, the scheduler (job alarms every minute) and MySQL 8.4.
+- `server.sh` sets the server up, updates it, and makes and restores backups.
+
+The steps below use an **Oracle Cloud Always Free** server (no monthly cost) and a free **DuckDNS** address.
+
+1. **Oracle account.** Sign up at oracle.com/cloud/free.
+   - Choose **Singapore** as the home region. It cannot be changed later.
+   - Oracle checks a Visa or Mastercard. Virtual and prepaid cards are often refused.
+   - Then **upgrade to Pay As You Go** (Billing → Upgrade and Manage Payment). Always Free resources stay free, and an idle free-tier server is not reclaimed.
+   - Add a budget alert at ₱1 (Billing → Budgets) so any charge is emailed right away.
+2. **Server.** Go to Compute → Instances → Create instance.
+   - Image: **Canonical Ubuntu 24.04**.
+   - Shape: **Ampere VM.Standard.A1.Flex**, 2 OCPU and 12 GB. If Oracle says "out of capacity", use the AMD **VM.Standard.E2.1.Micro** (1 GB). Both are Always Free.
+   - Keep "Assign a public IPv4 address".
+   - Under SSH keys, choose **Generate a key pair for me** and download the private key. It is the only way in, so keep it safe.
+3. **Open the web ports at Oracle.** Instance → Subnet → Default Security List → Add Ingress Rules. Add source `0.0.0.0/0`, TCP, destination port `80`, then the same rule for port `443`.
+4. **Address.** On duckdns.org, set your subdomain's IP to the server's public IP. Choose the name before printing QR stickers or flyers: the stickers and the staff app point to it.
+5. **Connect** from PowerShell on your computer. First copy the Firebase key (job alarms in the staff app), then log in:
+
+   ```sh
+   scp -i C:\path\to\ssh-key.key "E:\path\to\fcm-key.json" ubuntu@SERVER_IP:~/
+   ssh -i C:\path\to\ssh-key.key ubuntu@SERVER_IP
+   ```
+
+6. **Install** on the server:
+
+   ```sh
+   sudo git clone https://github.com/jfdr-fkt/cooltek.git /opt/cooltek
+   cd /opt/cooltek
+   sudo ./server.sh setup NAME.duckdns.org ~/fcm-key.json
+   ```
+
+   This takes 15 to 40 minutes on a small server:
+   - it adds Docker, a swap file and the firewall rule;
+   - it makes all the keys and passwords in `/opt/cooltek/.env`, readable by root only;
+   - it builds and starts the site, and adds a nightly backup.
+
+   At the end it asks for the owner's name and mobile number, and shows their **temporary password once**. It never goes to a log. The owner adds the other staff on the Staff page.
+7. **After the install:**
+   - Run `rm ~/fcm-key.json`.
+   - Save a copy of `.env` somewhere safe and offline (`sudo cat /opt/cooltek/.env`). Without `APP_KEY` and `BLIND_INDEX_KEY`, a backup cannot be read. Never change them after go-live.
+   - Build the staff app with `cooltek.siteUrl=https://NAME.duckdns.org`.
+
+Running it (on the server, in `/opt/cooltek`):
+
+| Task | Command |
+| --- | --- |
+| Update after a push to GitHub (makes a backup first; database changes are applied on start) | `sudo ./server.sh update` |
+| Back up now (also runs every night at 2:30 AM, into `/var/backups/cooltek`: 14 days of database copies, the 3 newest photo archives) | `sudo ./server.sh backup` |
+| Put a backup back (asks first, and backs up the current data before replacing it) | `sudo ./server.sh restore /var/backups/cooltek/db-….sql.gz [media-….tar.gz]` |
+| What is running, recent log lines | `sudo ./server.sh status` |
+| Follow the log | `sudo docker compose logs -f app scheduler` |
+| A forgotten admin password | `sudo docker compose exec app php artisan cooltek:reset-password 09XXXXXXXXX` |
+
+Backups stay on the same server, so copy them to another place every week. For example, from your computer: `scp -i C:\path\to\ssh-key.key "ubuntu@SERVER_IP:/var/backups/cooltek/db-*.sql.gz" D:\cooltek-backups\`.
+
+The container will not start a real installation without fixed keys, with an `http://` address, or with `APP_DEBUG` on. The app's port is reachable only through Caddy.
+
+**Another host without Docker:**
+
+- Set `APP_ENV=production`, `APP_DEBUG=false`, an `https://` `APP_URL`, `SESSION_SECURE_COOKIE=true` and `LOG_LEVEL=warning`.
+- Run `php artisan config:cache route:cache view:cache` and `npm run build`.
+- Run `php artisan cooltek:install` once.
+- Add the cron line above.
+- Behind a proxy that handles HTTPS (a load balancer, Cloudflare), set `TRUSTED_PROXIES` to the proxy IPs.
 
 ### Online demo (Render, free)
 

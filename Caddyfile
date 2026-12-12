@@ -1,0 +1,21 @@
+# HTTPS front door of a real installation (compose.yaml). Caddy gets the Let's Encrypt certificate
+# for SITE_DOMAIN and renews it by itself, and sends visitors who type http:// to https://.
+# Security headers (HSTS, CSP, frame blocking) come from the app itself (SecurityHeaders middleware).
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Same ceiling as PHP's post_max_size (Dockerfile): larger uploads stop here.
+	request_body {
+		max_size 60MB
+	}
+
+	header -Server
+
+	reverse_proxy app:10000
+}

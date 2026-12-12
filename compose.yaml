@@ -1,0 +1,133 @@
+# A real installation of Cooltek on one server (README, "Going live"), set up by ./server.sh setup.
+#
+#   caddy      the only part reachable from the internet (ports 80 and 443): gets and renews the
+#              Let's Encrypt HTTPS certificate by itself and passes visitors to the web server
+#   app        Cooltek: Apache + PHP, the same image as the online demo (Dockerfile)
+#   scheduler  the same image running the scheduler: job alarms every minute, nightly warranty refresh
+#   db         MySQL 8.4, sized for a small (1 GB) server
+#
+# Secrets and the site's address come from .env next to this file (made by ./server.sh setup; never
+# in Git). Each part gets only the values it needs. Saved data lives in Docker volumes: db-data (the
+# database), media (photos and videos), caddy-data (certificates). ./server.sh backup copies the
+# database and media every night.
+name: cooltek
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-app: &app
+  image: cooltek-app
+  build: .
+  restart: unless-stopped
+  logging: *logging
+  volumes:
+    - media:/var/www/html/public/media
+  environment:
+    APP_NAME: Cooltek
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: https://${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
+    APP_TIMEZONE: Asia/Manila
+    APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+    BLIND_INDEX_KEY: ${BLIND_INDEX_KEY:?Set BLIND_INDEX_KEY in .env}
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?Set VAPID_PUBLIC_KEY in .env}
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?Set VAPID_PRIVATE_KEY in .env}
+    FCM_CREDENTIALS: ${FCM_CREDENTIALS:-}
+    STAFF_APP_URL: ${STAFF_APP_URL:-}
+    BUSINESS_ADDRESS: ${BUSINESS_ADDRESS:-Tagum City, Davao del Norte}
+    BUSINESS_PHONE: ${BUSINESS_PHONE:-}
+    BUSINESS_EMAIL: ${BUSINESS_EMAIL:-}
+    BUSINESS_MESSENGER_URL: ${BUSINESS_MESSENGER_URL:-}
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: "3306"
+    DB_DATABASE: cooltek
+    DB_USERNAME: cooltek_app
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    SESSION_DRIVER: database
+    SESSION_SECURE_COOKIE: "true"
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: warning
+    # Only Caddy forwards to the app (its port is not published), from this network (below).
+    TRUSTED_PROXIES: 172.30.0.0/24
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  app:
+    <<: *app
+    command: ["./docker-entrypoint.sh", "web"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:10000/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  scheduler:
+    <<: *app
+    command: ["./docker-entrypoint.sh", "scheduler"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=64M
+      - --innodb-log-buffer-size=8M
+      - --max-connections=40
+      - --disable-log-bin
+      - --skip-name-resolve
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: cooltek
+      MYSQL_USER: cooltek_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  db-data:
+  media:
+  caddy-data:
+  caddy-config:
