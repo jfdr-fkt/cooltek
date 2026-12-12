@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\BookingStatus;
+use App\Enums\RecordStatus;
 use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -329,6 +330,33 @@ class PublicBookingTest extends TestCase
             'units' => [$cleaning => 1, $installation => 1],
         ]))->assertRedirect(route('booking.received'));
         $this->assertSame(BookingStatus::Waitlisted, Booking::latest('booking_id')->first()->status);
+    }
+
+    public function test_not_sure_helper_suggests_the_service_for_each_answer(): void
+    {
+        $page = $this->get(route('booking.create'))
+            ->assertOk()
+            ->assertSee('id="not-sure"', false)
+            ->assertDontSee('Please call the shop and we will help you choose.')
+            ->getContent();
+
+        $picks = fn (string $service): int => substr_count($page, 'data-helper-pick="'.$this->service($service)->service_type_id.'"');
+        $this->assertSame(3, $picks('Cleaning'), 'Needs care, weak cooling and dripping water lead to cleaning.');
+        $this->assertSame(2, $picks('Repair / Troubleshooting'), 'Not cooling at all and fault signs lead to repair.');
+        $this->assertSame(1, $picks('Installation'), 'A new unit leads to installation.');
+
+        $this->get(route('home'))->assertSee(route('booking.create').'#not-sure', false);
+    }
+
+    public function test_not_sure_helper_asks_to_call_when_the_service_is_not_offered(): void
+    {
+        $repair = $this->service('Repair / Troubleshooting');
+        $repair->update(['status' => RecordStatus::Inactive]);
+
+        $this->get(route('booking.create'))
+            ->assertOk()
+            ->assertDontSee('data-helper-pick="'.$repair->service_type_id.'"', false)
+            ->assertSee('Please call the shop and we will help you choose.');
     }
 
     public function test_user_content_is_escaped(): void

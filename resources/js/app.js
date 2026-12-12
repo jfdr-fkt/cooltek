@@ -93,6 +93,29 @@ function initLanguageMenu() {
     });
 }
 
+/*
+ * "Not sure what you need?" on the booking page (components/service-helper). The suggestion's
+ * button ticks that service in the list, as the person's own tap would, then closes the helper
+ * and shows the ticked service. The home page links to /book#not-sure, which opens it.
+ */
+function initServiceHelper() {
+    const helper = document.querySelector('[data-service-helper]');
+    if (!helper) return;
+    if (location.hash === '#not-sure') helper.open = true;
+    helper.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-helper-pick]');
+        const box = button && document.getElementById('service-' + button.dataset.helperPick);
+        if (!box) return;
+        if (!box.checked) {
+            box.checked = true;
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        helper.open = false;
+        box.focus({ preventScroll: true, focusVisible: true });
+        box.nextElementSibling?.scrollIntoView({ block: 'center', behavior: calm() ? 'instant' : 'smooth' });
+    });
+}
+
 const THEME_KEY = 'cooltek_theme';
 
 /*
@@ -1560,6 +1583,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSteppers();
     initPrintButtons();
     initServicePickers();
+    initServiceHelper();
     initBarangayPickers();
     initDayPicker();
     initWizard();

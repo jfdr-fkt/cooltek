@@ -114,6 +114,11 @@
                 </li>
             @endforeach
         </ul>
+        <p class="reveal mt-4 lg:mt-6">
+            <a href="{{ route('booking.create') }}#not-sure" class="link inline-flex items-center gap-1.5 font-medium">
+                <x-icon name="help" class="h-5 w-5 shrink-0" /> {{ __('Not sure which one? Answer two quick questions.') }}
+            </a>
+        </p>
     </section>
 
     {{-- How it works --}}

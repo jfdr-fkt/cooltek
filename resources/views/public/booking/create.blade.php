@@ -76,6 +76,7 @@
                 <fieldset>
                     <legend class="mb-3 text-slate-600">{{ __('Tick everything you need. One visit can do several.') }}</legend>
                     <x-service-picker :services="$services" :selected="$selectedServices" />
+                    <x-service-helper :services="$services" class="mt-3" />
                 </fieldset>
 
                 <fieldset>

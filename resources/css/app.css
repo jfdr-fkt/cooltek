@@ -471,6 +471,40 @@
         @apply block;
     }
 
+    /* "Not sure what you need?" (components/service-helper): each answer is a tappable row that opens what follows. */
+    .helper {
+        @apply scroll-mt-24 rounded-2xl border border-line bg-white;
+    }
+
+    .helper-toggle {
+        @apply flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl p-3.5 select-none;
+    }
+
+    .helper-answer {
+        @apply flex min-h-12 cursor-pointer list-none items-center rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-medium transition duration-150 ease-soft select-none hover:border-slate-400 active:scale-[0.99];
+    }
+
+    .helper-toggle::-webkit-details-marker,
+    .helper-answer::-webkit-details-marker {
+        display: none;
+    }
+
+    details[open] > .helper-answer {
+        @apply border-brand-700 bg-brand-50 ring-1 ring-brand-700;
+    }
+
+    .helper-body {
+        @apply border-t border-line px-3.5 pt-3 pb-4;
+    }
+
+    .helper-next {
+        @apply mt-3 ml-1 border-l-2 border-brand-200 pl-3;
+    }
+
+    .helper-result {
+        @apply mt-2 rounded-xl bg-cool-50 p-3.5 ring-1 ring-cool-100;
+    }
+
     .peer:focus-visible + .choice,
     .peer:focus-visible + .option,
     .peer:focus-visible + .day {

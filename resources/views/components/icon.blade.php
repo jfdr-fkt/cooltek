@@ -96,6 +96,9 @@
         @case('info')
             <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>
             @break
+        @case('help')
+            <circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/>
+            @break
         @case('copy')
             <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>
             @break

@@ -38,9 +38,8 @@ class ServiceType extends Model
     /** Name of the bundled placeholder picture used until a real photo is uploaded. */
     public function placeholder(): string
     {
-        return match ($this->icon()) {
-            'sparkles' => 'cleaning',
-            'wrench' => 'repair',
+        return match ($this->kind()) {
+            'cleaning', 'repair' => $this->kind(),
             default => 'installation',
         };
     }
@@ -53,18 +52,32 @@ class ServiceType extends Model
     /** Cleaning and repair are "servicing"; only servicing is limited to the coverage list. */
     public function isInstallation(): bool
     {
-        return str_contains(strtolower($this->type_name), 'install');
+        return $this->kind() === 'installation';
+    }
+
+    /**
+     * What kind of work this is, read from its name (the shop may rename a service in Settings).
+     *
+     * @return 'installation'|'cleaning'|'repair'|'other'
+     */
+    public function kind(): string
+    {
+        $name = strtolower($this->type_name);
+
+        return match (true) {
+            str_contains($name, 'install') => 'installation',
+            str_contains($name, 'clean') => 'cleaning',
+            str_contains($name, 'repair'), str_contains($name, 'trouble') => 'repair',
+            default => 'other',
+        };
     }
 
     /** Name of the <x-icon> shown on service tiles and job cards. */
     public function icon(): string
     {
-        $name = strtolower($this->type_name);
-
-        return match (true) {
-            str_contains($name, 'install') => 'aircon',
-            str_contains($name, 'clean') => 'sparkles',
-            str_contains($name, 'repair'), str_contains($name, 'trouble') => 'wrench',
+        return match ($this->kind()) {
+            'cleaning' => 'sparkles',
+            'repair' => 'wrench',
             default => 'aircon',
         };
     }
