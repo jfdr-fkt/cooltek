@@ -6,7 +6,7 @@
  * Pages are never stored (staff and customer pages hold personal data); only the offline page,
  * the built CSS/JS/fonts (their names change with their content) and the icons are kept.
  */
-const CACHE = 'cooltek-v2';
+const CACHE = 'cooltek-v3'; // Raise when an icon changes: icons keep their names, so old copies stay cached otherwise.
 const OFFLINE = '/offline';
 
 self.addEventListener('install', (event) => {
