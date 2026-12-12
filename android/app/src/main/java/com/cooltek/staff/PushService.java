@@ -10,13 +10,18 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
 import java.util.Map;
 
 /**
  * Messages from the Cooltek server, through Firebase. Only the server holds the key to send them.
  * Each one is data only, so the app decides what to do even when it is closed:
  * "alarm" rings (Alarms.ring), "stop" silences it because someone answered, "notice" is a plain
- * notification (for example, "You were sent to a job").
+ * notification (for example, "You were sent to a job"), "sync" brings the coming job alarms
+ * this phone keeps as backups (BackupAlarms), and "live" shows or ends a job the crew is on as a
+ * Live Update (LiveJob).
  *
  * This phone's push address (its Firebase installation ID) is kept here until a staff page hands
  * it to the server. (onRegistered replaces the retired onNewToken, which lint still asks for.)
@@ -51,6 +56,16 @@ public class PushService extends FirebaseMessagingService {
                 break;
             case "notice":
                 Alarms.notice(this, Alarms.fromMessage(data));
+                break;
+            case "live":
+                LiveJob.show(this, data);
+                break;
+            case "sync":
+                try {
+                    BackupAlarms.replace(this, new JSONArray(String.valueOf(data.get("alarms"))));
+                } catch (JSONException e) {
+                    // A list this app cannot read: the one it has stays.
+                }
                 break;
             default:
                 // Unknown types are ignored.

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\NameMask;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -26,11 +27,34 @@ use Illuminate\Support\Facades\URL;
  * Runs every minute (cooltek:ring-alarms). Alarms reach a phone through the browser (Web Push) or
  * the Cooltek Staff Android app (Firebase), which rings like an alarm clock. Without either, an
  * alarm still shows on the dashboard.
+ *
+ * The app also keeps the coming alarms on the phone (backup alarms, scheduleFor): if the server's
+ * alarm does not arrive (no signal, or the free server asleep), the phone rings by itself.
+ *
+ * Once someone is on a job, the crew's phones show it as a Live Update (updateLive): on Android 16,
+ * a chip at the top of the screen, or the phone's island where its maker supports them.
  */
 class AlarmService
 {
     /** Jobs that still need someone to go. A started, finished or cancelled job no longer rings. */
     private const RINGING = [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed];
+
+    /** How many coming alarms a phone keeps, and how far ahead (a Firebase message holds about 4 KB). */
+    private const BACKUP_COUNT = 10;
+
+    private const BACKUP_HOURS = 36;
+
+    /**
+     * A job stays on a phone's list this long after its first ring, so the phone does not drop its
+     * backup before the backup has had its chance to go off (BackupAlarms.GRACE_MS in the app).
+     */
+    private const BACKUP_KEEP_MINUTES = 10;
+
+    /** The most a sync message's list may take: a Firebase message holds 4 KB in all. */
+    private const SYNC_BYTES = 3000;
+
+    /** A job someone is on stays on the crew's phones this long past its time if nobody starts it. */
+    private const LIVE_GRACE_MINUTES = 90;
 
     public function __construct(
         private readonly PushSender $push,
@@ -158,7 +182,134 @@ class AlarmService
             // Phones still ringing for this job time stop, wherever the answer came from.
             $rang = (clone $thisTime)->distinct()->pluck('user_id')->all();
             DB::afterCommit(fn () => $this->silence($rang, 'job-'.$booking->booking_id));
+            DB::afterCommit(fn () => $this->updateLive($booking));
         });
+    }
+
+    /**
+     * The job on its crew's phones as a Live Update: counting down to the start once someone is on
+     * it, then the time on site once a technician starts it, and gone when it is done, moved or
+     * cancelled. Sent after an answer, and when the job's status or time changes (Booking::booted).
+     * The phones shown it are remembered, so they are told when it ends, even if they left the crew.
+     */
+    public function updateLive(Booking $booking): void
+    {
+        if (! $this->staffApp->isConfigured()) {
+            return;
+        }
+
+        $booking = $booking->fresh(['area', 'customer', 'services', 'technicians', 'report', 'reminders']);
+
+        if ($booking === null) {
+            return;
+        }
+
+        $key = 'live-job:'.$booking->booking_id;
+        $live = $this->liveMessage($booking);
+        $crew = $live === null ? [] : $booking->technicians
+            ->filter(fn (User $tech): bool => $tech->isActive() && $tech->app_push_token_hash !== null)
+            ->pluck('user_id')
+            ->all();
+        $shown = Cache::get($key, []);
+        $end = ['type' => 'live', 'tag' => 'job-'.$booking->booking_id, 'state' => 'end'];
+
+        foreach (User::query()->whereKey(array_unique([...$shown, ...$crew]))->whereNotNull('app_push_token_hash')->get() as $user) {
+            $message = in_array($user->user_id, $crew, true) ? $live : $end;
+
+            if ($this->staffApp->send((string) $user->appPushToken(), $message) === 'expired') {
+                $user->forgetAppPushToken();
+            }
+        }
+
+        $crew === [] ? Cache::forget($key) : Cache::put($key, $crew, now()->addHours(12));
+    }
+
+    /**
+     * The coming job alarms for this person, for the staff app to keep as backup alarms: the first
+     * ring of each job time that nobody has answered yet, from just before now until BACKUP_HOURS ahead.
+     *
+     * @return list<array{tag: string, at: int, title: string, body: string}> at: when the alarm is due, in milliseconds since 1970
+     */
+    public function scheduleFor(User $user, ?CarbonImmutable $now = null): array
+    {
+        return $this->scheduleFrom($this->upcoming($now ?? CarbonImmutable::now()), $user);
+    }
+
+    /**
+     * Sends each staff app whose coming alarms changed (a job assigned, moved, answered or
+     * cancelled, or an alarm passed) the new list. A phone is sent its list again after a day, or
+     * when the app's push address changes. Runs with the alarms, every minute.
+     */
+    public function syncPhones(?CarbonImmutable $now = null): int
+    {
+        if (! $this->staffApp->isConfigured()) {
+            return 0;
+        }
+
+        $phones = User::active()->whereNotNull('app_push_token_hash')->get();
+
+        if ($phones->isEmpty()) {
+            return 0;
+        }
+
+        $upcoming = $this->upcoming($now ?? CarbonImmutable::now());
+        $sent = 0;
+
+        foreach ($phones as $user) {
+            $schedule = $this->scheduleFrom($upcoming, $user);
+            $alarms = json_encode($schedule, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+            // Long job names: the soonest alarms that fit in one message.
+            while (strlen($alarms) > self::SYNC_BYTES && $schedule !== []) {
+                array_pop($schedule);
+                $alarms = json_encode($schedule, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            }
+
+            $version = hash('sha256', $user->app_push_token_hash.'|'.$alarms);
+            $key = 'alarm-schedule:'.$user->user_id;
+
+            if (Cache::get($key) === $version) {
+                continue;
+            }
+
+            $outcome = $this->staffApp->send((string) $user->appPushToken(), ['type' => 'sync', 'tag' => 'sync', 'alarms' => $alarms]);
+
+            if ($outcome === 'sent') {
+                Cache::put($key, $version, now()->addDay());
+                $sent++;
+            } elseif ($outcome === 'expired') {
+                $user->forgetAppPushToken();
+            }
+        }
+
+        return $sent;
+    }
+
+    /**
+     * The alarm page for a job the phone rang for by itself (a backup alarm). It is this job
+     * time's alarm: this person's own if one rang for them, else anyone's. When none was recorded
+     * (the server's alarm never went out), the ring is recorded now, for this person. Null when the
+     * job no longer rings.
+     */
+    public function reminderFor(Booking $booking, User $user): ?Reminder
+    {
+        $start = $booking->startsAt();
+
+        if ($start === null || ! in_array($booking->status, self::RINGING, true)) {
+            return null;
+        }
+
+        $thisTime = $this->remindersFor($booking->loadMissing('reminders'), $start)->sortByDesc('remind_at');
+
+        return $thisTime->firstWhere('user_id', $user->user_id)
+            ?? $thisTime->first()
+            ?? Reminder::create([
+                'booking_id' => $booking->booking_id,
+                'user_id' => $user->user_id,
+                'job_starts_at' => $start,
+                'remind_at' => CarbonImmutable::now(),
+                'status' => ReminderStatus::Sent,
+            ]);
     }
 
     /** Can this person answer this job's alarm? Administrators always; a technician on the crew. */
@@ -291,16 +442,13 @@ class AlarmService
     }
 
     /**
-     * What the phone shows. A lock screen can be seen by others, so the customer's name is masked
-     * and no address is shown; the alarm page (after unlocking) has the details.
+     * What the phone shows (wording), and where its buttons lead.
      *
      * @return array{title: string, body: string, url: string, tag: string, alarm: true, actions: list<array{action: string, title: string}>, onItUrl: string}
      */
     private function message(Booking $booking, Reminder $reminder): array
     {
-        return [
-            'title' => 'Job at '.$booking->timeLabel().' · '.$booking->area->area_name,
-            'body' => $booking->services->pluck('type_name')->join(' + ').' for '.NameMask::mask($booking->customer->full_name).'. Is someone on it?',
+        return $this->wording($booking) + [
             'url' => route('alarms.show', $reminder),
             // One notification per job: each repeat replaces the last instead of piling up.
             'tag' => 'job-'.$booking->booking_id,
@@ -349,6 +497,102 @@ class AlarmService
                 'tag' => 'sent-'.$booking->booking_id,
             ]);
         }
+    }
+
+    /**
+     * Jobs whose first alarm is still to come (within BACKUP_HOURS) or rang in the last few minutes,
+     * and that nobody has answered for, soonest first, with when that alarm is due. One query for every phone.
+     *
+     * @return Collection<int, array{booking: Booking, ringsAt: CarbonImmutable}>
+     */
+    private function upcoming(CarbonImmutable $now): Collection
+    {
+        $lead = (int) config('cooltek.alarms.lead_minutes');
+        $until = $now->addHours(self::BACKUP_HOURS);
+
+        return Booking::query()
+            ->status(...self::RINGING)
+            ->whereNotNull('scheduled_time')
+            ->whereBetween('scheduled_date', [$now->toDateString(), $until->addDay()->toDateString()])
+            ->with(['area:area_id,area_name', 'customer:customer_id,full_name', 'services', 'technicians', 'reminders'])
+            ->get()
+            ->map(fn (Booking $booking): array => ['booking' => $booking, 'ringsAt' => $booking->startsAt()?->subMinutes($lead)])
+            ->filter(fn (array $job): bool => $job['ringsAt'] !== null
+                && $job['ringsAt']->gt($now->subMinutes(self::BACKUP_KEEP_MINUTES))
+                && $job['ringsAt']->lte($until)
+                && ! $this->remindersFor($job['booking'], $job['booking']->startsAt())->contains(
+                    fn (Reminder $reminder): bool => $reminder->status === ReminderStatus::Acknowledged,
+                ))
+            ->sortBy(fn (array $job): int => $job['ringsAt']->getTimestamp())
+            ->values();
+    }
+
+    /**
+     * This person's share of the coming alarms: every job for an administrator, the crew's own
+     * jobs for a technician. Worded like the alarm itself (customer's name masked).
+     *
+     * @param  Collection<int, array{booking: Booking, ringsAt: CarbonImmutable}>  $upcoming
+     * @return list<array{tag: string, at: int, title: string, body: string}>
+     */
+    private function scheduleFrom(Collection $upcoming, User $user): array
+    {
+        if (! $user->isActive()) {
+            return [];
+        }
+
+        return $upcoming
+            ->filter(fn (array $job): bool => $user->isAdmin() || $job['booking']->technicians->contains('user_id', $user->user_id))
+            ->take(self::BACKUP_COUNT)
+            ->map(fn (array $job): array => ['tag' => 'job-'.$job['booking']->booking_id, 'at' => $job['ringsAt']->getTimestampMs()] + $this->wording($job['booking']))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * What the crew's phones show for a job they are on, or null when it is not on: started (time
+     * on site), or someone answered "On it" for this job time and it has not long passed.
+     *
+     * @return array{type: 'live', tag: string, state: 'coming'|'working', title: string, body: string, at: int, url: string}|null
+     */
+    private function liveMessage(Booking $booking): ?array
+    {
+        $start = $booking->startsAt();
+        $working = $booking->status === BookingStatus::InProgress;
+        $onIt = $start !== null
+            && in_array($booking->status, self::RINGING, true)
+            && CarbonImmutable::now()->lt($start->addMinutes(self::LIVE_GRACE_MINUTES))
+            && $this->remindersFor($booking, $start)->contains(fn (Reminder $reminder): bool => $reminder->response === AlarmResponse::OnIt);
+
+        if (! $working && ! $onIt) {
+            return null;
+        }
+
+        $wording = $this->wording($booking);
+
+        return [
+            'type' => 'live',
+            'tag' => 'job-'.$booking->booking_id,
+            'state' => $working ? 'working' : 'coming',
+            'title' => $working ? 'On site · '.$booking->area->area_name : $wording['title'],
+            'body' => $booking->services->pluck('type_name')->join(' + ').' for '.NameMask::mask($booking->customer->full_name).'.',
+            // Coming: when the job starts (the countdown). Working: when it started (time on site).
+            'at' => ($working ? CarbonImmutable::parse($booking->report?->started_at ?? now()) : $start)->getTimestampMs(),
+            'url' => route('tech.jobs.show', $booking),
+        ];
+    }
+
+    /**
+     * What a job alarm says. A lock screen can be seen by others, so the customer's name is
+     * masked and no address is shown; the alarm page (after unlocking) has the details.
+     *
+     * @return array{title: string, body: string}
+     */
+    private function wording(Booking $booking): array
+    {
+        return [
+            'title' => 'Job at '.$booking->timeLabel().' · '.$booking->area->area_name,
+            'body' => $booking->services->pluck('type_name')->join(' + ').' for '.NameMask::mask($booking->customer->full_name).'. Is someone on it?',
+        ];
     }
 
     /** @return Collection<int, Reminder> */

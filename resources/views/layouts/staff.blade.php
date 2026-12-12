@@ -27,8 +27,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.extras')
 </head>
-{{-- In the staff app, app.js hands the app's push token to the server when it has changed (initStaffApp). --}}
-<body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased" @if (StaffApp::inApp()) data-app-register="{{ route('alarms.app') }}" data-app-token="{{ StaffApp::tokenFingerprint($user->app_push_token_hash) }}" @endif>
+{{-- In the staff app, app.js hands the app's push token to the server when it has changed, reports what
+     the phone allows, and hands the app its coming alarms to keep as backups (initStaffApp). --}}
+<body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased" @if (StaffApp::inApp()) data-app-register="{{ route('alarms.app') }}" data-app-token="{{ StaffApp::tokenFingerprint($user->app_push_token_hash) }}" data-app-check-in="{{ route('alarms.check-in') }}" @endif>
     <a href="#main" class="skip-link">Skip to main content</a>
     @include('partials.demo-banner')
 
@@ -95,6 +96,14 @@
             'pb-10' => ! $showNav,
         ]) tabindex="-1">
             @include('partials.flash')
+            @if ($showNav && StaffApp::inApp() && ! request()->routeIs('alarms.edit'))
+                {{-- app.js (checkInWithApp) shows this while the phone still blocks something an alarm needs. --}}
+                <a href="{{ route('alarms.edit') }}" class="mb-4 flex items-center gap-3 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200" data-app-setup hidden>
+                    <x-icon name="alert" class="shrink-0 text-amber-700" />
+                    <span class="min-w-0 flex-1"><span class="font-semibold">Job alarms may not ring on this phone.</span> <span data-app-setup-left></span></span>
+                    <x-icon name="chevron-right" class="shrink-0" />
+                </a>
+            @endif
             @yield('content')
         </main>
     </div>

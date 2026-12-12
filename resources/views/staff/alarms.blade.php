@@ -32,10 +32,30 @@
                         @endunless
                     </li>
                 @endforeach
+                {{-- Phones such as Tecno, Infinix, itel and vivo keep apps they did not start from waking up,
+                     and do not say whether Cooltek is allowed: the person opens the screen and says so. --}}
+                <li class="py-2" data-app-check="autostart" hidden>
+                    <div class="flex min-h-13 items-center gap-3">
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700" data-app-ok hidden><x-icon name="check" class="h-5 w-5" /></span>
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700" data-app-wait><x-icon name="alert" class="h-5 w-5" /></span>
+                        <span class="min-w-0 flex-1">Allowed to start by itself (Auto-start)</span>
+                        <button type="button" class="btn btn-secondary btn-sm shrink-0" data-app-open="autostart" hidden>Open</button>
+                    </div>
+                    <div class="mt-1 pl-11" data-app-autostart-help hidden>
+                        <p class="text-sm text-slate-600">Find <strong>Cooltek Staff</strong> in the list and turn it on. Then come back here.</p>
+                        <button type="button" class="btn btn-secondary btn-sm mt-2" data-app-confirm="autostart"><x-icon name="check" class="h-5 w-5" /> It's on</button>
+                    </div>
+                </li>
             </ul>
+            <p class="mt-2 text-sm text-slate-600" data-app-backups hidden></p>
         </section>
 
-        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="mt-3 flex items-start gap-3 rounded-2xl bg-emerald-50 p-4 text-emerald-950 ring-1 ring-emerald-200" data-app-all-set hidden>
+            <x-icon name="check" class="shrink-0 text-emerald-700" />
+            <p><span class="font-semibold">All set.</span> Send a test alarm, then turn the screen off: it should ring within a minute.</p>
+        </div>
+
+        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <form method="POST" action="{{ route('alarms.test') }}">
                 @csrf
                 <button type="submit" class="btn btn-primary w-full"><x-icon name="bell" /> Send a test alarm</button>
@@ -65,7 +85,7 @@
         </section>
 
         @if ($hasPhone)
-            <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <form method="POST" action="{{ route('alarms.test') }}">
                     @csrf
                     <button type="submit" class="btn btn-secondary w-full"><x-icon name="bell" /> Send a test alarm</button>

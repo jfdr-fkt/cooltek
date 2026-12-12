@@ -13,6 +13,21 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <!-- Lets the alarm page ask to keep alarms working with the screen off (battery saver). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Android 16: a job the crew is on shows as a Live Update (LiveJob). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Sets the backup job alarms again after the phone restarts (BootReceiver). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- The phone makers' Auto-start screens the alarm page can open (Autostart). -->
+    <queries>
+        <package android:name="com.transsion.phonemaster" />
+        <package android:name="com.vivo.permissionmanager" />
+        <package android:name="com.iqoo.secure" />
+        <package android:name="com.miui.securitycenter" />
+        <package android:name="com.coloros.safecenter" />
+        <package android:name="com.oppo.safe" />
+        <package android:name="com.huawei.systemmanager" />
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -48,6 +63,20 @@
         <receiver
             android:name=".AlarmActionReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".BackupAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Exported so the system can send it; it only acts on these two system broadcasts. -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".RingService"

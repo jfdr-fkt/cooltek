@@ -10,7 +10,5 @@
     <style name="Theme.Cooltek.Alarm" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/alarm_bg</item>
         <item name="android:colorAccent">@color/alarm_accent</item>
-        <item name="android:statusBarColor">@color/alarm_bg</item>
-        <item name="android:navigationBarColor">@color/alarm_bg</item>
     </style>
 </resources>

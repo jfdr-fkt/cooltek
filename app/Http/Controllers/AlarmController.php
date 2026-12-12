@@ -6,6 +6,7 @@ use App\Enums\AlarmResponse;
 use App\Enums\UserRole;
 use App\Exceptions\BookingActionException;
 use App\Http\Requests\AnswerAlarmRequest;
+use App\Models\Booking;
 use App\Models\Reminder;
 use App\Models\User;
 use App\Services\AlarmService;
@@ -34,6 +35,22 @@ class AlarmController extends Controller
                 ? User::active()->whereIn('role', [UserRole::Technician, UserRole::Admin])->orderBy('role')->orderBy('full_name')->get(['user_id', 'full_name', 'role'])
                 : collect(),
         ]);
+    }
+
+    /**
+     * A job alarm the phone rang by itself (a backup alarm, when the server's did not arrive):
+     * opens this job time's alarm page, or the job when it no longer needs an answer.
+     */
+    public function forJob(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($this->alarms->canAnswer($user, $booking), 403);
+
+        $reminder = $this->alarms->reminderFor($booking, $user);
+
+        return $reminder !== null
+            ? redirect()->route('alarms.show', $reminder)
+            : redirect()->route($user->isAdmin() ? 'admin.bookings.show' : 'tech.jobs.show', $booking);
     }
 
     public function answer(AnswerAlarmRequest $request, Reminder $reminder): RedirectResponse

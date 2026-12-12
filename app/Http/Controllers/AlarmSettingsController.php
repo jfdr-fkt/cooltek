@@ -74,6 +74,41 @@ class AlarmSettingsController extends Controller
         return response()->json(['ok' => true, 'fingerprint' => StaffApp::tokenFingerprint($request->user()->app_push_token_hash)]);
     }
 
+    /**
+     * The staff app checks in (app.js, at most once a minute): what the phone allows, which the
+     * Staff page shows the administrator, and back go this person's coming alarms, which the app
+     * keeps so they ring even when the server's alarm does not arrive.
+     */
+    public function checkIn(Request $request, AlarmService $alarms): JsonResponse
+    {
+        $data = $request->validate([
+            'notifications' => ['required', 'boolean'],
+            'fullScreen' => ['required', 'boolean'],
+            'background' => ['required', 'boolean'],
+            // Null on phones without an auto-start setting.
+            'autostart' => ['present', 'nullable', 'boolean'],
+            'version' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z.\-]+$/'],
+            'backups' => ['nullable', 'integer', 'between:0,50'],
+        ]);
+
+        $user = $request->user();
+        $status = [
+            'notifications' => (bool) $data['notifications'],
+            'fullScreen' => (bool) $data['fullScreen'],
+            'background' => (bool) $data['background'],
+            'autostart' => $data['autostart'] === null ? null : (bool) $data['autostart'],
+            'version' => $data['version'] ?? null,
+            'backups' => (int) ($data['backups'] ?? 0),
+        ];
+
+        // Written when something changed, else at most every 10 minutes (to show when it was last seen).
+        if ($user->app_status !== $status || $user->app_checked_at === null || $user->app_checked_at->lt(now()->subMinutes(10))) {
+            $user->forceFill(['app_status' => $status, 'app_checked_at' => now()])->save();
+        }
+
+        return response()->json(['alarms' => $alarms->scheduleFor($user)]);
+    }
+
     public function unsubscribe(Request $request): RedirectResponse|JsonResponse
     {
         $request->user()->forceFill(['push_subscription' => null])->save();

@@ -15,9 +15,11 @@ interface AppPushSender
 
     /**
      * The type says what the app does: alarm rings, notice is a plain notification, stop silences
-     * the alarm with the same tag (someone answered). Without a type, alarm => true means alarm.
+     * the alarm with the same tag (someone answered), sync replaces the coming alarms the phone
+     * keeps (alarms: their JSON list), live shows or ends a job someone is on as a Live Update
+     * (state: coming or working, at: its start, in ms; or end). Without a type, alarm => true means alarm.
      *
-     * @param  array{type?: 'alarm'|'notice'|'stop', title?: string, body?: string, url?: string, tag?: string, alarm?: bool, onItUrl?: string}  $message
+     * @param  array{type?: 'alarm'|'notice'|'stop'|'sync'|'live', title?: string, body?: string, url?: string, tag?: string, alarm?: bool, onItUrl?: string, alarms?: string, state?: 'coming'|'working'|'end', at?: int}  $message
      * @return 'sent'|'expired'|'failed' expired: the app was uninstalled or its data cleared
      */
     public function send(string $token, array $message): string;

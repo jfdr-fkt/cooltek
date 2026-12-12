@@ -22,11 +22,14 @@
         android:orientation="vertical"
         android:padding="32dp">
 
+        <!-- The logo in its rounded tile (the launcher icon drawn here would be an unmasked square). -->
         <ImageView
-            android:layout_width="88dp"
-            android:layout_height="88dp"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:background="@drawable/bg_logo"
             android:contentDescription="@null"
-            android:src="@mipmap/ic_launcher" />
+            android:padding="18dp"
+            android:src="@drawable/ic_logo_mark" />
 
         <ProgressBar
             android:layout_width="40dp"
@@ -64,6 +67,21 @@
         android:padding="32dp"
         android:visibility="gone">
 
+        <FrameLayout
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_icon_tile">
+
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_offline"
+                android:tint="@color/muted" />
+        </FrameLayout>
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -84,10 +102,15 @@
         <Button
             android:id="@+id/retry"
             android:layout_width="wrap_content"
-            android:layout_height="56dp"
-            android:layout_marginTop="24dp"
-            android:backgroundTint="@color/brand"
-            android:minWidth="160dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/btn_brand"
+            android:fontFamily="sans-serif-medium"
+            android:minWidth="200dp"
+            android:minHeight="56dp"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
+            android:stateListAnimator="@null"
             android:text="@string/retry"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"

@@ -16,9 +16,12 @@
     <string name="channel_quiet_about">An alarm that has stopped ringing but still needs an answer.</string>
     <string name="channel_news">Job updates</string>
     <string name="channel_news_about">For example, when you are sent to a job.</string>
+    <string name="channel_live">Jobs you are on</string>
+    <string name="channel_live_about">Counts down to a job someone is on, then shows the time on site. On Android 16 it also shows at the top of the screen.</string>
 
     <string name="sound_picker_title">Job alarm sound</string>
 
+    <string name="alarm_label">Job alarm</string>
     <string name="on_it">On it</string>
     <string name="silence">Silence</string>
     <string name="open_job">Open the job</string>

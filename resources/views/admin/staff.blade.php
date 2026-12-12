@@ -7,7 +7,9 @@
     <h1 class="text-2xl font-semibold">Staff accounts</h1>
 
     @if (session('temporary_password'))
-        @php($temp = session('temporary_password'))
+        @php
+            $temp = session('temporary_password');
+        @endphp
         <div role="alert" class="mt-4 rounded-xl border-2 border-amber-600 bg-amber-50 p-4 text-amber-950">
             <p class="font-semibold">Temporary password for {{ $temp['name'] }}</p>
             <p class="mt-2 font-mono text-2xl tracking-wider">{{ $temp['password'] }}</p>
@@ -32,6 +34,24 @@
                     </div>
                     <span class="badge {{ $person->isActive() ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800' }}">{{ $person->status->label() }}</span>
                 </div>
+                @if ($person->isActive())
+                    @php
+                        $alarmPhone = \App\Support\StaffApp::alarmPhone($person);
+                        [$alarmTone, $alarmText] = match ($alarmPhone['state']) {
+                            'ready' => ['bg-emerald-50 text-emerald-900', 'Job alarms ready on the Cooltek Staff app'],
+                            'setup' => ['bg-amber-50 text-amber-950', 'Job alarms need setting up on their phone: '.implode(', ', $alarmPhone['missing'])],
+                            'connected' => ['bg-amber-50 text-amber-950', 'Has the Cooltek Staff app, but it needs updating to check its alarms'],
+                            'browser' => ['bg-slate-100 text-slate-800', 'Job alarms in the browser only (they can be missed when the screen is off)'],
+                            default => ['bg-slate-100 text-slate-800', 'Job alarms not set up'],
+                        };
+                    @endphp
+                    <p class="mt-3 rounded-lg px-3 py-2 text-sm {{ $alarmTone }}" data-alarm-phone="{{ $alarmPhone['state'] }}">
+                        {{ $alarmText }}
+                        @if ($alarmPhone['checkedAt'])
+                            <span class="block text-xs opacity-80">Last checked {{ $alarmPhone['checkedAt']->diffForHumans() }}</span>
+                        @endif
+                    </p>
+                @endif
                 @unless ($person->is(auth()->user()))
                     <div class="mt-3 flex flex-wrap gap-2">
                         <form method="POST" action="{{ route('admin.staff.reset', $person) }}" data-hold="Reset the password of {{ $person->full_name }}? They will be logged out.">

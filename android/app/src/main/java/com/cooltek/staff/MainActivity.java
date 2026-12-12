@@ -114,6 +114,7 @@ public class MainActivity extends ComponentActivity {
         });
 
         Alarms.createChannels(this);
+        BackupAlarms.restore(this);
         PushService.refreshToken(this);
         setUpWebView();
 
@@ -371,6 +372,17 @@ public class MainActivity extends ComponentActivity {
                 } catch (ActivityNotFoundException e) {
                     openChannelSettings();
                 }
+                break;
+            case "live":
+                // Android 16: the switch for this app's Live Updates.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                    openAppSettings(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS);
+                }
+                break;
+            case "autostart":
+                // The phone maker's Auto-start list; the app's info page on phones without one.
+                Intent autostart = Autostart.screen(this);
+                tryToOpen(autostart != null ? autostart : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
                 break;
             default:
                 break;

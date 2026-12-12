@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AlarmResponse;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -9,10 +10,12 @@ use App\Models\Reminder;
 use App\Models\User;
 use App\Services\AlarmService;
 use App\Services\AppPushSender;
+use App\Services\BookingService;
 use App\Services\FcmSender;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use OpenSSLAsymmetricKey;
@@ -112,8 +115,46 @@ class StaffAppTest extends TestCase
             ->post(route('alarms.answer', Reminder::where('user_id', $admin->user_id)->first()), ['response' => 'on_it'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(['type' => 'stop', 'tag' => 'job-'.$job->booking_id], end($this->apps->sent)['message']);
-        $this->assertSame($this->token('tech'), end($this->apps->sent)['token']);
+        $stop = collect($this->apps->sent)->firstWhere('message.type', 'stop');
+        $this->assertSame(['type' => 'stop', 'tag' => 'job-'.$job->booking_id], $stop['message']);
+        $this->assertSame($this->token('tech'), $stop['token']);
+    }
+
+    public function test_once_someone_is_on_a_job_the_crews_phones_follow_it_until_it_is_done(): void
+    {
+        $this->travelTo(CarbonImmutable::today()->setTime(8, 30));
+        $admin = User::factory()->admin()->create()->fresh();
+        $tech = User::factory()->create()->fresh();
+        $tech->useAppPushToken($this->token('tech'));
+        $job = Booking::factory()
+            ->scheduledOn(CarbonImmutable::today(), '09:00', BookingStatus::Scheduled)
+            ->assignedTo($tech)
+            ->create(['customer_id' => Customer::factory()->create(['full_name' => 'Juan Dela Cruz'])->customer_id]);
+        $alarms = app(AlarmService::class);
+        $alarms->ringDue();
+
+        $alarms->answer($job, $admin, AlarmResponse::OnIt);
+
+        $coming = $this->liveMessages()->sole();
+        $this->assertSame($this->token('tech'), $coming['token']);
+        $this->assertSame('coming', $coming['message']['state']);
+        $this->assertSame(CarbonImmutable::today()->setTime(9, 0)->getTimestampMs(), $coming['message']['at'], 'Counts down to the start.');
+        $this->assertStringNotContainsString('Juan', $coming['message']['body']);
+
+        $this->travelTo(CarbonImmutable::today()->setTime(9, 5));
+        app(BookingService::class)->start($job, $tech);
+        $working = $this->liveMessages()->last()['message'];
+        $this->assertSame('working', $working['state']);
+        $this->assertSame(CarbonImmutable::today()->setTime(9, 5)->getTimestampMs(), $working['at'], 'Time on site, from the start.');
+
+        $job->fresh()->forceFill(['status' => BookingStatus::Completed])->save();
+        $this->assertSame(['type' => 'live', 'tag' => 'job-'.$job->booking_id, 'state' => 'end'], $this->liveMessages()->last()['message']);
+
+        // A job nobody is on can change without the phones being told anything.
+        $sent = $this->liveMessages()->count();
+        $other = Booking::factory()->scheduledOn(CarbonImmutable::today(), '14:00', BookingStatus::Scheduled)->assignedTo($tech)->create();
+        $other->forceFill(['scheduled_time' => '15:00'])->save();
+        $this->assertCount($sent, $this->liveMessages());
     }
 
     public function test_an_app_that_was_removed_is_forgotten(): void
@@ -203,6 +244,12 @@ class StaffAppTest extends TestCase
             config(['cooltek.push.app_credentials' => $setting]);
             $this->assertFalse((new FcmSender)->isConfigured());
         }
+    }
+
+    /** @return Collection<int, array{token: string, message: array}> */
+    private function liveMessages(): Collection
+    {
+        return collect($this->apps->sent)->where('message.type', 'live')->values();
     }
 
     /** Something shaped like a Firebase installation ID (22 letters, digits, - and _). */

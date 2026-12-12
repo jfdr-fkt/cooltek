@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\DB;
  * @property UserRole $role
  * @property RecordStatus $status
  * @property bool $must_change_password
+ * @property array{notifications?: bool, fullScreen?: bool, background?: bool, autostart?: bool|null, version?: string|null, backups?: int}|null $app_status
+ * @property Carbon|null $app_checked_at
  */
 class User extends Authenticatable
 {
@@ -59,6 +62,8 @@ class User extends Authenticatable
             'password_hash' => 'hashed',
             'push_subscription' => 'encrypted',
             'app_push_token' => 'encrypted',
+            'app_status' => 'array',
+            'app_checked_at' => 'datetime',
             'role' => UserRole::class,
             'status' => RecordStatus::class,
             'must_change_password' => 'boolean',
@@ -101,16 +106,16 @@ class User extends Authenticatable
 
         DB::transaction(function () use ($token, $hash) {
             self::query()->where('app_push_token_hash', $hash)->whereKeyNot($this->user_id)
-                ->update(['app_push_token' => null, 'app_push_token_hash' => null]);
+                ->update(['app_push_token' => null, 'app_push_token_hash' => null, 'app_status' => null, 'app_checked_at' => null]);
 
             $this->forceFill(['app_push_token' => $token, 'app_push_token_hash' => $hash])->save();
         });
     }
 
-    /** Stop ringing the app (logged out on that phone, or the app was removed). */
+    /** Stop ringing the app (logged out on that phone, or the app was removed). What it last reported goes too. */
     public function forgetAppPushToken(): void
     {
-        $this->forceFill(['app_push_token' => null, 'app_push_token_hash' => null])->save();
+        $this->forceFill(['app_push_token' => null, 'app_push_token_hash' => null, 'app_status' => null, 'app_checked_at' => null])->save();
     }
 
     public function isActive(): bool

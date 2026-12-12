@@ -65,8 +65,10 @@ Route::middleware(['auth', 'role:technician,admin', 'password.changed', 'nostore
     Route::get('/staff/alarms', [AlarmSettingsController::class, 'edit'])->name('alarms.edit');
     Route::post('/staff/alarms/phone', [AlarmSettingsController::class, 'subscribe'])->middleware('throttle:alarms')->name('alarms.subscribe');
     Route::post('/staff/alarms/app', [AlarmSettingsController::class, 'registerApp'])->middleware('throttle:alarms')->name('alarms.app');
+    Route::post('/staff/alarms/app/check-in', [AlarmSettingsController::class, 'checkIn'])->middleware('throttle:alarms')->name('alarms.check-in');
     Route::post('/staff/alarms/phone/remove', [AlarmSettingsController::class, 'unsubscribe'])->name('alarms.unsubscribe');
     Route::post('/staff/alarms/test', [AlarmSettingsController::class, 'test'])->middleware('throttle:alarms')->name('alarms.test');
+    Route::get('/alarms/job/{booking}', [AlarmController::class, 'forJob'])->name('alarms.job');
     Route::get('/alarms/{reminder}', [AlarmController::class, 'show'])->name('alarms.show');
     Route::post('/alarms/{reminder}/answer', [AlarmController::class, 'answer'])->name('alarms.answer');
 });

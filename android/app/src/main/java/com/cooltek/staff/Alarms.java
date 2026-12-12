@@ -37,6 +37,8 @@ final class Alarms {
     static final String CHANNEL_BACKUP = "job-alarms-v1";
     static final String CHANNEL_QUIET = "job-alarms-quiet";
     static final String CHANNEL_NEWS = "job-updates";
+    /** A job someone is on (LiveJob): silent, kept at the top while it lasts. */
+    static final String CHANNEL_LIVE = "job-live";
 
     static final String ACTION_ON_IT = "com.cooltek.staff.action.ON_IT";
     static final String ACTION_SILENCE = "com.cooltek.staff.action.SILENCE";
@@ -105,12 +107,20 @@ final class Alarms {
         NotificationChannel news = new NotificationChannel(CHANNEL_NEWS, context.getString(R.string.channel_news), NotificationManager.IMPORTANCE_DEFAULT);
         news.setDescription(context.getString(R.string.channel_news_about));
 
-        manager(context).createNotificationChannels(Arrays.asList(ring, backup, quiet, news));
+        // Not "min" importance, which Live Updates do not allow; silent, as it changes while it lasts.
+        NotificationChannel live = new NotificationChannel(CHANNEL_LIVE, context.getString(R.string.channel_live), NotificationManager.IMPORTANCE_DEFAULT);
+        live.setDescription(context.getString(R.string.channel_live_about));
+        live.setSound(null, null);
+        live.enableVibration(false);
+        live.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+
+        manager(context).createNotificationChannels(Arrays.asList(ring, backup, quiet, news, live));
     }
 
     /** Rings: the chosen sound on repeat (RingService), and the alarm screen over the lock screen. */
     static void ring(Context context, Bundle alarm) {
         createChannels(context);
+        BackupAlarms.noteRang(context, alarm.getString(TAG));
         // An earlier, quiet copy of the same alarm makes way for this one.
         manager(context).cancel(alarm.getString(TAG), ID);
 
@@ -171,6 +181,7 @@ final class Alarms {
         alarm.putString(TAG, cleanTag(rawTag));
 
         cancelQuietLater(context, alarm);
+        BackupAlarms.cancel(context, alarm.getString(TAG));
         RingService.stop(context, alarm.getString(TAG));
         manager(context).cancel(alarm.getString(TAG), ID);
         context.sendBroadcast(new Intent(ACTION_CLOSE).setPackage(context.getPackageName()).putExtra(TAG, alarm.getString(TAG)));

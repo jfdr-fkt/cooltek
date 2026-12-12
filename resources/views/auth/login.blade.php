@@ -12,6 +12,9 @@
     <div class="mx-auto max-w-sm">
         @unless (StaffApp::inApp())
             <x-back :href="route('home')" label="Back to Cooltek" />
+        @else
+            {{-- Logged out: app.js tells the app to drop the backup alarms it kept for the last person. --}}
+            <span data-app-signed-out hidden></span>
         @endunless
         <h1 class="text-[1.75rem] leading-tight font-semibold">Staff login</h1>
         <p class="mt-1 text-slate-600">For {{ config('cooltek.business.short_name') }} staff only.</p>

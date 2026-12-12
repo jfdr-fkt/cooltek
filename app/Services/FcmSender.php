@@ -51,11 +51,12 @@ class FcmSender implements AppPushSender
                         'fid' => $token,
                         'data' => self::data($message),
                         // Alarms are delivered at once even when the phone is idle, and are useless
-                        // after 10 minutes, when the next repeat replaces it. "Stop" shows nothing,
-                        // so it goes as normal: Google demotes apps sent urgent messages they hide.
+                        // after 10 minutes, when the next repeat replaces it. "Stop", "sync" and the
+                        // end of a Live Update show nothing, so they go as normal: Google demotes apps
+                        // sent urgent messages they hide. A sync (the coming alarms) still matters hours later.
                         'android' => [
-                            'priority' => ($message['type'] ?? null) === 'stop' ? 'NORMAL' : 'HIGH',
-                            'ttl' => '600s',
+                            'priority' => self::showsNothing($message) ? 'NORMAL' : 'HIGH',
+                            'ttl' => ($message['type'] ?? null) === 'sync' ? '43200s' : '600s',
                             'collapse_key' => substr(preg_replace('/[^A-Za-z0-9_-]/', '', $message['tag'] ?? 'cooltek'), 0, 32),
                         ],
                     ],
@@ -85,9 +86,18 @@ class FcmSender implements AppPushSender
         return 'failed';
     }
 
+    /** Messages the app acts on without showing anything. */
+    private static function showsNothing(array $message): bool
+    {
+        $type = $message['type'] ?? null;
+
+        return in_array($type, ['stop', 'sync'], true) || ($type === 'live' && ($message['state'] ?? null) === 'end');
+    }
+
     /**
      * Firebase data values must be strings. Only what the app shows goes out: the lock-screen text
-     * (the customer's name already masked), the page to open, and the signed "On it" link.
+     * (the customer's name already masked), the page to open, the signed "On it" link, and for a
+     * sync the coming alarms in the same words.
      *
      * @return array<string, string>
      */
@@ -102,6 +112,9 @@ class FcmSender implements AppPushSender
             'body' => (string) ($message['body'] ?? ''),
             'url' => (string) ($message['url'] ?? ''),
             'on_it_url' => (string) ($message['onItUrl'] ?? ''),
+            'alarms' => (string) ($message['alarms'] ?? ''),
+            'state' => (string) ($message['state'] ?? ''),
+            'at' => (string) ($message['at'] ?? ''),
         ], fn (string $value): bool => $value !== '');
     }
 

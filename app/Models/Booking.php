@@ -6,6 +6,7 @@ use App\Casts\DateOnly;
 use App\Casts\TimeOnly;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Services\AlarmService;
 use Carbon\CarbonImmutable;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -56,6 +58,16 @@ class Booking extends Model
     ];
 
     protected $hidden = ['service_address'];
+
+    /** The crew's Live Update follows the job: started, done, moved or cancelled (AlarmService::updateLive). */
+    protected static function booted(): void
+    {
+        static::updated(function (Booking $booking): void {
+            if ($booking->wasChanged(['status', 'scheduled_date', 'scheduled_time'])) {
+                DB::afterCommit(fn () => app(AlarmService::class)->updateLive($booking));
+            }
+        });
+    }
 
     protected function casts(): array
     {

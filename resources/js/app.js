@@ -885,29 +885,146 @@ async function registerAppToken(tries = 0) {
 }
 
 /*
+ * What a job alarm needs the phone to allow (StaffApp::ALARM_NEEDS on the server). The app reports
+ * "autostart" as null on phones without such a setting, so only false counts as missing.
+ */
+const ALARM_NEEDS = ['notifications', 'fullScreen', 'background', 'autostart'];
+const alarmNeedsLeft = (status) => ALARM_NEEDS.filter((need) => status[need] === false);
+const CHECK_IN_KEY = 'cooltek_check_in';
+
+/*
+ * Tells the server what this phone allows (the admin's Staff page shows whose alarms will ring) and
+ * gets back this person's coming job alarms. The app keeps them as backups: when the server's alarm
+ * has not come by then (the phone held Cooltek back, or the server was asleep), the phone rings by
+ * itself. Sent when something changed, else at most once a minute.
+ */
+async function checkInWithApp(status) {
+    const url = document.body.dataset.appCheckIn;
+    if (!url || !status) return;
+    const report = {
+        notifications: Boolean(status.notifications),
+        fullScreen: Boolean(status.fullScreen),
+        background: Boolean(status.background),
+        autostart: typeof status.autostart === 'boolean' ? status.autostart : null,
+        version: typeof status.version === 'string' ? status.version : null,
+        backups: Number.isInteger(status.backups) ? status.backups : 0,
+    };
+    const said = JSON.stringify(report);
+    try {
+        const [at, before] = JSON.parse(window.sessionStorage.getItem(CHECK_IN_KEY) ?? '[0, ""]');
+        if (before === said && Date.now() - at < 60_000) return;
+        window.sessionStorage.setItem(CHECK_IN_KEY, JSON.stringify([Date.now(), said]));
+    } catch {
+        // No storage (private mode): check in on every page.
+    }
+    const response = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+        },
+        body: said,
+    }).catch(() => null);
+    if (!response?.ok) return;
+    const { alarms } = await response.json();
+    if (!Array.isArray(alarms)) return;
+    const reply = await askApp('schedule', { alarms });
+    if (reply) document.dispatchEvent(new CustomEvent('cooltek:app-backups', { detail: reply.backups ?? 0 }));
+}
+
+/*
+ * Every staff page inside the app: checks in (above), and while the phone still blocks something an
+ * alarm needs, shows the banner that leads to the alarm page ([data-app-setup]). The first time that
+ * happens, it opens the alarm page by itself: the setup a new phone needs.
+ */
+function initAppCheckIn() {
+    if (document.querySelector('[data-app-signed-out]')) {
+        // Logged out: the alarms and jobs this phone kept are someone else's now.
+        askApp('signedOut');
+        return;
+    }
+    if (!document.body.dataset.appCheckIn) return;
+    const banner = document.querySelector('[data-app-setup]');
+    let first = true;
+    const run = async () => {
+        const status = await askApp('status');
+        if (!status) return;
+        checkInWithApp(status);
+        const left = alarmNeedsLeft(status).length;
+        if (banner) {
+            banner.querySelector('[data-app-setup-left]').textContent = left === 1 ? 'One setting left.' : `${left} settings left.`;
+            banner.hidden = left === 0;
+        }
+        if (first && banner && left > 0) {
+            try {
+                if (!window.localStorage.getItem('cooltek_alarm_setup')) {
+                    window.localStorage.setItem('cooltek_alarm_setup', '1');
+                    window.location.assign(banner.href);
+                }
+            } catch {
+                // No storage: the banner is enough.
+            }
+        }
+        first = false;
+    };
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && run());
+    document.addEventListener('cooltek:app-registered', run);
+    document.addEventListener('cooltek:app-changed', run);
+    run();
+}
+
+/*
  * The alarm page inside the app ([data-app-alarms]): a tick or an "Allow" button for each thing the
- * phone must allow, checked again when the person comes back from the phone's settings.
+ * phone must allow, checked again when the person comes back from the phone's settings. Auto-start
+ * cannot be read from the phone: the person opens that screen, then taps "It's on".
  */
 function initAppAlarmSettings() {
     const box = document.querySelector('[data-app-alarms]');
     if (!box) return;
+    const backups = box.querySelector('[data-app-backups]');
+    const showBackups = (count) => {
+        backups.textContent = count === 1
+            ? 'This phone also keeps your next job alarm, so it rings even when the internet is slow.'
+            : `This phone also keeps your next ${count} job alarms, so they ring even when the internet is slow.`;
+        backups.hidden = !(count > 0);
+    };
     const refresh = async () => {
         const status = await askApp('status');
         if (!status) return;
+        const connected = Boolean(status.token) && Boolean(document.body.dataset.appToken);
         box.querySelectorAll('[data-app-check]').forEach((row) => {
-            const ok = row.dataset.appCheck === 'token' ? Boolean(status.token) && Boolean(document.body.dataset.appToken) : Boolean(status[row.dataset.appCheck]);
+            const check = row.dataset.appCheck;
+            const ok = check === 'token' ? connected : status[check] === true;
+            // Only on phones whose maker adds an Auto-start switch.
+            if (check === 'autostart') {
+                row.hidden = typeof status.autostart !== 'boolean';
+                row.querySelector('[data-app-autostart-help]').hidden = ok;
+            }
             row.querySelector('[data-app-ok]').hidden = !ok;
             row.querySelector('[data-app-wait]')?.toggleAttribute('hidden', ok);
             row.querySelector('[data-app-open]')?.toggleAttribute('hidden', ok);
         });
+        showBackups(status.backups);
+        const allSet = document.querySelector('[data-app-all-set]');
+        if (allSet) allSet.hidden = !connected || alarmNeedsLeft(status).length > 0 || !status.notifications;
         const sound = document.querySelector('[data-app-sound]');
         if (sound && status.sound) {
             sound.textContent = `: ${status.sound}`;
             sound.hidden = false;
         }
     };
+    box.addEventListener('click', async (event) => {
+        const button = event.target instanceof Element ? event.target.closest('[data-app-confirm]') : null;
+        if (!button) return;
+        await askApp('confirm', { what: button.dataset.appConfirm });
+        refresh();
+        document.dispatchEvent(new Event('cooltek:app-changed'));
+    });
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
     document.addEventListener('cooltek:app-registered', refresh);
+    document.addEventListener('cooltek:app-backups', (event) => showBackups(event.detail));
     refresh();
 }
 
@@ -930,6 +1047,7 @@ function initStaffApp() {
         if (button) askApp('open', { what: button.dataset.appOpen });
     });
     registerAppToken();
+    initAppCheckIn();
     initAppAlarmSettings();
 }
 

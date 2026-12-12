@@ -10,4 +10,8 @@
     <color name="alarm_bg">#1B1405</color>
     <color name="alarm_accent">#FBBF24</color>
     <color name="alarm_text">#FFF7E6</color>
+    <color name="alarm_muted">#D9CBA8</color>
+    <color name="alarm_surface">#2C2209</color>
+    <color name="alarm_stroke">#4A3B17</color>
+    <color name="tile">#E6ECF4</color>
 </resources>
