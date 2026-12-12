@@ -13,8 +13,8 @@ enum AlarmResponse: string
     {
         return match ($this) {
             self::OnIt => 'On it',
-            self::Delay => 'Delayed',
-            self::SendTech => 'Technician sent',
+            self::Delay => __('Delayed'),
+            self::SendTech => __('Technician sent'),
         };
     }
 }

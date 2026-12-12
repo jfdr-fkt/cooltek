@@ -99,6 +99,19 @@ class JobAlarmTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.today'))->assertOk()->assertSee('On it · Jose')->assertDontSee('No answer yet');
     }
 
+    public function test_each_phone_gets_the_alarm_in_its_owners_language(): void
+    {
+        $this->tech->forceFill(['locale' => 'ceb'])->save();
+
+        $this->ringAt(8, 30);
+
+        $byPhone = collect($this->phones->sent)->pluck('message', 'endpoint');
+        $this->assertStringStartsWith('Job at 9:00 AM', $byPhone['https://fcm.googleapis.com/fcm/send/admin']['title']);
+        $this->assertStringStartsWith('Trabaho sa 9:00 AM', $byPhone['https://fcm.googleapis.com/fcm/send/jose']['title']);
+        $this->assertStringEndsWith('Naa na bay moadto?', $byPhone['https://fcm.googleapis.com/fcm/send/jose']['body']);
+        $this->assertSame('en', app()->getLocale(), 'The language goes back after each phone.');
+    }
+
     public function test_delay_moves_the_job_and_it_rings_again_before_the_new_time(): void
     {
         $this->ringAt(8, 30);

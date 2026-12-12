@@ -11,9 +11,9 @@ enum WarrantyType: string
     public function label(): string
     {
         return match ($this) {
-            self::ShopService => 'Shop warranty (3 months)',
-            self::CitiParts => 'Citi Hardware parts (1 year)',
-            self::CitiCompressor => 'Citi Hardware compressor (5 years)',
+            self::ShopService => __('Shop warranty (3 months)'),
+            self::CitiParts => __('Citi Hardware parts (1 year)'),
+            self::CitiCompressor => __('Citi Hardware compressor (5 years)'),
         };
     }
 }

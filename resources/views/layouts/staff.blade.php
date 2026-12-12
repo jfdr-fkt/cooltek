@@ -5,24 +5,25 @@
     $showNav = ! $user->must_change_password;
     $nav = StaffNavigation::for($user, $pendingRequestCount ?? 0);
     // Phones: the main pages as tabs, everything else under "More". Computers: all of it in the sidebar.
-    $tabs = [...$nav['tabs'], ['route' => 'menu', 'match' => StaffNavigation::morePatterns($nav), 'label' => 'More', 'icon' => 'menu']];
+    $tabs = [...$nav['tabs'], ['route' => 'menu', 'match' => StaffNavigation::morePatterns($nav), 'label' => __('More'), 'icon' => 'menu']];
     // The tab this page belongs to: lets the tab bar highlight stay still between pages of one tab (partials/js-flag).
     $activeTab = $showNav ? collect($tabs)->first(fn (array $tab): bool => request()->routeIs(...$tab['match']))['route'] ?? null : null;
     // Dashboards and tables ask for more room (@section('wide', true)); forms and detail pages stay narrow.
     $wide = View::hasSection('wide');
 @endphp
 <!DOCTYPE html>
-<html lang="en" class="staff-app" @if ($activeTab) data-tab="{{ $activeTab }}" @endif>
+<html lang="{{ app()->getLocale() }}" class="staff-app" @if ($activeTab) data-tab="{{ $activeTab }}" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#111a27">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title') · Cooltek Staff</title>
+    <title>@yield('title') {{ __('· Cooltek Staff') }}</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.app-meta', ['manifest' => 'staff.webmanifest', 'appTitle' => 'Cooltek Staff'])
     @include('partials.js-flag')
+    @include('partials.script-text')
     @include('partials.font-preload')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.extras')
@@ -30,7 +31,7 @@
 {{-- In the staff app, app.js hands the app's push token to the server when it has changed, reports what
      the phone allows, and hands the app its coming alarms to keep as backups (initStaffApp). --}}
 <body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased" @if (StaffApp::inApp()) data-app-register="{{ route('alarms.app') }}" data-app-token="{{ StaffApp::tokenFingerprint($user->app_push_token_hash) }}" data-app-check-in="{{ route('alarms.check-in') }}" @endif>
-    <a href="#main" class="skip-link">Skip to main content</a>
+    <a href="#main" class="skip-link">{{ __('Skip to main content') }}</a>
     @include('partials.demo-banner')
 
     <header class="site-header">
@@ -38,10 +39,13 @@
             <a href="{{ $user->isAdmin() ? route('admin.today') : route('tech.jobs.index') }}" class="flex items-center gap-2.5 rounded-lg">
                 @include('partials.logo')
                 <span class="text-lg font-semibold tracking-tight">Cooltek</span>
-                <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">Staff</span>
+                <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{{ __('Staff') }}</span>
             </a>
             {{-- One way to each place: account pages are under More (phones) or in the sidebar (computers). --}}
-            @include('partials.theme-toggle')
+            <div class="flex shrink-0 items-center gap-1">
+                @include('partials.language-switch')
+                @include('partials.theme-toggle')
+            </div>
         </div>
     </header>
 
@@ -49,7 +53,7 @@
         @if ($showNav)
             {{-- Computers: every page one click away. Hidden on phones, which use the tabs below. --}}
             <aside class="side-nav hidden lg:block">
-                <nav aria-label="Main" class="flex min-h-full flex-col gap-6 px-3 py-5">
+                <nav aria-label="{{ __('Main') }}" class="flex min-h-full flex-col gap-6 px-3 py-5">
                     <ul class="space-y-1">
                         @foreach ($nav['tabs'] as $tab)
                             <li>
@@ -58,7 +62,7 @@
                                     <span class="flex-1">{{ $tab['short'] }}</span>
                                     @if (! empty($tab['count']))
                                         <span class="count-dot">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
-                                        <span class="sr-only">new</span>
+                                        <span class="sr-only">{{ __('new') }}</span>
                                     @endif
                                 </a>
                             </li>
@@ -82,7 +86,7 @@
                     <form method="POST" action="{{ route('logout') }}" class="mt-auto border-t border-line pt-3">
                         @csrf
                         <p class="px-3 pb-2 text-sm text-slate-600">{{ $user->full_name }}</p>
-                        <button type="submit" class="side-link w-full text-rose-800"><x-icon name="logout" class="h-5 w-5" /> Log out</button>
+                        <button type="submit" class="side-link w-full text-rose-800"><x-icon name="logout" class="h-5 w-5" /> {{ __('Log out') }}</button>
                     </form>
                 </nav>
             </aside>
@@ -100,7 +104,7 @@
                 {{-- app.js (checkInWithApp) shows this while the phone still blocks something an alarm needs. --}}
                 <a href="{{ route('alarms.edit') }}" class="mb-4 flex items-center gap-3 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200" data-app-setup hidden>
                     <x-icon name="alert" class="shrink-0 text-amber-700" />
-                    <span class="min-w-0 flex-1"><span class="font-semibold">Job alarms may not ring on this phone.</span> <span data-app-setup-left></span></span>
+                    <span class="min-w-0 flex-1"><span class="font-semibold">{{ __('Job alarms may not ring on this phone.') }}</span> <span data-app-setup-left></span></span>
                     <x-icon name="chevron-right" class="shrink-0" />
                 </a>
             @endif
@@ -109,7 +113,7 @@
     </div>
 
     @if ($showNav)
-        <nav aria-label="Main" class="bottom-nav lg:hidden">
+        <nav aria-label="{{ __('Main') }}" class="bottom-nav lg:hidden">
             <ul class="mx-auto flex max-w-3xl" data-current-group="slide">
                 @foreach ($tabs as $tab)
                     <li class="flex flex-1">
@@ -122,7 +126,7 @@
                             </span>
                             {{ $tab['label'] }}
                             @if (! empty($tab['count']))
-                                <span class="sr-only">({{ $tab['count'] }} new)</span>
+                                <span class="sr-only">{{ __('(:count new)', ['count' => $tab['count']]) }}</span>
                             @endif
                         </a>
                     </li>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetLocale;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Services\ActivityLogger;
 use App\Support\StaffApp;
@@ -29,6 +30,12 @@ class LoginController extends Controller
         $user = $request->user();
         ActivityLogger::log('auth.login', 'auth', $user->user_id, null, null, $user);
 
+        // A language picked on this phone before logging in becomes the account's, so alarms use it too.
+        $picked = (string) $request->cookie(SetLocale::COOKIE);
+        if ($user->locale === null && array_key_exists($picked, config('cooltek.locales'))) {
+            $user->forceFill(['locale' => $picked])->save();
+        }
+
         if ($user->must_change_password) {
             return redirect()->route('password.edit');
         }
@@ -53,6 +60,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('status', 'You are logged out.');
+        return redirect()->route('login')->with('status', __('You are logged out.'));
     }
 }

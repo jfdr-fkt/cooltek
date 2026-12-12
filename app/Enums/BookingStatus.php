@@ -23,15 +23,15 @@ enum BookingStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Pending',
-            self::Waitlisted => 'Waiting list',
-            self::Confirmed => 'Confirmed',
-            self::Scheduled => 'Scheduled',
-            self::Delayed => 'Delayed',
-            self::InProgress => 'In progress',
-            self::Completed => 'Completed',
-            self::Cancelled => 'Cancelled',
-            self::Declined => 'Declined',
+            self::Pending => __('Pending'),
+            self::Waitlisted => __('Waiting list'),
+            self::Confirmed => __('Confirmed'),
+            self::Scheduled => __('Scheduled'),
+            self::Delayed => __('Delayed'),
+            self::InProgress => __('In progress'),
+            self::Completed => __('Completed'),
+            self::Cancelled => __('Cancelled'),
+            self::Declined => __('Declined'),
         };
     }
 
@@ -39,15 +39,15 @@ enum BookingStatus: string
     public function customerMessage(): string
     {
         return match ($this) {
-            self::Pending => 'We received your request. The shop will confirm the date and time by call or Messenger.',
-            self::Waitlisted => 'The day you picked is full. Your request is on the waiting list in the order it arrived. The shop will offer you the next open date.',
-            self::Confirmed => 'Your booking is confirmed. A technician will be assigned soon.',
-            self::Scheduled => 'A technician is assigned to your booking.',
-            self::Delayed => 'Your booking was moved to a new time. The shop will tell you the new time.',
-            self::InProgress => 'The technician is working on your unit.',
-            self::Completed => 'The job is done. Your 3-month shop warranty has started.',
-            self::Cancelled => 'This booking was cancelled. No fee applies.',
-            self::Declined => 'The shop could not accept this request. Please call or message the shop for help.',
+            self::Pending => __('We received your request. The shop will confirm the date and time by call or Messenger.'),
+            self::Waitlisted => __('The day you picked is full. Your request is on the waiting list in the order it arrived. The shop will offer you the next open date.'),
+            self::Confirmed => __('Your booking is confirmed. A technician will be assigned soon.'),
+            self::Scheduled => __('A technician is assigned to your booking.'),
+            self::Delayed => __('Your booking was moved to a new time. The shop will tell you the new time.'),
+            self::InProgress => __('The technician is working on your unit.'),
+            self::Completed => __('The job is done. Your 3-month shop warranty has started.'),
+            self::Cancelled => __('This booking was cancelled. No fee applies.'),
+            self::Declined => __('The shop could not accept this request. Please call or message the shop for help.'),
         };
     }
 

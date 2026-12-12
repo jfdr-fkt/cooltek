@@ -3,9 +3,10 @@
 @section('title', 'Cookie Policy')
 
 @section('content')
-    <article class="prose-legal">
+    <article class="prose-legal" lang="en">
         <h1 class="text-2xl font-semibold">Cookie Policy</h1>
         <p class="text-sm text-slate-600">Last updated: {{ \Carbon\Carbon::parse(config('cooltek.privacy.policy_updated'))->format('F j, Y') }}</p>
+        @include('partials.legal-language')
 
         <p>
             A cookie is a small file a website stores in your browser. Cooltek uses <strong>only cookies that are strictly
@@ -28,6 +29,11 @@
                     <td><code>XSRF-TOKEN</code></td>
                     <td>Security: proves that a form was sent from this website and not from another site (protection against cross-site request forgery).</td>
                     <td>{{ $lifetime }} minutes</td>
+                </tr>
+                <tr>
+                    <td><code>cooltek_lang</code></td>
+                    <td>Remembers the language you picked with the language button (English, Bisaya or Filipino). Set only when you pick one. Contains no personal data.</td>
+                    <td>1 year</td>
                 </tr>
             </tbody>
         </table>

@@ -72,9 +72,12 @@ class ServiceType extends Model
     public function guideText(): string
     {
         if ($this->daily_guide === null) {
-            return 'No fixed number';
+            return __('No fixed number');
         }
 
-        return 'About '.$this->daily_guide.' '.$this->guide_unit->label($this->daily_guide).' a day';
+        return match ($this->guide_unit) {
+            GuideUnit::Jobs => trans_choice('About :count house a day|About :count houses a day', $this->daily_guide),
+            GuideUnit::Units => trans_choice('About :count unit a day|About :count units a day', $this->daily_guide),
+        };
     }
 }

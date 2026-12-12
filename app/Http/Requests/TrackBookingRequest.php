@@ -33,8 +33,8 @@ class TrackBookingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reference_code.regex' => 'Reference codes look like CT-4F9K2Q.',
-            'contact_number.regex' => 'Enter the 11-digit mobile number you used, for example 0917 123 4567.',
+            'reference_code.regex' => __('Reference codes look like CT-4F9K2Q.'),
+            'contact_number.regex' => __('Enter the 11-digit mobile number you used, for example 0917 123 4567.'),
         ];
     }
 }

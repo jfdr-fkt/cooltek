@@ -37,7 +37,7 @@ class MediaController extends Controller
         $item = $media->store($request->file('file'), $placement, $service, $request->validated('alt_text'), $request->user());
 
         return redirect()->to(route('admin.media.index').'#'.$placement->value)
-            ->with('status', "{$item->kind->label()} added. It is now on the home page.");
+            ->with('status', __(':kind added. It is now on the home page.', ['kind' => $item->kind->label()]));
     }
 
     public function update(Request $request, MediaItem $media): RedirectResponse
@@ -59,7 +59,7 @@ class MediaController extends Controller
 
         ActivityLogger::log('media.updated', 'media', $media->media_id, $old, $media->only(['alt_text', 'is_visible']));
 
-        return redirect()->to(route('admin.media.index').'#'.$media->placement->value)->with('status', 'Saved.');
+        return redirect()->to(route('admin.media.index').'#'.$media->placement->value)->with('status', __('Saved.'));
     }
 
     public function move(Request $request, MediaItem $media, MediaService $service): RedirectResponse
@@ -76,6 +76,6 @@ class MediaController extends Controller
         $service->delete($media, $request->user());
 
         return redirect()->to(route('admin.media.index').'#'.$media->placement->value)
-            ->with('status', "{$media->kind->label()} deleted.");
+            ->with('status', __(':kind deleted.', ['kind' => $media->kind->label()]));
     }
 }

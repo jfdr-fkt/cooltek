@@ -15,7 +15,7 @@ class FlyerController extends Controller
     {
         return view('admin.flyer', [
             'url' => FlyerQr::url(),
-            'qr' => FlyerQr::inlineSvg('QR code that opens '.FlyerQr::url()),
+            'qr' => FlyerQr::inlineSvg(__('QR code that opens :url', ['url' => FlyerQr::url()])),
             'services' => ServiceType::active()->orderBy('service_type_id')->pluck('type_name'),
         ]);
     }

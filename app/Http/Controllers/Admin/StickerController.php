@@ -43,7 +43,7 @@ class StickerController extends Controller
         $sheet = $this->stickers->makeSheet($request->user());
 
         return redirect()->route('admin.stickers.sheet', $sheet)
-            ->with('status', "Sheet {$sheet} is ready. Print it on sticker paper.");
+            ->with('status', __('Sheet :sheet is ready. Print it on sticker paper.', ['sheet' => $sheet]));
     }
 
     /** The printable sheet: only stickers still free, so a reprint never repeats one already on a unit. */
@@ -59,7 +59,7 @@ class StickerController extends Controller
             'stickers' => $free->map(fn (UnitSticker $sticker): array => [
                 'short_code' => $sticker->short_code,
                 // A small white border is enough: the sticker around the code is white too.
-                'qr' => QrCode::inlineSvg($sticker->url(), 'QR code '.$sticker->short_code, margin: 1),
+                'qr' => QrCode::inlineSvg($sticker->url(), __('QR code :code', ['code' => $sticker->short_code]), margin: 1),
             ]),
             'leftOut' => $total - $free->count(),
         ]);
@@ -70,14 +70,16 @@ class StickerController extends Controller
         $count = $this->stickers->retireUnused($sheet, $request->user());
 
         return redirect()->route('admin.stickers.index')
-            ->with('status', $count > 0 ? "Turned off {$count} unused stickers of sheet {$sheet}." : "Sheet {$sheet} has no unused stickers.");
+            ->with('status', $count > 0
+                ? __('Turned off :count unused stickers of sheet :sheet.', ['count' => $count, 'sheet' => $sheet])
+                : __('Sheet :sheet has no unused stickers.', ['sheet' => $sheet]));
     }
 
     public function retire(Request $request, UnitSticker $sticker): RedirectResponse
     {
         $this->stickers->retire($sticker, $request->user());
 
-        return back()->with('status', "{$sticker->short_code} is turned off. Scanning it now shows \"not found\".");
+        return back()->with('status', __(':code is turned off. Scanning it now shows "not found".', ['code' => $sticker->short_code]));
     }
 
     /** Put a sticker on the unit of a completed job (when the technician did not type its code). */
@@ -87,10 +89,10 @@ class StickerController extends Controller
 
         $data = $request->validate([
             'sticker_code' => ['required', 'string', 'max:12', 'regex:/^[A-Za-z0-9 \-]+$/'],
-        ], [], ['sticker_code' => 'sticker code']);
+        ], [], ['sticker_code' => __('sticker code')]);
 
         $sticker = $this->stickers->link($data['sticker_code'], $booking->unit, $request->user());
 
-        return redirect()->route('admin.bookings.show', $booking)->with('status', "Sticker {$sticker->short_code} is on this aircon now.");
+        return redirect()->route('admin.bookings.show', $booking)->with('status', __('Sticker :code is on this aircon now.', ['code' => $sticker->short_code]));
     }
 }

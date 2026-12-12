@@ -53,16 +53,16 @@ class StoreMediaRequest extends FormRequest
                 $placement = MediaPlacement::tryFrom((string) $this->input('placement'));
 
                 if (! $isVideo && $this->file('file')->getSize() > config('cooltek.media.max_image_kb') * 1024) {
-                    $validator->errors()->add('file', 'Photos can be up to '.(config('cooltek.media.max_image_kb') / 1024).' MB.');
+                    $validator->errors()->add('file', __('Photos can be up to :size MB.', ['size' => config('cooltek.media.max_image_kb') / 1024]));
                 }
 
                 if ($isVideo && $placement === MediaPlacement::Service) {
-                    $validator->errors()->add('file', 'Service cards use a photo. Add videos to "Our work" or the top banner.');
+                    $validator->errors()->add('file', __('Service cards use a photo. Add videos to "Our work" or the top banner.'));
                 }
 
                 if ($placement === MediaPlacement::Gallery
                     && MediaItem::query()->where('placement', MediaPlacement::Gallery)->count() >= config('cooltek.media.max_gallery_items')) {
-                    $validator->errors()->add('file', 'The gallery is full ('.config('cooltek.media.max_gallery_items').' items). Delete an old one first.');
+                    $validator->errors()->add('file', __('The gallery is full (:count items). Delete an old one first.', ['count' => config('cooltek.media.max_gallery_items')]));
                 }
             },
         ];
@@ -71,15 +71,15 @@ class StoreMediaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'file.mimetypes' => 'Use a JPG, PNG or WebP photo, or an MP4 video.',
-            'file.max' => 'Videos can be up to '.(config('cooltek.media.max_video_kb') / 1024).' MB. Try a shorter clip.',
-            'file.uploaded' => 'The upload failed. The file may be too big.',
-            'alt_text.required' => 'Write a short description of what it shows (for example: "Cleaning a split-type unit in Tagum").',
+            'file.mimetypes' => __('Use a JPG, PNG or WebP photo, or an MP4 video.'),
+            'file.max' => __('Videos can be up to :size MB. Try a shorter clip.', ['size' => config('cooltek.media.max_video_kb') / 1024]),
+            'file.uploaded' => __('The upload failed. The file may be too big.'),
+            'alt_text.required' => __('Write a short description of what it shows (for example: "Cleaning a split-type unit in Tagum").'),
         ];
     }
 
     public function attributes(): array
     {
-        return ['alt_text' => 'description', 'file' => 'file'];
+        return ['alt_text' => __('description'), 'file' => __('file')];
     }
 }

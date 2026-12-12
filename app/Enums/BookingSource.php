@@ -11,9 +11,9 @@ enum BookingSource: string
     public function label(): string
     {
         return match ($this) {
-            self::Link => 'Booking link',
-            self::Call => 'Phone call',
-            self::Messenger => 'Messenger',
+            self::Link => __('Booking link'),
+            self::Call => __('Phone call'),
+            self::Messenger => __('Messenger'),
         };
     }
 }

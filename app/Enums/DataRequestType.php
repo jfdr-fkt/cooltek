@@ -12,9 +12,9 @@ enum DataRequestType: string
     public function label(): string
     {
         return match ($this) {
-            self::Access => 'Get a copy of my data',
-            self::Correction => 'Correct my data',
-            self::Deletion => 'Delete my data',
+            self::Access => __('Get a copy of my data'),
+            self::Correction => __('Correct my data'),
+            self::Deletion => __('Delete my data'),
         };
     }
 }

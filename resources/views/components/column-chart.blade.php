@@ -35,7 +35,7 @@
                     @php($pct = $top > 0 ? round($point['value'] / $top * 100, 2) : 0)
                     <div class="chart-mark relative mx-auto h-full w-full max-w-6">
                         <svg class="h-full w-full overflow-visible" focusable="false">
-                            <title>{{ $point['label'] }}: {{ $point['value'] }} {{ Str::plural('job', $point['value']) }}</title>
+                            <title>{{ $point['label'] }}: {{ trans_choice(':count job|:count jobs', $point['value']) }}</title>
                             {{-- invisible full-height hit area, so thin or empty columns are easy to hover --}}
                             <rect x="0" y="0" width="100%" height="100%" fill="transparent" />
                             @if ($pct > 0)

@@ -46,7 +46,7 @@ class BookingService
         $services = ServiceType::whereKey(array_keys($data['services']))->orderBy('service_type_id')->get();
 
         if ($services->isEmpty() || $services->count() !== count($data['services'])) {
-            throw ValidationException::withMessages(['services' => 'Pick at least one service.']);
+            throw ValidationException::withMessages(['services' => __('Pick at least one service.')]);
         }
 
         $date = CarbonImmutable::parse($data['preferred_date']);
@@ -54,7 +54,7 @@ class BookingService
 
         if ($level === DayLevel::Closed && $staff === null) {
             throw ValidationException::withMessages([
-                'preferred_date' => 'That day is not available. Please pick another day.',
+                'preferred_date' => __('That day is not available. Please pick another day.'),
             ]);
         }
 
@@ -119,7 +119,7 @@ class BookingService
 
             if ($level->needsOverride() && ! $override) {
                 throw ValidationException::withMessages([
-                    'override' => "{$day->format('D, M j')} is marked {$level->label()}. Tick \"Accept anyway\" if the team can still take this job.",
+                    'override' => __(':day is marked :level. Tick "Accept anyway" if the team can still take this job.', ['day' => $day->translatedFormat('D, M j'), 'level' => $level->label()]),
                 ]);
             }
 
@@ -150,7 +150,7 @@ class BookingService
     public function reschedule(Booking $booking, string $date, string $time, User $admin, bool $override = false): Booking
     {
         if (! in_array($booking->status, BookingStatus::open(), true) || $booking->status === BookingStatus::InProgress) {
-            throw new BookingActionException('Only confirmed or scheduled bookings can be moved.');
+            throw new BookingActionException(__('Only confirmed or scheduled bookings can be moved.'));
         }
 
         return DB::transaction(function () use ($booking, $date, $time, $admin, $override) {
@@ -160,7 +160,7 @@ class BookingService
 
             if ($level->needsOverride() && ! $override) {
                 throw ValidationException::withMessages([
-                    'override' => "{$day->format('D, M j')} is marked {$level->label()}. Tick \"Accept anyway\" to move the job there.",
+                    'override' => __(':day is marked :level. Tick "Accept anyway" to move the job there.', ['day' => $day->translatedFormat('D, M j'), 'level' => $level->label()]),
                 ]);
             }
 
@@ -189,7 +189,7 @@ class BookingService
     public function cancel(Booking $booking, ?string $reason, ?User $actor): Booking
     {
         if ($actor === null && ! $booking->status->customerCanCancel()) {
-            throw new BookingActionException('This booking can no longer be cancelled online. Please call the shop.');
+            throw new BookingActionException(__('This booking can no longer be cancelled online. Please call the shop.'));
         }
 
         $note = $reason ?: ($actor === null ? 'Cancelled by the customer online.' : null);
@@ -209,13 +209,13 @@ class BookingService
             $booking = $this->lock($booking);
 
             if (! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed], true)) {
-                throw new BookingActionException('Confirm the request and set a time before assigning a technician.');
+                throw new BookingActionException(__('Confirm the request and set a time before assigning a technician.'));
             }
 
             $crew = $this->assignableUsers($technicianIds);
 
             if ($crew === []) {
-                throw new BookingActionException('Pick at least one technician.');
+                throw new BookingActionException(__('Pick at least one technician.'));
             }
 
             $previous = $booking->technicians()->pluck('users.user_id')->all();
@@ -259,7 +259,7 @@ class BookingService
     {
         if (! $booking->status->canTransitionTo($next)) {
             throw new BookingActionException(
-                "A booking that is {$booking->status->label()} cannot be changed to {$next->label()}."
+                __('A booking that is :from cannot be changed to :to.', ['from' => $booking->status->label(), 'to' => $next->label()])
             );
         }
 
@@ -309,7 +309,7 @@ class BookingService
         $found = array_map('intval', User::query()->active()->whereIn('role', [UserRole::Technician, UserRole::Admin])->whereKey($wanted)->pluck('user_id')->all());
 
         if (count($found) !== count($wanted)) {
-            throw new BookingActionException('That staff member is not active and cannot be assigned.');
+            throw new BookingActionException(__('That staff member is not active and cannot be assigned.'));
         }
 
         sort($found);

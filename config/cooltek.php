@@ -24,6 +24,14 @@ return [
         'messenger_url' => env('BUSINESS_MESSENGER_URL'),
     ],
 
+    // Languages anyone can switch to on every page (English is the source text and the fallback).
+    // Names are written in their own language, so each is recognisable whatever is showing.
+    'locales' => [
+        'en' => 'English',
+        'ceb' => 'Bisaya',
+        'fil' => 'Filipino',
+    ],
+
     'booking' => [
         // How many days ahead a booking can be asked for (two weeks), online or by staff.
         'days_ahead' => 14,
@@ -133,7 +141,7 @@ return [
         'retention_years' => (int) env('PRIVACY_RETENTION_YEARS', 5),
         // Confirm with client: how many days the shop takes to act on a privacy request.
         'response_days' => (int) env('PRIVACY_RESPONSE_DAYS', 15),
-        'policy_updated' => '2026-12-05',
+        'policy_updated' => '2026-12-12',
         'minimum_age' => 18,
     ],
 

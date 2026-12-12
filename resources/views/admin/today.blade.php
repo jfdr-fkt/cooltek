@@ -1,21 +1,21 @@
 @extends('layouts.staff')
 
-@section('title', 'Today')
+@section('title', __('Today'))
 
 {{-- Stat tiles follow the KPI-card pattern of "Admin Dashboard Cards" (wrapcoders) and "Dashboard Overview" (uniquesonu) on 21st.dev. --}}
 @section('content')
     @php
         $hour = now()->hour;
-        $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+        $greeting = $hour < 12 ? __('Good morning') : ($hour < 18 ? __('Good afternoon') : __('Good evening'));
         $openJobs = $jobs->filter(fn ($job) => ! $job->status->isFinal())->count();
-        $summary = $jobs->count().' '.Str::plural('job', $jobs->count()).' today'.($openJobs ? " · {$openJobs} still to do" : '');
+        $summary = trans_choice(':count job today|:count jobs today', $jobs->count()).($openJobs ? ' · '.__(':count still to do', ['count' => $openJobs]) : '');
         // Most urgent first, one colour per tier: red do first, amber today, blue this week, grey to know.
         // A tile is coloured only while it has something in it.
         $tiles = [
-            ['href' => route('admin.schedule'), 'count' => $unassignedCount, 'label' => 'Need a technician', 'icon' => 'users', 'tier' => 'urgent'],
-            ['href' => route('admin.requests.index'), 'count' => $pendingCount, 'label' => 'New '.Str::plural('request', $pendingCount), 'icon' => 'inbox', 'tier' => 'today'],
-            ['href' => route('admin.followups.index'), 'count' => $callsToMake, 'label' => 'To call', 'icon' => 'phone', 'tier' => 'week'],
-            ['href' => route('admin.requests.index', ['tab' => 'waitlist']), 'count' => $waitlistCount, 'label' => 'Waiting list', 'icon' => 'hourglass', 'tier' => 'info'],
+            ['href' => route('admin.schedule'), 'count' => $unassignedCount, 'label' => __('Need a technician'), 'icon' => 'users', 'tier' => 'urgent'],
+            ['href' => route('admin.requests.index'), 'count' => $pendingCount, 'label' => trans_choice('New request|New requests', $pendingCount), 'icon' => 'inbox', 'tier' => 'today'],
+            ['href' => route('admin.followups.index'), 'count' => $callsToMake, 'label' => __('To call'), 'icon' => 'phone', 'tier' => 'week'],
+            ['href' => route('admin.requests.index', ['tab' => 'waitlist']), 'count' => $waitlistCount, 'label' => __('Waiting list'), 'icon' => 'hourglass', 'tier' => 'info'],
         ];
         $tierClasses = [
             'urgent' => ['tile' => 'border-rose-300 bg-rose-50', 'icon' => 'bg-rose-100 text-rose-700'],
@@ -27,12 +27,12 @@
 
     <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
-            <p class="text-slate-600">{{ $today->format('l, F j') }}</p>
+            <p class="text-slate-600">{{ $today->translatedFormat('l, F j') }}</p>
             <h1 class="text-[1.75rem] leading-tight font-semibold">{{ $greeting }}, {{ auth()->user()->firstName() }}</h1>
             <p class="mt-0.5 text-slate-600">{{ $summary }}</p>
         </div>
         <a href="{{ route('admin.bookings.create') }}" class="btn btn-primary btn-sm">
-            <x-icon name="plus" class="h-5 w-5" /> New booking
+            <x-icon name="plus" class="h-5 w-5" /> {{ __('New booking') }}
         </a>
     </div>
 
@@ -42,7 +42,7 @@
         <a href="{{ route('alarms.show', $reminder) }}" class="mt-4 flex items-center gap-3 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-300 transition-colors hover:bg-amber-100">
             <span class="alarm-bell is-ringing h-10 w-10" aria-hidden="true"><x-icon name="bell" class="h-5 w-5" /></span>
             <span class="min-w-0 flex-1">
-                <span class="block font-semibold text-amber-950">No answer yet: {{ $job->timeLabel() }} job</span>
+                <span class="block font-semibold text-amber-950">{{ __('No answer yet: :time job', ['time' => $job->timeLabel()]) }}</span>
                 <span class="block text-sm text-amber-900">{{ $job->customer->full_name }} · {{ $job->area->area_name }}</span>
             </span>
             <x-icon name="chevron-right" class="shrink-0 text-amber-700" />
@@ -65,15 +65,15 @@
 
     <section class="mt-7" aria-labelledby="agenda">
         <div class="mb-2 flex items-center justify-between gap-3">
-            <h2 id="agenda" class="section-title mb-0">Today's jobs · {{ $jobs->count() }}</h2>
-            <a href="{{ route('admin.schedule') }}" class="text-[0.9375rem] font-medium text-brand-700">Full schedule</a>
+            <h2 id="agenda" class="section-title mb-0">{{ __('Today\'s jobs · :count', ['count' => $jobs->count()]) }}</h2>
+            <a href="{{ route('admin.schedule') }}" class="text-[0.9375rem] font-medium text-brand-700">{{ __('Full schedule') }}</a>
         </div>
         <div class="stagger space-y-2.5">
             @forelse ($jobs as $job)
                 @include('partials.job-card', ['job' => $job, 'href' => route('admin.bookings.show', $job), 'alarm' => $alarmStates[$job->booking_id]])
             @empty
                 <div class="card py-8 text-center">
-                    <p class="font-medium">No jobs today</p>
+                    <p class="font-medium">{{ __('No jobs today') }}</p>
                 </div>
             @endforelse
         </div>

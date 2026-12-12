@@ -1,6 +1,6 @@
 @extends('layouts.staff')
 
-@section('title', 'More')
+@section('title', __('More'))
 
 @use('App\Support\StaffNavigation')
 
@@ -36,7 +36,7 @@
                         @csrf
                         <button type="submit" class="list-row text-rose-800">
                             <span class="list-icon bg-rose-50 text-rose-700"><x-icon name="logout" /></span>
-                            <span class="flex-1 font-medium">Log out</span>
+                            <span class="flex-1 font-medium">{{ __('Log out') }}</span>
                         </button>
                     </form>
                 </li>

@@ -10,7 +10,11 @@ enum WarrantyStatus: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Active => __('Active'),
+            self::Expired => __('Expired'),
+            self::Void => __('Void'),
+        };
     }
 
     public function badgeClasses(): string

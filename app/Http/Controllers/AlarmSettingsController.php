@@ -117,16 +117,16 @@ class AlarmSettingsController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['ok' => true])
-            : redirect()->route('alarms.edit')->with('status', 'Alarms are off for this phone.');
+            : redirect()->route('alarms.edit')->with('status', __('Alarms are off for this phone.'));
     }
 
     public function test(Request $request, AlarmService $alarms): RedirectResponse
     {
         return redirect()->route('alarms.edit')->with(...match ($alarms->test($request->user())) {
-            'sent' => ['status', 'Test alarm sent. It should show on your phone in a few seconds.'],
-            'expired' => ['error', 'This phone stopped accepting alarms. Turn them on again below.'],
-            'none' => ['error', StaffApp::inApp($request) ? 'The app is still connecting to Cooltek. Try again in a few seconds.' : 'Turn on alarms for this phone first.'],
-            default => ['error', 'The test alarm could not be sent. Try again in a minute.'],
+            'sent' => ['status', __('Test alarm sent. It should show on your phone in a few seconds.')],
+            'expired' => ['error', __('This phone stopped accepting alarms. Turn them on again below.')],
+            'none' => ['error', StaffApp::inApp($request) ? __('The app is still connecting to Cooltek. Try again in a few seconds.') : __('Turn on alarms for this phone first.')],
+            default => ['error', __('The test alarm could not be sent. Try again in a minute.')],
         });
     }
 }

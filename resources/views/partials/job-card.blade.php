@@ -12,10 +12,10 @@
 <a href="{{ $href }}" class="card-link flex items-start gap-3">
     <span class="flex w-16 shrink-0 flex-col items-center rounded-xl bg-slate-50 py-2 ring-1 ring-line">
         @if ($showDate && $job->scheduled_date)
-            <span class="text-xs font-medium text-slate-600">{{ $job->scheduled_date->format('M j') }}</span>
+            <span class="text-xs font-medium text-slate-600">{{ $job->scheduled_date->translatedFormat('M j') }}</span>
         @endif
         <span class="text-lg leading-snug font-semibold">{{ $clock }}</span>
-        <span class="text-xs text-slate-600">{{ $meridiem ?: 'No time' }}</span>
+        <span class="text-xs text-slate-600">{{ $meridiem ?: __('No time') }}</span>
     </span>
     <span class="min-w-0 flex-1">
         <span class="block text-[1.0625rem] leading-snug font-semibold">{{ $job->customer->full_name }}</span>
@@ -28,7 +28,7 @@
         <span class="mt-2 flex flex-wrap items-center gap-1.5">
             <x-status-badge :status="$job->status" />
             @if ($showTeam && $job->technicians->isEmpty() && ! $job->status->isFinal())
-                <span class="badge bg-rose-50 text-rose-800 ring-1 ring-rose-200"><x-icon name="alert" class="h-4 w-4" /> Needs a technician</span>
+                <span class="badge bg-rose-50 text-rose-800 ring-1 ring-rose-200"><x-icon name="alert" class="h-4 w-4" /> {{ __('Needs a technician') }}</span>
             @endif
             @if ($alarm)
                 <span @class([

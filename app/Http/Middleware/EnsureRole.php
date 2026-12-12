@@ -27,7 +27,7 @@ class EnsureRole
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['contact_number' => 'This account is inactive.']);
+            return redirect()->route('login')->withErrors(['contact_number' => __('This account is inactive.')]);
         }
 
         abort_unless(in_array($user->role->value, $roles, true), 403);

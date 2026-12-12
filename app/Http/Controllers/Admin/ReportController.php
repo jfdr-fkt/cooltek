@@ -23,10 +23,10 @@ class ReportController extends Controller
         return view('admin.reports.index', [
             'report' => $this->reports->build($from, $to),
             'presets' => [
-                'This month' => [$today->startOfMonth(), $today],
-                'Last month' => [$today->subMonthNoOverflow()->startOfMonth(), $today->subMonthNoOverflow()->endOfMonth()],
-                'Last 90 days' => [$today->subDays(89), $today],
-                'This year' => [$today->startOfYear(), $today],
+                __('This month') => [$today->startOfMonth(), $today],
+                __('Last month') => [$today->subMonthNoOverflow()->startOfMonth(), $today->subMonthNoOverflow()->endOfMonth()],
+                __('Last 90 days') => [$today->subDays(89), $today],
+                __('This year') => [$today->startOfYear(), $today],
             ],
         ]);
     }
@@ -44,7 +44,7 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // so Excel reads ₱ and ñ correctly
-            fputcsv($out, ['Date', 'Booking code', 'Customer', 'Town', 'Services', 'Technicians', 'Price', 'Paid', 'Paid by'], escape: '');
+            fputcsv($out, [__('Date'), __('Booking code'), __('Customer'), __('Town'), __('Services'), __('Technicians'), __('Price'), __('Paid'), __('Paid by')], escape: '');
 
             foreach ($rows as $row) {
                 fputcsv($out, array_map($this->safeCell(...), $row), escape: '');

@@ -10,8 +10,8 @@ enum MediaKind: string
     public function label(): string
     {
         return match ($this) {
-            self::Image => 'Photo',
-            self::Video => 'Video',
+            self::Image => __('Photo'),
+            self::Video => __('Video'),
         };
     }
 }

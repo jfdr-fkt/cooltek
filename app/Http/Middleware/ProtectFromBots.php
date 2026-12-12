@@ -30,7 +30,7 @@ class ProtectFromBots
     {
         if ($request->filled(self::HONEYPOT) || ! $this->timingIsHuman($request->input(self::TIMESTAMP))) {
             throw ValidationException::withMessages([
-                'form' => 'We could not send the form. Please wait a few seconds and try again.',
+                'form' => __('We could not send the form. Please wait a few seconds and try again.'),
             ]);
         }
 

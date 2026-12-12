@@ -144,11 +144,11 @@ class ReportService
         }) {
             $points[] = [
                 'label' => match ($step) {
-                    'day' => $at->format('D, M j'),
-                    'week' => 'Week of '.$at->format('M j'),
-                    'month' => $at->format('F Y'),
+                    'day' => $at->translatedFormat('D, M j'),
+                    'week' => __('Week of :day', ['day' => $at->translatedFormat('M j')]),
+                    'month' => $at->translatedFormat('F Y'),
                 },
-                'short' => $step === 'month' ? $at->format('M') : $at->format('M j'),
+                'short' => $step === 'month' ? $at->translatedFormat('M') : $at->translatedFormat('M j'),
                 'jobs' => (int) ($counts[$at->toDateString()] ?? 0),
             ];
         }

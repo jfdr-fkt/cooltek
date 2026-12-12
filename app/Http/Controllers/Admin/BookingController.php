@@ -59,7 +59,7 @@ class BookingController extends Controller
         );
 
         return redirect()->route('admin.bookings.show', $booking)
-            ->with('status', "Saved as {$booking->status->label()} with code {$booking->reference_code}. Confirm it to put it on the schedule.");
+            ->with('status', __('Saved as :status with code :code. Confirm it to put it on the schedule.', ['status' => $booking->status->label(), 'code' => $booking->reference_code]));
     }
 
     public function confirm(ConfirmBookingRequest $request, Booking $booking): RedirectResponse
@@ -74,7 +74,7 @@ class BookingController extends Controller
         );
 
         return redirect()->route('admin.bookings.show', $booking)
-            ->with('status', 'Booking confirmed. Tell the customer the date and time by call or Messenger.');
+            ->with('status', __('Booking confirmed. Tell the customer the date and time by call or Messenger.'));
     }
 
     public function reschedule(ConfirmBookingRequest $request, Booking $booking): RedirectResponse
@@ -88,7 +88,7 @@ class BookingController extends Controller
         );
 
         return redirect()->route('admin.bookings.show', $booking)
-            ->with('status', 'Schedule changed. Tell the customer the new date and time.');
+            ->with('status', __('Schedule changed. Tell the customer the new date and time.'));
     }
 
     public function assign(Request $request, Booking $booking): RedirectResponse
@@ -98,7 +98,7 @@ class BookingController extends Controller
         $crew = array_map('intval', $data['technician_ids']);
         $this->bookings->assign($booking, $crew, $request->user());
 
-        return back()->with('status', (count($crew) === 1 ? 'Technician' : count($crew).' technicians')." assigned to {$booking->reference_code}.");
+        return back()->with('status', trans_choice('Technician assigned to :code.|:count technicians assigned to :code.', count($crew), ['code' => $booking->reference_code]));
     }
 
     public function waitlist(Request $request, Booking $booking): RedirectResponse
@@ -106,7 +106,7 @@ class BookingController extends Controller
         $this->bookings->waitlist($booking, $request->user());
 
         return redirect()->route('admin.requests.index', ['tab' => 'waitlist'])
-            ->with('status', "{$booking->reference_code} moved to the waiting list.");
+            ->with('status', __(':code moved to the waiting list.', ['code' => $booking->reference_code]));
     }
 
     public function decline(Request $request, Booking $booking): RedirectResponse
@@ -116,7 +116,7 @@ class BookingController extends Controller
         $this->bookings->decline($booking, $data['reason'], $request->user());
 
         return redirect()->route('admin.requests.index')
-            ->with('status', "{$booking->reference_code} declined. Let the customer know by call or Messenger.");
+            ->with('status', __(':code declined. Let the customer know by call or Messenger.', ['code' => $booking->reference_code]));
     }
 
     public function cancel(Request $request, Booking $booking): RedirectResponse
@@ -132,9 +132,9 @@ class BookingController extends Controller
             ->orderBy('booking_id')
             ->first();
 
-        $message = "{$booking->reference_code} cancelled. No fee applies.";
+        $message = __(':code cancelled. No fee applies.', ['code' => $booking->reference_code]);
         if ($nextWaiting) {
-            $message .= " Next on the waiting list: {$nextWaiting->reference_code}.";
+            $message .= ' '.__('Next on the waiting list: :code.', ['code' => $nextWaiting->reference_code]);
         }
 
         return redirect()->route('admin.bookings.show', $booking)->with('status', $message);

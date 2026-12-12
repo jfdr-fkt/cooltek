@@ -28,7 +28,7 @@ class JobReportService
     public function saveDraft(Booking $booking, array $data, User $technician): JobReport
     {
         if (! in_array($booking->status, [BookingStatus::InProgress, BookingStatus::Scheduled, BookingStatus::Delayed, BookingStatus::Confirmed], true)) {
-            throw new BookingActionException('This job can no longer be edited.');
+            throw new BookingActionException(__('This job can no longer be edited.'));
         }
 
         return DB::transaction(function () use ($booking, $data, $technician) {
@@ -56,7 +56,7 @@ class JobReportService
             $booking = Booking::query()->with('customer')->lockForUpdate()->findOrFail($booking->booking_id);
 
             if ($booking->status !== BookingStatus::InProgress) {
-                throw new BookingActionException('Tap "Start job" before completing it.');
+                throw new BookingActionException(__('Tap "Start job" before completing it.'));
             }
 
             $unit = $this->resolveUnit($booking, $data);

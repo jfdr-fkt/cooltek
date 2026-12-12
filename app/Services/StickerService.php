@@ -26,7 +26,7 @@ class StickerService
 
         if ($unused + $perSheet > (int) config('cooltek.stickers.max_unused')) {
             throw ValidationException::withMessages([
-                'sheet' => "{$unused} printed stickers are still unused. Use those first, or turn off the unused ones of a lost sheet.",
+                'sheet' => __(':count printed stickers are still unused. Use those first, or turn off the unused ones of a lost sheet.', ['count' => $unused]),
             ]);
         }
 
@@ -56,9 +56,9 @@ class StickerService
                 ->first();
 
             $problem = match (true) {
-                $sticker === null => 'No sticker has this code. Check the letters printed under the QR.',
-                ! $sticker->isActive() => 'This sticker was turned off. Use another one.',
-                $sticker->unit_id !== null && (int) $sticker->unit_id !== $unit->unit_id => 'This sticker is already on another aircon. Use another one.',
+                $sticker === null => __('No sticker has this code. Check the letters printed under the QR.'),
+                ! $sticker->isActive() => __('This sticker was turned off. Use another one.'),
+                $sticker->unit_id !== null && (int) $sticker->unit_id !== $unit->unit_id => __('This sticker is already on another aircon. Use another one.'),
                 default => null,
             };
 

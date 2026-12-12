@@ -14,15 +14,15 @@
         </div>
 
         {{-- Links flow on as few lines as fit; each keeps a tap area about 35px tall. --}}
-        <nav aria-label="More links" class="mt-3 lg:mt-0 lg:max-w-md">
+        <nav aria-label="{{ __('More links') }}" class="mt-3 lg:mt-0 lg:max-w-md">
             <ul class="flex flex-wrap gap-x-5 lg:justify-end">
-                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('track.create') }}">Track my booking</a></li>
-                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.privacy') }}">Privacy</a></li>
-                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.terms') }}">Terms</a></li>
-                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.refunds') }}">Refunds</a></li>
-                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.cookies') }}">Cookies</a></li>
-                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('data-requests.create') }}">My data</a></li>
-                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('login') }}">Staff login</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('track.create') }}">{{ __('Track my booking') }}</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.privacy') }}">{{ __('Privacy') }}</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.terms') }}">{{ __('Terms') }}</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.refunds') }}">{{ __('Refunds') }}</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('legal.cookies') }}">{{ __('Cookies') }}</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('data-requests.create') }}">{{ __('My data') }}</a></li>
+                <li><a class="inline-block py-1.5 hover:text-ink hover:underline" href="{{ route('login') }}">{{ __('Staff login') }}</a></li>
             </ul>
         </nav>
         <p class="mt-2 text-sm text-slate-600 lg:col-span-2 lg:mt-6">© {{ now()->year }} {{ config('cooltek.business.short_name') }}</p>

@@ -11,6 +11,20 @@ import.meta.glob('../fonts/*.woff2');
 
 const COOKIE_NOTICE_KEY = 'cooltek_cookie_notice_v1';
 
+/*
+ * Messages this script writes, in the page's language: the layouts put the translations in
+ * <script type="application/json" id="cooltek-text"> (App\Support\ScriptText lists the English
+ * originals). English pages have none, so the text below is shown as written. :name is filled from vars.
+ */
+const TEXT = (() => {
+    try {
+        return JSON.parse(document.getElementById('cooltek-text')?.textContent || '{}');
+    } catch {
+        return {};
+    }
+})();
+const t = (text, vars = {}) => (TEXT[text] ?? text).replace(/:([a-z]+)/g, (match, name) => (name in vars ? String(vars[name]) : match));
+
 /* The decelerating curve of the CSS (--ease-soft), for movements started from here. */
 const EASE_SOFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
@@ -57,6 +71,24 @@ function initCookieNotice() {
         away.finished.then(() => {
             notice.hidden = true;
             away.cancel();
+        });
+    });
+}
+
+/* Language button (partials/language-switch): closes on a tap outside it, or Escape, like other menus. */
+function initLanguageMenu() {
+    const menus = [...document.querySelectorAll('[data-lang-menu]')];
+    if (!menus.length) return;
+    document.addEventListener('click', (event) => {
+        menus.forEach((menu) => {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        menus.filter((menu) => menu.open).forEach((menu) => {
+            menu.open = false;
+            menu.querySelector('summary')?.focus();
         });
     });
 }
@@ -218,7 +250,7 @@ function initWizard() {
             steps.forEach((step, i) => step.classList.toggle('is-active', i === current));
 
             if (bar) bar.style.width = `${((current + 1) / steps.length) * 100}%`;
-            if (counter) counter.textContent = `Step ${current + 1} of ${steps.length}`;
+            if (counter) counter.textContent = t('Step :step of :total', { step: current + 1, total: steps.length });
 
             fillSummary();
 
@@ -312,7 +344,7 @@ function initWizard() {
 }
 
 /* Same words as DayLevel::shortLabel() in PHP. Customers see no word on a normal day, only on days that need a warning. */
-const SHORT_LEVELS = { open: '', full: 'Full', closed: 'Closed' };
+const SHORT_LEVELS = { open: '', full: t('Full'), closed: t('Closed') };
 
 /* From least to most limiting, as DayLevel::worst() in PHP. */
 const LEVEL_ORDER = ['open', 'full', 'closed'];
@@ -338,7 +370,7 @@ function initServicePickers() {
         };
 
         const requireOne = () => {
-            boxes[0]?.setCustomValidity(boxes.some((box) => box.checked) ? '' : 'Pick at least one service.');
+            boxes[0]?.setCustomValidity(boxes.some((box) => box.checked) ? '' : t('Pick at least one service.'));
         };
 
         picker.addEventListener('change', (event) => {
@@ -381,9 +413,9 @@ function initDayPicker() {
         }
         const level = day.nextElementSibling?.dataset.level;
         const messages = {
-            open: 'We call or text to set the time',
-            full: 'Full: you will be put on the waiting list',
-            closed: 'Not available',
+            open: t('We call or text to set the time'),
+            full: t('Full: you will be put on the waiting list'),
+            closed: t('Not available'),
         };
         status.textContent = `${day.dataset.long} · ${messages[level] || ''}`;
         status.dataset.level = level || '';
@@ -398,7 +430,7 @@ function initDayPicker() {
         const problem = outsideServicing && wantsServicing;
 
         areas.forEach((input) => input.setCustomValidity(''));
-        if (problem) area.setCustomValidity('Outside our towns we only do installation. Untick cleaning and repair, or pick your town.');
+        if (problem) area.setCustomValidity(t('Outside our towns we only do installation. Untick cleaning and repair, or pick your town.'));
         setShown(areaHint, problem, smooth);
     };
 
@@ -494,7 +526,7 @@ function initBarangayPickers() {
             select.value = list?.some((option) => option.value === keep) ? keep : '';
             select.disabled = !list;
             select.required = Boolean(list);
-            if (place) place.textContent = area?.dataset.locality || 'your town';
+            if (place) place.textContent = area?.dataset.locality || t('your town');
             setShown(field, !typedInFull, smooth);
 
             const words = typedInFull ? 'full' : 'town';
@@ -588,7 +620,7 @@ function initPasswordToggles() {
         button.addEventListener('click', () => {
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
-            button.textContent = show ? 'Hide' : 'Show';
+            button.textContent = show ? t('Hide') : t('Show');
             button.setAttribute('aria-pressed', String(show));
         });
     });
@@ -676,7 +708,7 @@ function initHoldButtons() {
 
             button.addEventListener('pointerdown', (event) => {
                 if (event.button !== 0 || form.dataset.sending) return;
-                hint.textContent = 'Keep holding…';
+                hint.textContent = t('Keep holding…');
                 button.classList.add('is-holding');
                 timer = window.setTimeout(() => {
                     button.classList.remove('is-holding');
@@ -686,7 +718,7 @@ function initHoldButtons() {
                 }, HOLD_MS);
             });
             ['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => button.addEventListener(type, () => {
-                if (button.classList.contains('is-holding')) hint.textContent = 'Hold the button until it fills to confirm.';
+                if (button.classList.contains('is-holding')) hint.textContent = t('Hold the button until it fills to confirm.');
                 stop();
             }));
             // A long press on a phone would otherwise open the text menu.
@@ -773,12 +805,12 @@ function showAlarmToast({ title, body, url }) {
     const open = document.createElement('a');
     open.className = 'btn btn-primary btn-sm';
     open.href = url;
-    open.textContent = 'Open';
+    open.textContent = t('View');
     open.addEventListener('click', stopSiren);
     const silence = document.createElement('button');
     silence.type = 'button';
     silence.className = 'btn btn-secondary btn-sm';
-    silence.textContent = 'Silence';
+    silence.textContent = t('Silence');
     silence.addEventListener('click', stopSiren);
     toast.append(text, open, silence);
     document.body.append(toast);
@@ -954,7 +986,7 @@ function initAppCheckIn() {
         checkInWithApp(status);
         const left = alarmNeedsLeft(status).length;
         if (banner) {
-            banner.querySelector('[data-app-setup-left]').textContent = left === 1 ? 'One setting left.' : `${left} settings left.`;
+            banner.querySelector('[data-app-setup-left]').textContent = left === 1 ? t('One setting left.') : t(':count settings left.', { count: left });
             banner.hidden = left === 0;
         }
         if (first && banner && left > 0) {
@@ -986,8 +1018,8 @@ function initAppAlarmSettings() {
     const backups = box.querySelector('[data-app-backups]');
     const showBackups = (count) => {
         backups.textContent = count === 1
-            ? 'This phone also keeps your next job alarm, so it rings even when the internet is slow.'
-            : `This phone also keeps your next ${count} job alarms, so they ring even when the internet is slow.`;
+            ? t('This phone also keeps your next job alarm, so it rings even when the internet is slow.')
+            : t('This phone also keeps your next :count job alarms, so they ring even when the internet is slow.', { count });
         backups.hidden = !(count > 0);
     };
     const refresh = async () => {
@@ -1089,12 +1121,12 @@ function initPushControls() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
         button.hidden = true;
         say(iphone && !installed
-            ? 'On an iPhone, add Cooltek Staff to the Home Screen first (steps below), then open it from there.'
-            : 'This browser cannot receive alarms. Use Chrome on Android, or Cooltek Staff from an iPhone Home Screen.');
+            ? t('On an iPhone, add Cooltek Staff to the Home Screen first (steps below), then open it from there.')
+            : t('This browser cannot receive alarms. Use Chrome on Android, or Cooltek Staff from an iPhone Home Screen.'));
         return;
     }
     if (Notification.permission === 'denied') {
-        say('Notifications are blocked for this site. Allow them in the browser settings, then come back.');
+        say(t('Notifications are blocked for this site. Allow them in the browser settings, then come back.'));
     }
 
     button.addEventListener('click', async () => {
@@ -1102,7 +1134,7 @@ function initPushControls() {
         try {
             const permission = await Notification.requestPermission();
             if (permission !== 'granted') {
-                say('Alarms need permission to show notifications. Tap the button again and choose Allow.');
+                say(t('Alarms need permission to show notifications. Tap the button again and choose Allow.'));
                 return;
             }
             const registration = await navigator.serviceWorker.register('/sw.js');
@@ -1120,10 +1152,10 @@ function initPushControls() {
                 },
                 body: JSON.stringify(subscription.toJSON()),
             });
-            if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || 'The server did not save this phone.');
+            if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message || t('The server did not save this phone.'));
             window.location.reload();
         } catch (error) {
-            say(`Alarms could not be turned on: ${error.message}`);
+            say(t('Alarms could not be turned on: :reason', { reason: error.message }));
         } finally {
             button.disabled = false;
         }
@@ -1142,7 +1174,7 @@ function initCopyButtons() {
             try {
                 await navigator.clipboard.writeText(button.dataset.copy);
                 const original = label.textContent;
-                label.textContent = 'Copied!';
+                label.textContent = t('Copied!');
                 setTimeout(() => {
                     label.textContent = original;
                 }, 2000);
@@ -1181,9 +1213,9 @@ function initSavePictures() {
                 link.click();
                 link.remove();
                 window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-                label.textContent = 'Saved';
+                label.textContent = t('Saved');
             } catch {
-                label.textContent = 'Could not save. Take a screenshot.';
+                label.textContent = t('Could not save. Take a screenshot.');
             } finally {
                 button.disabled = false;
                 window.setTimeout(() => {
@@ -1259,7 +1291,7 @@ async function drawBookingPicture(card) {
             ctx.fill();
         }
         y += 40;
-        text('Your booking code', { size: 30, color: '#475569', align: 'center' });
+        text(t('Your booking code'), { size: 30, color: '#475569', align: 'center' });
         y += 6;
         text(card.code, { size: 96, weight: 600, color: '#1b3b64', family: mono, align: 'center', spacing: '8px', gap: 1.1 });
         y = panelTop + 220 + 48;
@@ -1288,7 +1320,7 @@ async function drawBookingPicture(card) {
         text(card.track, { size: 28, color: '#334155' });
         if (card.phone) text(card.phone, { size: 28, color: '#334155' });
         y += 16;
-        text(`Saved ${new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`, { size: 24, color: '#64748b' });
+        text(t('Saved :when', { when: new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) }), { size: 24, color: '#64748b' });
 
         return y + pad;
     };
@@ -1334,7 +1366,7 @@ function initBackgroundVideo() {
     const label = toggle?.querySelector('[data-video-toggle-label]');
 
     const update = () => {
-        if (label) label.textContent = video.paused ? 'Play video' : 'Pause video';
+        if (label) label.textContent = video.paused ? t('Play video') : t('Pause video');
     };
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1521,6 +1553,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPageTransitions();
     initCurrentGroups();
     initThemeToggle();
+    initLanguageMenu();
     initCookieNotice();
     initLightbox();
     initBackgroundVideo();

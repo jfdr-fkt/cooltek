@@ -5,6 +5,7 @@ use App\Http\Controllers\AlarmController;
 use App\Http\Controllers\AlarmSettingsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\Public;
 use App\Http\Controllers\Tech\JobController;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', Public\HomeController::class)->name('home');
+// The language button on every page, customers and staff alike.
+Route::post('/language', LanguageController::class)->middleware('throttle:language')->name('language.update');
 Route::get('/book', [Public\BookingController::class, 'create'])->name('booking.create');
 Route::post('/book', [Public\BookingController::class, 'store'])->middleware(['throttle:booking', 'bots'])->name('booking.store');
 Route::get('/book/received', [Public\BookingController::class, 'received'])->name('booking.received');

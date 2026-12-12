@@ -383,6 +383,27 @@
         @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-700 transition duration-150 ease-soft hover:bg-slate-100 active:scale-95;
     }
 
+    /* Language button (partials/language-switch): a <details> menu, so it works without JavaScript. */
+    .lang-btn {
+        @apply inline-flex h-11 cursor-pointer list-none items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-slate-700 transition duration-150 ease-soft select-none hover:bg-slate-100 active:scale-95;
+    }
+
+    .lang-btn::-webkit-details-marker {
+        display: none;
+    }
+
+    .lang-menu {
+        @apply absolute right-0 z-50 mt-1.5 w-44 rounded-2xl bg-white p-1.5 shadow-float ring-1 ring-line;
+    }
+
+    .lang-option {
+        @apply flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 text-left font-medium hover:bg-slate-100;
+    }
+
+    .lang-option[aria-current] {
+        @apply text-brand-700;
+    }
+
     .badge {
         @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap;
     }

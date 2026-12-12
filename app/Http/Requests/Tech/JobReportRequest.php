@@ -62,20 +62,20 @@ class JobReportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'brand.required' => 'Choose the customer\'s unit or enter the brand of a new unit.',
-            'model.required' => 'Enter the model or capacity of the new unit.',
-            'payment_reference.required' => 'Enter the GCash reference number.',
+            'brand.required' => __('Choose the customer\'s unit or enter the brand of a new unit.'),
+            'model.required' => __('Enter the model or capacity of the new unit.'),
+            'payment_reference.required' => __('Enter the GCash reference number.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'unit_id' => 'unit',
-            'sticker_code' => 'sticker code',
-            'assessed_price' => 'assessed price',
-            'amount_paid' => 'amount paid',
-            'payment_reference' => 'GCash reference',
+            'unit_id' => __('unit'),
+            'sticker_code' => __('sticker code'),
+            'assessed_price' => __('assessed price'),
+            'amount_paid' => __('amount paid'),
+            'payment_reference' => __('GCash reference'),
         ];
     }
 }

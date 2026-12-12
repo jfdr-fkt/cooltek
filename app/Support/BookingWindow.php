@@ -6,7 +6,6 @@ use App\Models\Setting;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 
 /**
  * The days a customer can ask for on the booking page: from tomorrow up to two weeks ahead, on the
@@ -42,7 +41,9 @@ final class BookingWindow
     {
         $days = (int) config('cooltek.booking.days_ahead');
 
-        return $days % 7 === 0 ? Str::plural('week', $days / 7, prependCount: true) : Str::plural('day', $days, prependCount: true);
+        return $days % 7 === 0
+            ? trans_choice(':count week|:count weeks', $days / 7, ['count' => $days / 7])
+            : trans_choice(':count day|:count days', $days, ['count' => $days]);
     }
 
     /** The cut-off as "H:i" (24-hour), e.g. "17:00". */
@@ -75,17 +76,17 @@ final class BookingWindow
     public static function openDaysLabel(): string
     {
         $days = self::openWeekdays();
-        $name = fn (int $day): string => CarbonImmutable::create(2024, 1, $day)->format('l'); // 1 Jan 2024 was a Monday
+        $name = fn (int $day): string => CarbonImmutable::create(2024, 1, $day)->translatedFormat('l'); // 1 Jan 2024 was a Monday
 
         if (count($days) === 7) {
-            return 'every day';
+            return __('every day');
         }
 
         if (count($days) > 2 && $days === range($days[0], end($days))) {
-            return $name($days[0]).' to '.$name(end($days));
+            return __(':from to :to', ['from' => $name($days[0]), 'to' => $name(end($days))]);
         }
 
-        return Arr::join(array_map($name, $days), ', ', ' and ');
+        return Arr::join(array_map($name, $days), ', ', ' '.__('and').' ');
     }
 
     /** The cut-off as people say it, e.g. "5 PM". */

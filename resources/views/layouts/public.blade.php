@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,7 @@
         'appTitle' => trim($__env->yieldContent('appTitle')) ?: 'Cooltek',
     ])
     @include('partials.js-flag')
+    @include('partials.script-text')
     @include('partials.font-preload')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.extras')
@@ -31,12 +32,12 @@
     // Pages laid out for big screens (the home page) ask for room with @section('wide', true).
     $wide = View::hasSection('wide');
     $navLinks = [
-        ['route' => 'booking.create', 'label' => 'Book a service'],
-        ['route' => 'track.create', 'label' => 'Track my booking'],
+        ['route' => 'booking.create', 'label' => __('Book a service')],
+        ['route' => 'track.create', 'label' => __('Track my booking')],
     ];
 @endphp
 <body class="flex min-h-screen flex-col bg-white font-sans text-ink antialiased">
-    <a href="#main" class="skip-link">Skip to main content</a>
+    <a href="#main" class="skip-link">{{ __('Skip to main content') }}</a>
     @include('partials.demo-banner')
 
     <header class="site-header">
@@ -47,7 +48,7 @@
             </a>
             {{-- Computers: the main places one click away (phones reach them from the page itself). --}}
             @unless ($staffPage)
-                <nav aria-label="Main" class="hidden lg:block">
+                <nav aria-label="{{ __('Main') }}" class="hidden lg:block">
                     <ul class="flex items-center gap-1">
                         @foreach ($navLinks as $link)
                             <li>
@@ -57,11 +58,12 @@
                     </ul>
                 </nav>
             @endunless
-            <div class="flex shrink-0 items-center gap-1.5">
+            <div class="flex shrink-0 items-center gap-1">
+                @include('partials.language-switch')
                 @include('partials.theme-toggle')
                 @if ($phone && ! $staffPage)
                     <a href="tel:{{ preg_replace('/\D/', '', $phone) }}" class="btn btn-soft btn-sm">
-                        <x-icon name="phone" class="h-5 w-5" /> Call
+                        <x-icon name="phone" class="h-5 w-5" /> <span class="max-[399px]:sr-only">{{ __('Call') }}</span>
                     </a>
                 @endif
             </div>

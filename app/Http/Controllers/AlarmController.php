@@ -59,9 +59,9 @@ class AlarmController extends Controller
         $this->alarms->answer($reminder->booking, $request->user(), $request->response(), $request->details());
 
         return redirect()->route('alarms.show', $reminder)->with('status', match ($request->response()) {
-            AlarmResponse::OnIt => 'Thanks. The alarm is off for this job.',
-            AlarmResponse::Delay => 'Job moved. Tell the customer the new time by call or Messenger.',
-            AlarmResponse::SendTech => 'Technician sent. They see the job on their phone.',
+            AlarmResponse::OnIt => __('Thanks. The alarm is off for this job.'),
+            AlarmResponse::Delay => __('Job moved. Tell the customer the new time by call or Messenger.'),
+            AlarmResponse::SendTech => __('Technician sent. They see the job on their phone.'),
         });
     }
 

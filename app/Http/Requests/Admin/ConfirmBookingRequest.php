@@ -32,7 +32,7 @@ class ConfirmBookingRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['scheduled_date' => 'date', 'scheduled_time' => 'time', 'technician_ids' => 'technicians', 'technician_ids.*' => 'technician'];
+        return ['scheduled_date' => __('date'), 'scheduled_time' => __('time'), 'technician_ids' => __('technicians'), 'technician_ids.*' => __('technician')];
     }
 
     /** @return list<int> */
@@ -61,10 +61,10 @@ class ConfirmBookingRequest extends FormRequest
     public static function crewMessages(): array
     {
         return [
-            'technician_ids.required' => 'Pick at least one technician.',
-            'technician_ids.max' => 'Send at most 10 people on one job.',
-            'technician_ids.*.in' => 'That staff member is not active and cannot be assigned.',
-            'technician_ids.*.distinct' => 'A technician was picked twice.',
+            'technician_ids.required' => __('Pick at least one technician.'),
+            'technician_ids.max' => __('Send at most 10 people on one job.'),
+            'technician_ids.*.in' => __('That staff member is not active and cannot be assigned.'),
+            'technician_ids.*.distinct' => __('A technician was picked twice.'),
         ];
     }
 }

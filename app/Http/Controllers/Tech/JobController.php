@@ -57,7 +57,7 @@ class JobController extends Controller
 
         $bookings->start($booking, $request->user());
 
-        return redirect()->route('tech.jobs.show', $booking)->with('status', 'Job started. Fill in the report when you finish.');
+        return redirect()->route('tech.jobs.show', $booking)->with('status', __('Job started. Fill in the report when you finish.'));
     }
 
     public function report(JobReportRequest $request, Booking $booking, JobReportService $reports): RedirectResponse
@@ -67,12 +67,12 @@ class JobController extends Controller
             $reports->complete($booking, $request->validated(), $request->user());
 
             return redirect()->route('tech.jobs.index')
-                ->with('status', "{$booking->reference_code} completed. The 3-month shop warranty has started.");
+                ->with('status', __(':code completed. The 3-month shop warranty has started.', ['code' => $booking->reference_code]));
         }
 
         $reports->saveDraft($booking, $request->validated(), $request->user());
 
-        return redirect()->route('tech.jobs.show', $booking)->with('status', 'Draft saved.');
+        return redirect()->route('tech.jobs.show', $booking)->with('status', __('Draft saved.'));
     }
 
     /** The customer backed out on site (no fee). */
@@ -84,6 +84,6 @@ class JobController extends Controller
 
         $bookings->cancel($booking, 'On site: '.$data['reason'], $request->user());
 
-        return redirect()->route('tech.jobs.index')->with('status', "{$booking->reference_code} cancelled. No fee applies.");
+        return redirect()->route('tech.jobs.index')->with('status', __(':code cancelled. No fee applies.', ['code' => $booking->reference_code]));
     }
 }

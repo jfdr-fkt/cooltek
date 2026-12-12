@@ -1,13 +1,13 @@
 @extends('layouts.staff')
 
-@section('title', 'Privacy requests')
+@section('title', __('Privacy requests'))
 
 @section('content')
-    <x-back :href="route('menu')" label="More" class="lg:hidden" />
-    <h1 class="text-2xl font-semibold">Privacy requests</h1>
+    <x-back :href="route('menu')" :label="__('More')" class="lg:hidden" />
+    <h1 class="text-2xl font-semibold">{{ __('Privacy requests') }}</h1>
 
-    <nav aria-label="Request status" class="seg mt-4" data-current-group="slide">
-        @foreach (['pending' => 'Pending', 'completed' => 'Done', 'rejected' => 'Rejected'] as $value => $label)
+    <nav aria-label="{{ __('Request status') }}" class="seg mt-4" data-current-group="slide">
+        @foreach (['pending' => __('Pending'), 'completed' => __('Done'), 'rejected' => __('Rejected')] as $value => $label)
             <a href="{{ route('admin.data-requests.index', ['status' => $value]) }}" class="seg-item"
                @if ($status === $value) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
@@ -20,8 +20,8 @@
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <p class="font-semibold">{{ $request->request_type->label() }}</p>
-                            <p class="text-sm text-slate-700">{{ $request->full_name }} · received {{ $request->created_at->format('M j, Y') }}</p>
-                            <p class="text-xs text-slate-600">{{ $request->customer_id ? 'Matches a customer record' : 'No matching customer record' }}</p>
+                            <p class="text-sm text-slate-700">{{ $request->full_name }} {{ __('· received :day', ['day' => $request->created_at->translatedFormat('M j, Y')]) }}</p>
+                            <p class="text-xs text-slate-600">{{ $request->customer_id ? __('Matches a customer record') : __('No matching customer record') }}</p>
                         </div>
                         <div class="text-right">
                             <span class="badge {{ $request->status->badgeClasses() }}">{{ $request->status->label() }}</span>
@@ -31,7 +31,7 @@
                 </a>
             </li>
         @empty
-            <li class="card text-slate-700">No {{ $status }} requests.</li>
+            <li class="card text-slate-700">{{ match ($status) { 'completed' => __('No completed requests.'), 'rejected' => __('No rejected requests.'), default => __('No pending requests.') } }}</li>
         @endforelse
     </ul>
 

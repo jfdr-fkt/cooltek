@@ -48,6 +48,6 @@ class FollowupController extends Controller
         $this->followups->handle($followup, $status, $request->user());
 
         return redirect()->route('admin.followups.index')
-            ->with('status', ($followup->customer()?->full_name ?? 'Customer').' marked '.strtolower($status->label()).'.');
+            ->with('status', __(':name marked :status.', ['name' => $followup->customer()?->full_name ?? __('Customer'), 'status' => mb_strtolower($status->label())]));
     }
 }

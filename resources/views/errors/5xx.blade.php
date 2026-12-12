@@ -2,5 +2,5 @@
 @extends('errors.layout')
 
 @section('code', $exception->getStatusCode())
-@section('title', 'Something went wrong')
+@section('title', __('Something went wrong'))
 @section('message', 'Please try again in a few minutes, or call the shop to book.')

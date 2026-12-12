@@ -33,8 +33,8 @@ class StoreDataRequestRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'contact_number.regex' => 'Enter the 11-digit mobile number you used with the shop.',
-            'full_name.regex' => 'Use letters only for your name.',
+            'contact_number.regex' => __('Enter the 11-digit mobile number you used with the shop.'),
+            'full_name.regex' => __('Use letters only for your name.'),
         ];
     }
 }

@@ -36,7 +36,7 @@ class TrackController extends Controller
         if (! $booking) {
             // Same message whether the code or the number is wrong, so neither can be confirmed by guessing.
             return back()->withInput()->withErrors([
-                'reference_code' => 'We could not find a booking with that code and mobile number.',
+                'reference_code' => __('We could not find a booking with that code and mobile number.'),
             ]);
         }
 
@@ -62,7 +62,7 @@ class TrackController extends Controller
         return view('public.track.show', [
             'booking' => $booking,
             'unitUrl' => $sticker?->url(),
-            'unitQr' => $sticker ? QrCode::inlineSvg($sticker->url(), 'QR code that opens the page of your aircon') : null,
+            'unitQr' => $sticker ? QrCode::inlineSvg($sticker->url(), __('QR code that opens the page of your aircon')) : null,
         ]);
     }
 
@@ -87,7 +87,7 @@ class TrackController extends Controller
 
         $bookings->cancel($booking, $reasons[$data['reason'] ?? 'other'], null);
 
-        return redirect()->route('track.show')->with('status', 'Your booking was cancelled. No fee applies.');
+        return redirect()->route('track.show')->with('status', __('Your booking was cancelled. No fee applies.'));
     }
 
     /** "I'm done" button: removes access from this device (useful on a shared phone). */
@@ -96,7 +96,7 @@ class TrackController extends Controller
         $request->session()->forget(['tracked_booking_id', 'received_booking_id']);
         $request->session()->regenerate();
 
-        return redirect()->route('home')->with('status', 'Your booking details were cleared from this device.');
+        return redirect()->route('home')->with('status', __('Your booking details were cleared from this device.'));
     }
 
     private function trackedBooking(Request $request): ?Booking

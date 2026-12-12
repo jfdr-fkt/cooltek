@@ -34,7 +34,7 @@ class ImportController extends Controller
     {
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:1024'],
-        ], ['file.mimes' => 'Upload a CSV file. In Excel: File, Save As, "CSV UTF-8".']);
+        ], ['file.mimes' => __('Upload a CSV file. In Excel: File, Save As, "CSV UTF-8".')]);
 
         $preview = $this->imports->read($request->file('file')->getRealPath());
         $request->session()->put(self::SESSION_KEY, Crypt::encryptString(json_encode($preview)));
@@ -53,13 +53,13 @@ class ImportController extends Controller
         ];
 
         if ($rows === []) {
-            return redirect()->route('admin.import')->with('error', 'There are no rows to save.');
+            return redirect()->route('admin.import')->with('error', __('There are no rows to save.'));
         }
 
         $saved = $this->imports->save($rows, $request->user());
         $request->session()->forget(self::SESSION_KEY);
 
-        return redirect()->route('admin.import')->with('status', "Saved {$saved['units']} units for {$saved['customers']} new customers (existing customers were matched by mobile number).");
+        return redirect()->route('admin.import')->with('status', __('Saved :units units for :customers new customers (existing customers were matched by mobile number).', ['units' => $saved['units'], 'customers' => $saved['customers']]));
     }
 
     public function cancel(Request $request): RedirectResponse

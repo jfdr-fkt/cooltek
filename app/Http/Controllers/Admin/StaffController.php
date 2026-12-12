@@ -36,7 +36,7 @@ class StaffController extends Controller
             'full_name' => ['required', 'string', 'min:2', 'max:100'],
             'contact_number' => ['required', 'regex:'.PhoneNumber::PATTERN, Rule::unique('users', 'contact_number')],
             'role' => ['required', Rule::enum(UserRole::class)],
-        ], ['contact_number.regex' => 'Enter an 11-digit mobile number (09XXXXXXXXX).']);
+        ], ['contact_number.regex' => __('Enter an 11-digit mobile number (09XXXXXXXXX).')]);
 
         $temporary = TemporaryPassword::generate();
 
@@ -54,14 +54,14 @@ class StaffController extends Controller
     public function toggle(Request $request, User $user): RedirectResponse
     {
         if ($user->is($request->user())) {
-            return back()->with('error', 'You cannot deactivate your own account.');
+            return back()->with('error', __('You cannot deactivate your own account.'));
         }
 
         $next = $user->isActive() ? RecordStatus::Inactive : RecordStatus::Active;
 
         if ($next === RecordStatus::Inactive && $user->isAdmin()
             && User::active()->where('role', UserRole::Admin)->count() <= 1) {
-            return back()->with('error', 'At least one administrator must stay active.');
+            return back()->with('error', __('At least one administrator must stay active.'));
         }
 
         $old = ['status' => $user->status];
@@ -75,13 +75,13 @@ class StaffController extends Controller
 
         ActivityLogger::log('staff.status_changed', 'staff', $user->user_id, $old, ['status' => $next]);
 
-        return back()->with('status', "{$user->full_name} is now {$next->label()}.");
+        return back()->with('status', __(':name is now :status.', ['name' => $user->full_name, 'status' => $next->label()]));
     }
 
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
         if ($user->is($request->user())) {
-            return back()->with('error', 'Use "Change password" for your own account.');
+            return back()->with('error', __('Use "Change password" for your own account.'));
         }
 
         $temporary = $user->resetToTemporaryPassword();

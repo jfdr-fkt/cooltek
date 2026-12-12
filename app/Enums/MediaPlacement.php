@@ -17,9 +17,9 @@ enum MediaPlacement: string
     public function label(): string
     {
         return match ($this) {
-            self::Hero => 'Top banner',
-            self::Service => 'Service photo',
-            self::Gallery => 'Our work',
+            self::Hero => __('Top banner'),
+            self::Service => __('Service photo'),
+            self::Gallery => __('Our work'),
         };
     }
 

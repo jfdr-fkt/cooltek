@@ -10,6 +10,7 @@ use App\Http\Middleware\NoStore;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ProtectFromBots;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -46,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Same check of form posts, without the script-readable XSRF-TOKEN cookie (see the class).
         $middleware->web(replace: [FrameworkPreventRequestForgery::class => PreventRequestForgery::class]);
+        // After the session starts, so a logged-in staff member's saved language can be read.
+        $middleware->web(append: [SetLocale::class]);
 
         $middleware->alias([
             'role' => EnsureRole::class,

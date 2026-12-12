@@ -44,8 +44,8 @@ class AnswerAlarmRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'time.required' => 'Pick the new time.',
-            'note.required' => 'Write why, so the customer can be told.',
+            'time.required' => __('Pick the new time.'),
+            'note.required' => __('Write why, so the customer can be told.'),
             ...ConfirmBookingRequest::crewMessages(),
         ];
     }

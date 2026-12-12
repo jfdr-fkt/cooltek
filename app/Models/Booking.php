@@ -17,7 +17,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Table 8.8 bookings.
@@ -182,7 +181,7 @@ class Booking extends Model
 
     public static function unitsText(int $units): string
     {
-        return $units.' '.Str::plural('unit', $units);
+        return trans_choice(':count unit|:count units', $units);
     }
 
     public function includesInstallation(): bool
@@ -219,7 +218,7 @@ class Booking extends Model
     public function timeLabel(): string
     {
         if (! $this->scheduled_time) {
-            return 'Time not set';
+            return __('Time not set');
         }
 
         return CarbonImmutable::createFromFormat('H:i', $this->scheduled_time)->format('g:i A');

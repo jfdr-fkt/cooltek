@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Traits\Localizable;
 
 /**
  * Job alarms (feature F4, Table 5.2 "Job alarm"): a set time before each scheduled job, the
@@ -36,6 +37,8 @@ use Illuminate\Support\Facades\URL;
  */
 class AlarmService
 {
+    use Localizable;
+
     /** Jobs that still need someone to go. A started, finished or cancelled job no longer rings. */
     private const RINGING = [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed];
 
@@ -136,7 +139,7 @@ class AlarmService
             $start = $booking->startsAt();
 
             if ($start === null || ! in_array($booking->status, self::RINGING, true)) {
-                throw new BookingActionException('This job no longer needs an answer.');
+                throw new BookingActionException(__('This job no longer needs an answer.'));
             }
 
             $now = CarbonImmutable::now();
@@ -214,7 +217,10 @@ class AlarmService
         $end = ['type' => 'live', 'tag' => 'job-'.$booking->booking_id, 'state' => 'end'];
 
         foreach (User::query()->whereKey(array_unique([...$shown, ...$crew]))->whereNotNull('app_push_token_hash')->get() as $user) {
-            $message = in_array($user->user_id, $crew, true) ? $live : $end;
+            // Each phone in its owner's language (worded again only for the crew, a few people).
+            $message = in_array($user->user_id, $crew, true)
+                ? $this->withLocale($this->languageOf($user), fn (): ?array => $this->liveMessage($booking)) ?? $end
+                : $end;
 
             if ($this->staffApp->send((string) $user->appPushToken(), $message) === 'expired') {
                 $user->forgetAppPushToken();
@@ -232,7 +238,9 @@ class AlarmService
      */
     public function scheduleFor(User $user, ?CarbonImmutable $now = null): array
     {
-        return $this->scheduleFrom($this->upcoming($now ?? CarbonImmutable::now()), $user);
+        $upcoming = $this->upcoming($now ?? CarbonImmutable::now());
+
+        return $this->withLocale($this->languageOf($user), fn (): array => $this->scheduleFrom($upcoming, $user));
     }
 
     /**
@@ -256,7 +264,7 @@ class AlarmService
         $sent = 0;
 
         foreach ($phones as $user) {
-            $schedule = $this->scheduleFrom($upcoming, $user);
+            $schedule = $this->withLocale($this->languageOf($user), fn (): array => $this->scheduleFrom($upcoming, $user));
             $alarms = json_encode($schedule, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
             // Long job names: the soonest alarms that fit in one message.
@@ -339,19 +347,19 @@ class AlarmService
             return ['label' => $answer->response->label().' · '.$answer->user?->firstName(), 'tone' => 'answered'];
         }
 
-        return ['label' => 'Alarm rang · no answer yet', 'tone' => 'ringing'];
+        return ['label' => __('Alarm rang · no answer yet'), 'tone' => 'ringing'];
     }
 
     /** A test alarm for this person's phones ('sent', 'expired', 'failed' or 'none' without a phone). */
     public function test(User $user): string
     {
-        return $this->deliver($user, [
-            'title' => 'Cooltek alarms work on this phone',
-            'body' => 'This is how a job alarm looks. Real ones ring '.config('cooltek.alarms.lead_minutes').' minutes before each job.',
+        return $this->deliver($user, $this->withLocale($this->languageOf($user), fn (): array => [
+            'title' => __('Cooltek alarms work on this phone'),
+            'body' => __('This is how a job alarm looks. Real ones ring :count minutes before each job.', ['count' => config('cooltek.alarms.lead_minutes')]),
             'url' => route('alarms.edit'),
             'tag' => 'test',
             'alarm' => true,
-        ]);
+        ]));
     }
 
     /**
@@ -378,7 +386,7 @@ class AlarmService
             'status' => ReminderStatus::Pending,
         ]);
 
-        if ($this->deliver($user, $this->message($booking, $reminder)) === 'sent') {
+        if ($this->deliver($user, $this->withLocale($this->languageOf($user), fn (): array => $this->message($booking, $reminder))) === 'sent') {
             $reminder->update(['status' => ReminderStatus::Sent]);
         }
     }
@@ -455,8 +463,8 @@ class AlarmService
             // Rings as an alarm: long vibration, and a loud siren on any Cooltek page open on screen.
             'alarm' => true,
             'actions' => [
-                ['action' => 'on-it', 'title' => 'On it'],
-                ['action' => 'open', 'title' => 'Delay or send someone'],
+                ['action' => 'on-it', 'title' => __('On it')],
+                ['action' => 'open', 'title' => __('Delay or send someone')],
             ],
             // "On it" straight from the notification: a signed link for this alarm only, valid 3 hours.
             'onItUrl' => URL::temporarySignedRoute('alarms.quick', now()->addHours(3), ['reminder' => $reminder->reminder_id]),
@@ -469,7 +477,7 @@ class AlarmService
         $old = $booking->scheduled_time;
 
         if ($time === '' || $time <= $old) {
-            throw new BookingActionException('Pick a time later than '.$booking->timeLabel().'.');
+            throw new BookingActionException(__('Pick a time later than :time.', ['time' => $booking->timeLabel()]));
         }
 
         $booking->scheduled_time = $time;
@@ -490,12 +498,12 @@ class AlarmService
     private function tellNewCrew(Booking $booking, array $userIds): void
     {
         foreach (User::query()->whereKey($userIds)->get() as $user) {
-            $this->deliver($user, [
-                'title' => 'You were sent to a job at '.$booking->timeLabel(),
-                'body' => $booking->services->pluck('type_name')->join(' + ').' in '.$booking->area->area_name.'. Open it for the address.',
+            $this->deliver($user, $this->withLocale($this->languageOf($user), fn (): array => [
+                'title' => __('You were sent to a job at :time', ['time' => $booking->timeLabel()]),
+                'body' => __(':services in :town. Open it for the address.', ['services' => $booking->services->pluck('type_name')->join(' + '), 'town' => $booking->area->area_name]),
                 'url' => route('tech.jobs.show', $booking),
                 'tag' => 'sent-'.$booking->booking_id,
-            ]);
+            ]));
         }
     }
 
@@ -573,8 +581,8 @@ class AlarmService
             'type' => 'live',
             'tag' => 'job-'.$booking->booking_id,
             'state' => $working ? 'working' : 'coming',
-            'title' => $working ? 'On site · '.$booking->area->area_name : $wording['title'],
-            'body' => $booking->services->pluck('type_name')->join(' + ').' for '.NameMask::mask($booking->customer->full_name).'.',
+            'title' => $working ? __('On site · :town', ['town' => $booking->area->area_name]) : $wording['title'],
+            'body' => __(':services for :name.', ['services' => $booking->services->pluck('type_name')->join(' + '), 'name' => NameMask::mask($booking->customer->full_name)]),
             // Coming: when the job starts (the countdown). Working: when it started (time on site).
             'at' => ($working ? CarbonImmutable::parse($booking->report?->started_at ?? now()) : $start)->getTimestampMs(),
             'url' => route('tech.jobs.show', $booking),
@@ -590,9 +598,15 @@ class AlarmService
     private function wording(Booking $booking): array
     {
         return [
-            'title' => 'Job at '.$booking->timeLabel().' · '.$booking->area->area_name,
-            'body' => $booking->services->pluck('type_name')->join(' + ').' for '.NameMask::mask($booking->customer->full_name).'. Is someone on it?',
+            'title' => __('Job at :time · :town', ['time' => $booking->timeLabel(), 'town' => $booking->area->area_name]),
+            'body' => __(':services for :name. Is someone on it?', ['services' => $booking->services->pluck('type_name')->join(' + '), 'name' => NameMask::mask($booking->customer->full_name)]),
         ];
+    }
+
+    /** The language this person picked (alarms are sent with no page open), else the site's default. */
+    private function languageOf(User $user): string
+    {
+        return array_key_exists((string) $user->locale, config('cooltek.locales')) ? $user->locale : config('app.locale');
     }
 
     /** @return Collection<int, Reminder> */

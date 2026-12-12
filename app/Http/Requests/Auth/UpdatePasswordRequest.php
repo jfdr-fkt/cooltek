@@ -22,6 +22,6 @@ class UpdatePasswordRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['password' => 'new password'];
+        return ['password' => __('new password')];
     }
 }

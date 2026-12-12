@@ -94,8 +94,8 @@ class StoreBookingRequest extends FormRequest
                     ->contains(fn (ServiceType $service): bool => ! $service->isInstallation());
 
                 if ($area && ! $area->servicing_covered && $wantsServicing) {
-                    $towns = ServiceArea::active()->where('servicing_covered', true)->orderBy('area_name')->pluck('area_name')->join(', ', ' and ');
-                    $validator->errors()->add('area_id', "Cleaning and repair are only offered in {$towns}. Installation is accepted from any location.");
+                    $towns = ServiceArea::active()->where('servicing_covered', true)->orderBy('area_name')->pluck('area_name')->join(', ', ' '.__('and').' ');
+                    $validator->errors()->add('area_id', __('Cleaning and repair are only offered in :towns. Installation is accepted from any location.', ['towns' => $towns]));
                 }
             },
         ];
@@ -107,17 +107,17 @@ class StoreBookingRequest extends FormRequest
         $lastDay = BookingWindow::lastDay();
 
         return [
-            'services.required' => 'Pick at least one service.',
-            'services.min' => 'Pick at least one service.',
-            'barangay_id.required' => 'Pick your barangay.',
-            'barangay_id.exists' => 'Pick a barangay of the town you chose.',
-            'contact_number.regex' => 'Enter an 11-digit Philippine mobile number, for example 0917 123 4567.',
-            'full_name.regex' => 'Use letters only for your name.',
+            'services.required' => __('Pick at least one service.'),
+            'services.min' => __('Pick at least one service.'),
+            'barangay_id.required' => __('Pick your barangay.'),
+            'barangay_id.exists' => __('Pick a barangay of the town you chose.'),
+            'contact_number.regex' => __('Enter an 11-digit Philippine mobile number, for example 0917 123 4567.'),
+            'full_name.regex' => __('Use letters only for your name.'),
             'preferred_date.after_or_equal' => BookingWindow::pastCutoff()
-                ? 'Requests for tomorrow close at '.BookingWindow::cutoffLabel().'. Please pick a day from '.$firstDay->format('D, M j').' onward.'
-                : 'Please pick a day from tomorrow onward.',
-            'preferred_date.before_or_equal' => 'We take bookings up to '.BookingWindow::aheadLabel().' ahead. Please pick a day until '.$lastDay->format('D, M j').'.',
-            'consent.accepted' => 'Please confirm that you are 18 or older and agree to the Terms and Privacy Policy.',
+                ? __('Requests for tomorrow close at :time. Please pick a day from :day onward.', ['time' => BookingWindow::cutoffLabel(), 'day' => $firstDay->translatedFormat('D, M j')])
+                : __('Please pick a day from tomorrow onward.'),
+            'preferred_date.before_or_equal' => __('We take bookings up to :period ahead. Please pick a day until :day.', ['period' => BookingWindow::aheadLabel(), 'day' => $lastDay->translatedFormat('D, M j')]),
+            'consent.accepted' => __('Please confirm that you are 18 or older and agree to the Terms and Privacy Policy.'),
         ];
     }
 
@@ -125,18 +125,18 @@ class StoreBookingRequest extends FormRequest
     {
         $units = $this->activeServices()
             ->only($this->selectedServiceIds())
-            ->mapWithKeys(fn (ServiceType $service): array => ['units.'.$service->service_type_id => 'number of units for '.strtolower($service->type_name)]);
+            ->mapWithKeys(fn (ServiceType $service): array => ['units.'.$service->service_type_id => __('number of units for :service', ['service' => mb_strtolower(__($service->type_name))])]);
 
         return [
-            'services' => 'service',
-            'services.*' => 'service',
-            'area_id' => 'town or area',
-            'barangay_id' => 'barangay',
-            'preferred_date' => 'day',
-            'full_name' => 'name',
-            'contact_number' => 'mobile number',
-            'service_address' => 'address',
-            'problem_description' => 'problem description',
+            'services' => __('service'),
+            'services.*' => __('service'),
+            'area_id' => __('town or area'),
+            'barangay_id' => __('barangay'),
+            'preferred_date' => __('day'),
+            'full_name' => __('name'),
+            'contact_number' => __('mobile number'),
+            'service_address' => __('address'),
+            'problem_description' => __('problem description'),
             ...$units->all(),
         ];
     }

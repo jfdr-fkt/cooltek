@@ -13,10 +13,10 @@ enum FollowupStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'To call',
-            self::Called => 'Called',
-            self::Booked => 'Booked',
-            self::Skipped => 'Skipped',
+            self::Pending => __('To call'),
+            self::Called => __('Called'),
+            self::Booked => __('Booked'),
+            self::Skipped => __('Skipped'),
         };
     }
 }

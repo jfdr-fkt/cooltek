@@ -12,9 +12,9 @@ enum FollowupReason: string
     public function label(): string
     {
         return match ($this) {
-            self::YearlyCleaning => 'Cleaning due',
-            self::WarrantyEnding => 'Warranty ending',
-            self::WaitlistSlot => 'Day has room now',
+            self::YearlyCleaning => __('Cleaning due'),
+            self::WarrantyEnding => __('Warranty ending'),
+            self::WaitlistSlot => __('Day has room now'),
         };
     }
 

@@ -3,9 +3,10 @@
 @section('title', 'Privacy Policy')
 
 @section('content')
-    <article class="prose-legal">
+    <article class="prose-legal" lang="en">
         <h1 class="text-2xl font-semibold">Privacy Policy</h1>
         <p class="text-sm text-slate-600">Last updated: {{ \Carbon\Carbon::parse(config('cooltek.privacy.policy_updated'))->format('F j, Y') }}</p>
+        @include('partials.legal-language')
 
         <p>
             This policy explains how {{ config('cooltek.business.name') }} ("the shop", "we") collects and uses personal data

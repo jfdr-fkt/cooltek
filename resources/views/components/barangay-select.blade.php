@@ -12,11 +12,11 @@
 @endphp
 
 <div data-barangay-field @if ($hidden) hidden @endif>
-    <label for="barangay_id" class="label">Barangay in <span data-place>{{ $oldArea?->locality ?? 'your town' }}</span></label>
+    <label for="barangay_id" class="label">{{ __('Barangay in') }} <span data-place>{{ $oldArea?->locality ?? __('your town') }}</span></label>
     <span class="select-wrap">
         <select id="barangay_id" name="barangay_id" class="input select-input" data-barangays
                 @error('barangay_id') aria-invalid="true" aria-describedby="barangay_id-error" @enderror>
-            <option value="">Choose your barangay</option>
+            <option value="">{{ __('Choose your barangay') }}</option>
             @foreach ($areas as $area)
                 @if ($area->barangays->isNotEmpty())
                     <optgroup label="{{ $area->area_name }}" data-area="{{ $area->area_id }}">

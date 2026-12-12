@@ -55,7 +55,7 @@ class CustomerImportService
             fclose($handle);
 
             throw ValidationException::withMessages([
-                'file' => 'The file is missing these columns: '.implode(', ', $missing).'. Start from the template.',
+                'file' => __('The file is missing these columns: :columns. Start from the template.', ['columns' => implode(', ', $missing)]),
             ]);
         }
 
@@ -91,7 +91,7 @@ class CustomerImportService
             $errors = $this->check($data, $areas, $services);
 
             if ($errors !== []) {
-                $result['problems'][] = ['row' => $number, 'name' => $data['customer_name'] ?: '(no name)', 'errors' => $errors];
+                $result['problems'][] = ['row' => $number, 'name' => $data['customer_name'] ?: __('(no name)'), 'errors' => $errors];
 
                 continue;
             }
@@ -100,7 +100,7 @@ class CustomerImportService
             $key = $this->unitKey($row['phone'], $row['brand'], $row['model']);
 
             if (isset($onRecord[$key]) || isset($seen[$key])) {
-                $result['duplicates'][] = $row + ['why' => isset($onRecord[$key]) ? 'Already on record' : 'Repeated in this file'];
+                $result['duplicates'][] = $row + ['why' => isset($onRecord[$key]) ? __('Already on record') : __('Repeated in this file')];
             } else {
                 $result['ready'][] = $row;
             }
@@ -177,31 +177,31 @@ class CustomerImportService
             'install_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'last_service_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today', 'required_with:last_service_type'],
         ], [
-            'required' => 'The :attribute is missing.',
-            'in' => 'The :attribute must be yes or no.',
-            'date_format' => 'The :attribute must be a date like 2025-03-14.',
-            'before_or_equal' => 'The :attribute is in the future.',
-            'required_with' => 'The last service date is missing.',
-            'regex' => 'The :attribute may only have letters, numbers and dashes.',
-            'max' => 'The :attribute is too long.',
+            'required' => __('The :attribute is missing.'),
+            'in' => __('The :attribute must be yes or no.'),
+            'date_format' => __('The :attribute must be a date like 2025-03-14.'),
+            'before_or_equal' => __('The :attribute is in the future.'),
+            'required_with' => __('The last service date is missing.'),
+            'regex' => __('The :attribute may only have letters, numbers and dashes.'),
+            'max' => __('The :attribute is too long.'),
         ], [
-            'customer_name' => 'customer name', 'contact_number' => 'mobile number', 'bought_at_citi' => 'bought at Citi column',
-            'installed_by_shop' => 'installed by shop column', 'citi_receipt_no' => 'Citi receipt number',
-            'install_date' => 'install date', 'last_service_date' => 'last service date',
+            'customer_name' => __('customer name'), 'contact_number' => __('mobile number'), 'bought_at_citi' => __('bought at Citi column'),
+            'installed_by_shop' => __('installed by shop column'), 'citi_receipt_no' => __('Citi receipt number'),
+            'install_date' => __('install date'), 'last_service_date' => __('last service date'),
         ]);
 
         $errors = $validator->errors()->all();
 
         if (filled($data['contact_number'] ?? null) && ! PhoneNumber::isValid(PhoneNumber::normalize($data['contact_number']))) {
-            $errors[] = 'The mobile number is not a Philippine mobile number (09XX XXX XXXX).';
+            $errors[] = __('The mobile number is not a Philippine mobile number (09XX XXX XXXX).');
         }
 
         if (filled($data['area'] ?? null) && ! $areas->has(mb_strtolower($data['area']))) {
-            $errors[] = 'The area "'.$data['area'].'" is not one of the towns in Settings.';
+            $errors[] = __('The area ":area" is not one of the towns in Settings.', ['area' => $data['area']]);
         }
 
         if (filled($data['last_service_type'] ?? null) && $this->service($data['last_service_type'], $services) === null) {
-            $errors[] = 'The last service type "'.$data['last_service_type'].'" is not one of the services.';
+            $errors[] = __('The last service type ":service" is not one of the services.', ['service' => $data['last_service_type']]);
         }
 
         return $errors;

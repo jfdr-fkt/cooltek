@@ -33,8 +33,8 @@ class StoreManualBookingRequest extends StoreBookingRequest
     {
         return [
             ...parent::messages(),
-            'consent_verbal.accepted' => 'Confirm that the customer agreed to give these details for the booking.',
-            'preferred_date.after_or_equal' => 'The day cannot be in the past.',
+            'consent_verbal.accepted' => __('Confirm that the customer agreed to give these details for the booking.'),
+            'preferred_date.after_or_equal' => __('The day cannot be in the past.'),
         ];
     }
 }

@@ -2,5 +2,5 @@
 @extends('errors.layout')
 
 @section('code', $exception->getStatusCode())
-@section('title', 'That did not work')
+@section('title', __('That did not work'))
 @section('message', 'The page could not do that. Go back and try again, or start from the booking page.')

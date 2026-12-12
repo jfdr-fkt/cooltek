@@ -56,8 +56,8 @@ class DataRequestController extends Controller
                 $request->input('decision') === 'complete' && $dataRequest->request_type === DataRequestType::Deletion
             ), 'nullable', 'accepted'],
         ], [
-            'confirm_identity.accepted' => 'Confirm that you verified the person by calling the number on record.',
-            'confirm_delete.required' => 'Tick the box to confirm that the customer\'s personal data will be removed.',
+            'confirm_identity.accepted' => __('Confirm that you verified the person by calling the number on record.'),
+            'confirm_delete.required' => __('Tick the box to confirm that the customer\'s personal data will be removed.'),
         ]);
 
         if ($data['decision'] === 'complete' && $dataRequest->request_type === DataRequestType::Deletion && $dataRequest->customer) {
@@ -74,6 +74,6 @@ class DataRequestController extends Controller
             'request_type' => $dataRequest->request_type,
         ]);
 
-        return redirect()->route('admin.data-requests.index')->with('status', "Request {$dataRequest->reference_code} marked {$dataRequest->status->label()}.");
+        return redirect()->route('admin.data-requests.index')->with('status', __('Request :code marked :status.', ['code' => $dataRequest->reference_code, 'status' => $dataRequest->status->label()]));
     }
 }

@@ -10,8 +10,8 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::Admin => 'Administrator',
-            self::Technician => 'Technician',
+            self::Admin => __('Administrator'),
+            self::Technician => __('Technician'),
         };
     }
 }

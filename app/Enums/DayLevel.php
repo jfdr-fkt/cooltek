@@ -18,9 +18,9 @@ enum DayLevel: string
     public function label(): string
     {
         return match ($this) {
-            self::Open => 'Open',
-            self::Full => 'Full',
-            self::Closed => 'Not available',
+            self::Open => __('Open'),
+            self::Full => __('Full'),
+            self::Closed => __('Not available'),
         };
     }
 
@@ -29,8 +29,8 @@ enum DayLevel: string
     {
         return match ($this) {
             self::Open => '',
-            self::Full => 'Full',
-            self::Closed => 'Closed',
+            self::Full => __('Full'),
+            self::Closed => __('Closed'),
         };
     }
 
@@ -38,9 +38,9 @@ enum DayLevel: string
     public function markLabel(): string
     {
         return match ($this) {
-            self::Open => 'Available',
-            self::Full => 'Full',
-            self::Closed => 'Not available',
+            self::Open => __('Available'),
+            self::Full => __('Full'),
+            self::Closed => __('Not available'),
         };
     }
 

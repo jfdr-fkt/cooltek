@@ -126,11 +126,11 @@ class MediaService
         $info = @getimagesizefromstring($bytes);
 
         if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            throw ValidationException::withMessages(['file' => 'That file is not a JPG, PNG or WebP photo.']);
+            throw ValidationException::withMessages(['file' => __('That file is not a JPG, PNG or WebP photo.')]);
         }
 
         if ((int) config('cooltek.media.max_image_pixels') < $info[0] * $info[1]) {
-            throw ValidationException::withMessages(['file' => 'That photo is too large. Please use a normal phone photo.']);
+            throw ValidationException::withMessages(['file' => __('That photo is too large. Please use a normal phone photo.')]);
         }
 
         // Decoding a big phone photo needs more memory than a normal page.
@@ -141,7 +141,7 @@ class MediaService
             $image = @imagecreatefromstring($bytes);
 
             if (! $image instanceof GdImage) {
-                throw ValidationException::withMessages(['file' => 'That photo could not be read. Please try another one.']);
+                throw ValidationException::withMessages(['file' => __('That photo could not be read. Please try another one.')]);
             }
 
             if ($info[2] === IMAGETYPE_JPEG) {
@@ -175,7 +175,7 @@ class MediaService
         $extension = match (true) {
             substr($head, 4, 4) === 'ftyp' => 'mp4',            // ISO media (MP4)
             str_starts_with($head, "\x1A\x45\xDF\xA3") => 'webm', // Matroska / WebM
-            default => throw ValidationException::withMessages(['file' => 'That file is not an MP4 or WebM video.']),
+            default => throw ValidationException::withMessages(['file' => __('That file is not an MP4 or WebM video.')]),
         };
 
         $path = Storage::disk(MediaItem::DISK)->putFileAs(now()->format('Y/m'), $file, Str::random(32).'.'.$extension);

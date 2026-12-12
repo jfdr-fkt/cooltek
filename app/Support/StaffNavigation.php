@@ -20,40 +20,40 @@ final class StaffNavigation
      */
     public static function for(User $user, int $pendingRequests = 0): array
     {
-        $account = ['title' => 'Account', 'items' => [
-            self::item('alarms.edit', 'Job alarms on this phone', 'Job alarms', 'bell'),
-            self::item('password.edit', 'Change password', 'Password', 'lock', ['password.*']),
+        $account = ['title' => __('Account'), 'items' => [
+            self::item('alarms.edit', __('Job alarms on this phone'), __('Job alarms'), 'bell'),
+            self::item('password.edit', __('Change password'), __('Password'), 'lock', ['password.*']),
         ]];
 
         if (! $user->isAdmin()) {
             return self::withoutMissingRoutes([
-                'tabs' => [self::item('tech.jobs.index', 'My jobs', 'My jobs', 'clipboard', ['tech.jobs.*'])],
+                'tabs' => [self::item('tech.jobs.index', __('My jobs'), __('My jobs'), 'clipboard', ['tech.jobs.*'])],
                 'sections' => [$account],
             ]);
         }
 
         return self::withoutMissingRoutes([
             'tabs' => [
-                self::item('admin.today', 'Today', 'Today', 'home'),
-                self::item('admin.requests.index', 'Requests', 'Requests', 'inbox', ['admin.requests.*', 'admin.bookings.show']) + ['count' => $pendingRequests],
-                self::item('admin.schedule', 'Schedule', 'Schedule', 'calendar'),
+                self::item('admin.today', __('Today'), __('Today'), 'home'),
+                self::item('admin.requests.index', __('Requests'), __('Requests'), 'inbox', ['admin.requests.*', 'admin.bookings.show']) + ['count' => $pendingRequests],
+                self::item('admin.schedule', __('Schedule'), __('Schedule'), 'calendar'),
             ],
             'sections' => [
-                ['title' => 'Bookings', 'items' => [
-                    self::item('admin.bookings.create', 'New booking from a call or Messenger', 'New booking', 'plus'),
-                    self::item('admin.followups.index', 'Follow-up calls', 'Follow-up calls', 'phone', ['admin.followups.*']),
-                    self::item('tech.jobs.index', 'My assigned jobs', 'My jobs', 'clipboard', ['tech.jobs.*']),
+                ['title' => __('Bookings'), 'items' => [
+                    self::item('admin.bookings.create', __('New booking from a call or Messenger'), __('New booking'), 'plus'),
+                    self::item('admin.followups.index', __('Follow-up calls'), __('Follow-up calls'), 'phone', ['admin.followups.*']),
+                    self::item('tech.jobs.index', __('My assigned jobs'), __('My jobs'), 'clipboard', ['tech.jobs.*']),
                 ]],
-                ['title' => 'Shop', 'items' => [
-                    self::item('admin.reports', 'Reports', 'Reports', 'chart', ['admin.reports*']),
-                    self::item('admin.media.index', 'Photos & videos on the website', 'Photos & videos', 'image', ['admin.media.*']),
-                    self::item('admin.flyer', 'QR code for flyers', 'Flyer QR code', 'qr'),
-                    self::item('admin.stickers.index', 'QR stickers for aircons', 'Aircon stickers', 'aircon', ['admin.stickers.*']),
-                    self::item('admin.import', 'Import old customer records', 'Import records', 'upload', ['admin.import*']),
-                    self::item('admin.settings', 'Services, towns and booking days', 'Settings', 'sliders', ['admin.settings*']),
-                    self::item('admin.staff.index', 'Staff accounts', 'Staff', 'users', ['admin.staff.*']),
-                    self::item('admin.data-requests.index', 'Privacy requests', 'Privacy requests', 'shield', ['admin.data-requests.*']),
-                    self::item('admin.activity', 'Activity log', 'Activity log', 'list'),
+                ['title' => __('Shop'), 'items' => [
+                    self::item('admin.reports', __('Reports'), __('Reports'), 'chart', ['admin.reports*']),
+                    self::item('admin.media.index', __('Photos & videos on the website'), __('Photos & videos'), 'image', ['admin.media.*']),
+                    self::item('admin.flyer', __('QR code for flyers'), __('Flyer QR code'), 'qr'),
+                    self::item('admin.stickers.index', __('QR stickers for aircons'), __('Aircon stickers'), 'aircon', ['admin.stickers.*']),
+                    self::item('admin.import', __('Import old customer records'), __('Import records'), 'upload', ['admin.import*']),
+                    self::item('admin.settings', __('Services, towns and booking days'), __('Settings'), 'sliders', ['admin.settings*']),
+                    self::item('admin.staff.index', __('Staff accounts'), __('Staff'), 'users', ['admin.staff.*']),
+                    self::item('admin.data-requests.index', __('Privacy requests'), __('Privacy requests'), 'shield', ['admin.data-requests.*']),
+                    self::item('admin.activity', __('Activity log'), __('Activity log'), 'list'),
                 ]],
                 $account,
             ],

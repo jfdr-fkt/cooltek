@@ -13,7 +13,7 @@
                    id="{{ $prefix }}-{{ $person->user_id }}" @checked(in_array($person->user_id, $selected, true))>
             <label for="{{ $prefix }}-{{ $person->user_id }}" class="choice">
                 <span class="choice-tick" aria-hidden="true"><x-icon name="check" class="h-3.5 w-3.5" /></span>
-                <span>{{ $person->full_name }}@if ($person->role === \App\Enums\UserRole::Admin)<span class="font-normal"> (admin)</span>@endif</span>
+                <span>{{ $person->full_name }}@if ($person->role === \App\Enums\UserRole::Admin)<span class="font-normal"> {{ __('(admin)') }}</span>@endif</span>
             </label>
         </div>
     @endforeach

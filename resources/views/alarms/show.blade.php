@@ -17,8 +17,8 @@
         <div class="flex items-center gap-4">
             <span @class(['alarm-bell', 'is-ringing' => $open && ! $answered]) aria-hidden="true"><x-icon name="bell" class="h-7 w-7" /></span>
             <div class="min-w-0">
-                <p class="text-sm text-slate-600">{{ $booking->scheduled_date->format('l, M j') }}</p>
-                <h1 id="alarm-heading" class="text-2xl leading-tight font-semibold">Job at {{ $booking->timeLabel() }}</h1>
+                <p class="text-sm text-slate-600">{{ $booking->scheduled_date->translatedFormat('l, M j') }}</p>
+                <h1 id="alarm-heading" class="text-2xl leading-tight font-semibold">{{ __('Job at :time', ['time' => $booking->timeLabel()]) }}</h1>
             </div>
         </div>
 
@@ -37,7 +37,7 @@
             </li>
             <li class="flex items-center gap-3">
                 <span class="list-icon"><x-icon name="users" /></span>
-                <span>{{ $booking->technicians->pluck('full_name')->join(', ') ?: 'No technician yet' }}</span>
+                <span>{{ $booking->technicians->pluck('full_name')->join(', ') ?: __('No technician yet') }}</span>
             </li>
         </ul>
 
@@ -51,60 +51,60 @@
             </p>
         @endif
 
-        <a href="{{ $jobUrl }}" class="btn btn-secondary mt-4 w-full">Open the job <x-icon name="arrow-right" /></a>
+        <a href="{{ $jobUrl }}" class="btn btn-secondary mt-4 w-full">{{ __('Open the job') }} <x-icon name="arrow-right" /></a>
     </section>
 
     <x-error-summary class="mt-4" />
 
     @if (! $open)
-        <p class="card mt-4 text-slate-700">This job is {{ strtolower($booking->status->label()) }}, so there is nothing left to answer.</p>
+        <p class="card mt-4 text-slate-700">{{ __('This job is :status, so there is nothing left to answer.', ['status' => mb_strtolower($booking->status->label())]) }}</p>
     @else
-        <h2 class="section-title mt-6">{{ $answered ? 'Change the answer' : 'Answer the alarm' }}</h2>
+        <h2 class="section-title mt-6">{{ $answered ? __('Change the answer') : __('Answer the alarm') }}</h2>
 
         <form method="POST" action="{{ route('alarms.answer', $reminder) }}">
             @csrf
             <input type="hidden" name="response" value="{{ AlarmResponse::OnIt->value }}">
-            <button type="submit" class="btn btn-success btn-lg w-full"><x-icon name="check" /> On it: someone is going</button>
+            <button type="submit" class="btn btn-success btn-lg w-full"><x-icon name="check" /> {{ __('On it: someone is going') }}</button>
         </form>
 
         <details class="card group mt-3" @if ($errors->hasAny(['time', 'note'])) open @endif>
             <summary class="flex cursor-pointer list-none items-center justify-between font-medium">
-                <span class="flex items-center gap-2"><x-icon name="clock" class="text-brand-700" /> Delay to a later time</span>
+                <span class="flex items-center gap-2"><x-icon name="clock" class="text-brand-700" /> {{ __('Delay to a later time') }}</span>
                 <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
             </summary>
             <form method="POST" action="{{ route('alarms.answer', $reminder) }}" class="mt-4 space-y-4">
                 @csrf
                 <input type="hidden" name="response" value="{{ AlarmResponse::Delay->value }}">
                 <div>
-                    <label for="time" class="label">New time</label>
+                    <label for="time" class="label">{{ __('New time') }}</label>
                     <input type="time" id="time" name="time" class="input" step="900" required min="{{ $booking->scheduled_time }}" value="{{ old('time') }}">
                     <x-field-error name="time" />
                 </div>
                 <div>
-                    <label for="note" class="label">Why <span class="font-normal text-slate-600">(to tell the customer)</span></label>
-                    <input type="text" id="note" name="note" class="input" maxlength="150" required placeholder="e.g. previous job is taking longer" value="{{ old('note') }}">
+                    <label for="note" class="label">{{ __('Why') }} <span class="font-normal text-slate-600">{{ __('(to tell the customer)') }}</span></label>
+                    <input type="text" id="note" name="note" class="input" maxlength="150" required placeholder="{{ __('e.g. previous job is taking longer') }}" value="{{ old('note') }}">
                     <x-field-error name="note" />
                 </div>
-                <button type="submit" class="btn btn-primary w-full">Move the job</button>
+                <button type="submit" class="btn btn-primary w-full">{{ __('Move the job') }}</button>
             </form>
         </details>
 
         @if (auth()->user()->isAdmin())
             <details class="card group mt-3" @if ($errors->has('technician_ids') || $errors->has('technician_ids.*')) open @endif>
                 <summary class="flex cursor-pointer list-none items-center justify-between font-medium">
-                    <span class="flex items-center gap-2"><x-icon name="users" class="text-brand-700" /> Send a technician</span>
+                    <span class="flex items-center gap-2"><x-icon name="users" class="text-brand-700" /> {{ __('Send a technician') }}</span>
                     <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
                 </summary>
                 <form method="POST" action="{{ route('alarms.answer', $reminder) }}" class="mt-4 space-y-3">
                     @csrf
                     <input type="hidden" name="response" value="{{ AlarmResponse::SendTech->value }}">
                     <fieldset>
-                        <legend class="label">Who goes</legend>
+                        <legend class="label">{{ __('Who goes') }}</legend>
                         <x-crew-picker :staff="$staff" :selected="old('technician_ids', $crew)" prefix="alarm-crew" />
                     </fieldset>
                     <x-field-error name="technician_ids" />
                     <x-field-error name="technician_ids.*" />
-                    <button type="submit" class="btn btn-primary w-full">Send</button>
+                    <button type="submit" class="btn btn-primary w-full">{{ __('Send') }}</button>
                 </form>
             </details>
         @endif

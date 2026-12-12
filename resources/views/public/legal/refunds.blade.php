@@ -3,9 +3,10 @@
 @section('title', 'Refunds and Cancellations')
 
 @section('content')
-    <article class="prose-legal">
+    <article class="prose-legal" lang="en">
         <h1 class="text-2xl font-semibold">Refunds and Cancellations</h1>
         <p class="text-sm text-slate-600">Last updated: {{ \Carbon\Carbon::parse(config('cooltek.privacy.policy_updated'))->format('F j, Y') }}</p>
+        @include('partials.legal-language')
 
         <h2>Nothing is paid online</h2>
         <p>

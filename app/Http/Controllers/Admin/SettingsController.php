@@ -49,7 +49,7 @@ class SettingsController extends Controller
 
         ActivityLogger::log('settings.service_updated', 'settings', $service->service_type_id, $old, $service->only($fields));
 
-        return back()->with('status', "{$service->type_name} saved.");
+        return back()->with('status', __(':name saved.', ['name' => $service->type_name]));
     }
 
     /** The days of the week customers can book, and the cut-off for next-day requests. */
@@ -60,8 +60,8 @@ class SettingsController extends Controller
             'open_days.*' => ['integer', 'between:1,7', 'distinct'],
             'cutoff_time' => ['required', 'date_format:H:i'],
         ], [
-            'open_days.required' => 'Tick at least one day customers can book.',
-            'open_days.min' => 'Tick at least one day customers can book.',
+            'open_days.required' => __('Tick at least one day customers can book.'),
+            'open_days.min' => __('Tick at least one day customers can book.'),
         ]);
 
         $old = ['open_days' => BookingWindow::openWeekdays(), 'cutoff_time' => BookingWindow::cutoffTime()];
@@ -73,7 +73,7 @@ class SettingsController extends Controller
 
         ActivityLogger::log('settings.booking_days_updated', 'settings', null, $old, ['open_days' => $days, 'cutoff_time' => $data['cutoff_time']]);
 
-        return back()->with('status', 'Booking days saved. Customers can book '.BookingWindow::openDaysLabel().'.');
+        return back()->with('status', __('Booking days saved. Customers can book :days.', ['days' => BookingWindow::openDaysLabel()]));
     }
 
     public function storeArea(Request $request): RedirectResponse
@@ -91,7 +91,7 @@ class SettingsController extends Controller
 
         ActivityLogger::log('settings.area_added', 'settings', $area->area_id, null, $area->only(['area_name', 'servicing_covered']));
 
-        return back()->with('status', "{$area->area_name} added.");
+        return back()->with('status', __(':name added.', ['name' => $area->area_name]));
     }
 
     public function updateArea(Request $request, ServiceArea $area): RedirectResponse
@@ -106,7 +106,7 @@ class SettingsController extends Controller
 
         ActivityLogger::log('settings.area_updated', 'settings', $area->area_id, $old, $area->only(['servicing_covered', 'status']));
 
-        return back()->with('status', "{$area->area_name} saved.");
+        return back()->with('status', __(':name saved.', ['name' => $area->area_name]));
     }
 
     public function storeDayStatus(Request $request): RedirectResponse
@@ -127,7 +127,7 @@ class SettingsController extends Controller
 
         $label = DayLevel::from($data['status'])->markLabel();
 
-        return back()->with('status', CarbonImmutable::parse($data['status_date'])->format('D, M j')." marked {$label}.");
+        return back()->with('status', __(':day marked :level.', ['day' => CarbonImmutable::parse($data['status_date'])->translatedFormat('D, M j'), 'level' => $label]));
     }
 
     public function destroyDayStatus(DayStatus $dayStatus): RedirectResponse
@@ -137,6 +137,6 @@ class SettingsController extends Controller
 
         ActivityLogger::log('settings.day_unmarked', 'settings', $dayStatus->day_status_id, $old, null);
 
-        return back()->with('status', 'Mark removed. The day follows the open days and the daily guides again.');
+        return back()->with('status', __('Mark removed. The day follows the open days and the daily guides again.'));
     }
 }

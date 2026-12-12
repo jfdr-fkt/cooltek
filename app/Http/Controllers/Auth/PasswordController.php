@@ -28,6 +28,6 @@ class PasswordController extends Controller
 
         return redirect()
             ->to($user->isAdmin() ? route('admin.today') : route('tech.jobs.index'))
-            ->with('status', 'Your password was changed.');
+            ->with('status', __('Your password was changed.'));
     }
 }

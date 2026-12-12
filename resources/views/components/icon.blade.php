@@ -18,6 +18,9 @@
         @case('menu')
             <path d="M4 6h16M4 12h16M4 18h16"/>
             @break
+        @case('language')
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9M12 3C9.5 5.5 8.5 8.5 8.5 12s1 6.5 3.5 9"/>
+            @break
         @case('search')
             <circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>
             @break

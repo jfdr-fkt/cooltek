@@ -3,9 +3,10 @@
 @section('title', 'Terms of Service')
 
 @section('content')
-    <article class="prose-legal">
+    <article class="prose-legal" lang="en">
         <h1 class="text-2xl font-semibold">Terms of Service</h1>
         <p class="text-sm text-slate-600">Last updated: {{ \Carbon\Carbon::parse(config('cooltek.privacy.policy_updated'))->format('F j, Y') }}</p>
+        @include('partials.legal-language')
 
         <p>
             These terms apply when you use the Cooltek website to request a service from {{ config('cooltek.business.name') }}

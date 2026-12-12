@@ -7,8 +7,8 @@
 --}}
 @php
     $oldArea = $areas->firstWhere('area_id', (int) old('area_id'));
-    $town = ['House no., street or purok, landmark', 'e.g. Purok 3, near the chapel'];
-    $full = ['Full address', 'House no., street, barangay, town and province'];
+    $town = [__('House no., street or purok, landmark'), __('e.g. Purok 3, near the chapel')];
+    $full = [__('Full address'), __('House no., street, barangay, town and province')];
     [$label, $placeholder] = $oldArea && $oldArea->barangays->isEmpty() ? $full : $town;
 @endphp
 
