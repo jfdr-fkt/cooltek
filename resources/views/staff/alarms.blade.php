@@ -97,9 +97,6 @@
             </div>
         @endif
 
-        {{-- iPhones only get alarms from the installed app; the card says how. --}}
-        @include('partials.install-app', ['class' => 'mt-4'])
-
         <h2 class="section-title mt-6">{{ __('Make it hard to miss') }}</h2>
         <div class="card space-y-3">
             <p>{{ __('With Cooltek open on screen, an alarm also sounds a loud siren until you answer.') }}</p>

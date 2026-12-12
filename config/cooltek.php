@@ -118,12 +118,6 @@ return [
         ],
     ],
 
-    'staff_app' => [
-        // Where staff download the Cooltek Staff Android app (an https link to the APK). Empty
-        // until it is published; the pages then offer the installable web app instead.
-        'download_url' => env('STAFF_APP_URL', ''),
-    ],
-
     'stickers' => [
         // QR stickers for aircons: one printed sheet (A4 or letter) holds 3 x 8 stickers of 63 x 32 mm.
         'per_sheet' => 24,

@@ -134,8 +134,7 @@ DB_PASSWORD=$(openssl rand -hex 24)
 DB_ROOT_PASSWORD=$(openssl rand -hex 24)
 FCM_CREDENTIALS=$fcm
 
-# Optional: link to the staff app's APK, and the business details shown to customers.
-STAFF_APP_URL=
+# Optional: the business details shown to customers.
 BUSINESS_PHONE=
 BUSINESS_EMAIL=
 BUSINESS_MESSENGER_URL=

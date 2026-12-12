@@ -82,6 +82,7 @@ class Booking extends Model
             'scheduled_time' => TimeOnly::class,
             'units_count' => 'integer',
             'created_at' => 'immutable_datetime',
+            'admins_notified_at' => 'immutable_datetime',
         ];
     }
 

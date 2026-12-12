@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('cooltek:ring-alarms')]
-#[Description('Send the job alarms that are due, and the coming ones to the staff apps (runs every minute)')]
+#[Description('Send the job alarms that are due, the coming ones to the staff apps, and new booking requests to the admins (runs every minute)')]
 class RingJobAlarms extends Command
 {
     public function handle(AlarmService $alarms): int
@@ -24,6 +24,12 @@ class RingJobAlarms extends Command
 
         if ($phones > 0) {
             $this->components->info("Coming alarms sent to {$phones} staff ".str('app')->plural($phones).'.');
+        }
+
+        $requests = $alarms->tellAdminsAboutNewRequests();
+
+        if ($requests > 0) {
+            $this->components->info("{$requests} new booking ".str('request')->plural($requests)." sent to the admins' phones.");
         }
 
         return self::SUCCESS;

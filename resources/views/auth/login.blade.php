@@ -46,7 +46,5 @@
         </form>
 
         <p class="mt-5 text-center text-slate-600">{{ __('Forgot it? Ask the admin to reset it.') }}</p>
-
-        @include('partials.install-app', ['class' => 'mt-6'])
     </div>
 @endsection

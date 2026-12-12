@@ -12,23 +12,32 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * S5 Booking Requests: pending requests and the waiting list, oldest first
- * (the order they were received), each with a warning when the day asked for is full or not available.
+ * S5 Booking Requests: pending requests and the waiting list, each with a warning when the day asked
+ * for is full or not available. Oldest first by default, so the customer who has waited longest is
+ * answered first; staff can also sort newest first or by the day the customer wants.
  */
 class RequestController extends Controller
 {
+    /** The ways the list can be sorted (?sort=), the first being the default. */
+    public const SORTS = ['oldest', 'newest', 'day'];
+
     public function index(Request $request, AvailabilityService $availability): View
     {
         $tab = $request->query('tab') === 'waitlist' ? 'waitlist' : 'pending';
         $status = $tab === 'waitlist' ? BookingStatus::Waitlisted : BookingStatus::Pending;
+        $sort = in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : self::SORTS[0];
 
-        $requests = Booking::query()
+        $query = Booking::query()
             ->with(['customer:customer_id,full_name', 'services', 'area:area_id,area_name'])
-            ->status($status)
-            ->orderBy('created_at')
-            ->orderBy('booking_id')
-            ->paginate(15)
-            ->withQueryString();
+            ->status($status);
+
+        match ($sort) {
+            'newest' => $query->orderByDesc('created_at')->orderByDesc('booking_id'),
+            'day' => $query->orderBy('preferred_date')->orderBy('created_at')->orderBy('booking_id'),
+            default => $query->orderBy('created_at')->orderBy('booking_id'),
+        };
+
+        $requests = $query->paginate(15)->withQueryString();
 
         // One availability calculation for all days on this page (no query per card). Each request
         // is tagged when its day is Full or Not available for any of its services.
@@ -54,6 +63,7 @@ class RequestController extends Controller
 
         return view('admin.requests.index', [
             'tab' => $tab,
+            'sort' => $sort,
             'requests' => $requests,
             'levels' => $levels,
             'pendingCount' => (int) ($counts[BookingStatus::Pending->value] ?? 0),

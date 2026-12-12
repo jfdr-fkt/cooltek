@@ -888,35 +888,11 @@ function initAlarmListener() {
 }
 
 /*
- * "Install the app" ([data-install]): shown when the browser offers to install (Android, computers),
- * or with the Share steps on an iPhone; hidden once Cooltek runs as an installed app.
+ * The site offers no app: the shop hands its staff the Cooltek Staff app directly. The browser's
+ * own "Install" banner is held back too; its menu can still add Cooltek to the Home Screen.
  */
-function initInstallPrompt() {
-    const boxes = [...document.querySelectorAll('[data-install]')];
-    if (!boxes.length) return;
-    const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    if (installed) return;
-    let offer = null;
-    const show = (part) => boxes.forEach((box) => {
-        box.hidden = false;
-        box.querySelector(part)?.removeAttribute('hidden');
-    });
-
-    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) show('[data-install-ios]');
-
-    window.addEventListener('beforeinstallprompt', (event) => {
-        event.preventDefault();
-        offer = event;
-        show('[data-install-button]');
-    });
-    window.addEventListener('appinstalled', () => boxes.forEach((box) => (box.hidden = true)));
-    document.addEventListener('click', async (event) => {
-        if (!(event.target instanceof Element) || !event.target.closest('[data-install-button]') || !offer) return;
-        offer.prompt();
-        const { outcome } = await offer.userChoice;
-        offer = null;
-        if (outcome === 'accepted') boxes.forEach((box) => (box.hidden = true));
-    });
+function holdBackInstallBanner() {
+    window.addEventListener('beforeinstallprompt', (event) => event.preventDefault());
 }
 
 /*
@@ -1178,7 +1154,7 @@ function initPushControls() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
         button.hidden = true;
         say(iphone && !installed
-            ? t('On an iPhone, add Cooltek Staff to the Home Screen first (steps below), then open it from there.')
+            ? t('On an iPhone, tap Share, then Add to Home Screen. Open Cooltek Staff from there to turn on alarms.')
             : t('This browser cannot receive alarms. Use Chrome on Android, or Cooltek Staff from an iPhone Home Screen.'));
         return;
     }
@@ -1633,6 +1609,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initHoldButtons();
     initHaptics();
     initAlarmListener();
-    initInstallPrompt();
+    holdBackInstallBanner();
     initStaffApp();
 });

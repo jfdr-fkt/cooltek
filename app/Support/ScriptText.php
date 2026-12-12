@@ -29,7 +29,7 @@ class ScriptText
         ':count settings left.',
         'This phone also keeps your next job alarm, so it rings even when the internet is slow.',
         'This phone also keeps your next :count job alarms, so they ring even when the internet is slow.',
-        'On an iPhone, add Cooltek Staff to the Home Screen first (steps below), then open it from there.',
+        'On an iPhone, tap Share, then Add to Home Screen. Open Cooltek Staff from there to turn on alarms.',
         'This browser cannot receive alarms. Use Chrome on Android, or Cooltek Staff from an iPhone Home Screen.',
         'Notifications are blocked for this site. Allow them in the browser settings, then come back.',
         'Alarms need permission to show notifications. Tap the button again and choose Allow.',

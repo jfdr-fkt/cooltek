@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
  * The Cooltek Staff Android app: a native shell that opens the staff pages and rings job alarms
  * itself. It adds a marker to its user agent so pages can show the app's own settings instead of
  * the browser's. The marker only changes what is shown, never what anyone is allowed to do.
+ *
+ * The website does not offer the app for download: the shop hands the APK to its staff directly.
  */
 class StaffApp
 {
@@ -29,22 +31,6 @@ class StaffApp
         $request ??= request();
 
         return str_contains((string) $request->userAgent(), self::USER_AGENT_MARKER);
-    }
-
-    /** Is this an Android phone's browser (where the app can be installed)? */
-    public static function onAndroid(?Request $request = null): bool
-    {
-        $request ??= request();
-
-        return str_contains((string) $request->userAgent(), 'Android') && ! self::inApp($request);
-    }
-
-    /** Where the Android app (APK) can be downloaded, or null when it is not published yet. */
-    public static function downloadUrl(): ?string
-    {
-        $url = (string) config('cooltek.staff_app.download_url');
-
-        return str_starts_with($url, 'https://') ? $url : null;
     }
 
     /**

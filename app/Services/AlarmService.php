@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AlarmResponse;
+use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\RecordStatus;
 use App\Enums\ReminderStatus;
@@ -34,6 +35,9 @@ use Illuminate\Support\Traits\Localizable;
  *
  * Once someone is on a job, the crew's phones show it as a Live Update (updateLive): on Android 16,
  * a chip at the top of the screen, or the phone's island where its maker supports them.
+ *
+ * The same phones also hear about customers' new booking requests (tellAdminsAboutNewRequests):
+ * administrators only, as a plain notification that does not ring.
  */
 class AlarmService
 {
@@ -58,6 +62,9 @@ class AlarmService
 
     /** A job someone is on stays on the crew's phones this long past its time if nobody starts it. */
     private const LIVE_GRACE_MINUTES = 90;
+
+    /** New booking requests are announced to the administrators' phones only this long after they came in. */
+    private const NEW_REQUEST_MINUTES = 30;
 
     public function __construct(
         private readonly PushSender $push,
@@ -294,6 +301,40 @@ class AlarmService
     }
 
     /**
+     * A customer's new booking request (from the website) reaches the administrators' phones as a
+     * plain notification, so a request sent at night is seen without opening Cooltek. Runs with the
+     * alarms, every minute: one notification for whatever came in since, replacing the last one.
+     * Requests older than NEW_REQUEST_MINUTES are never announced (no burst after a long sleep), and
+     * neither are ones already answered. Returns the number of requests announced.
+     */
+    public function tellAdminsAboutNewRequests(?CarbonImmutable $now = null): int
+    {
+        $now ??= CarbonImmutable::now();
+
+        $requests = Booking::query()
+            ->with(['services', 'area:area_id,area_name'])
+            ->status(BookingStatus::Pending)
+            ->where('source', BookingSource::Link)
+            ->whereNull('admins_notified_at')
+            ->where('created_at', '>=', $now->subMinutes(self::NEW_REQUEST_MINUTES))
+            ->orderBy('booking_id')
+            ->get();
+
+        if ($requests->isEmpty()) {
+            return 0;
+        }
+
+        // Marked before sending: a slow or failing phone never makes a request announced twice.
+        Booking::query()->whereKey($requests->modelKeys())->update(['admins_notified_at' => $now]);
+
+        foreach (User::active()->where('role', UserRole::Admin)->get() as $admin) {
+            $this->deliver($admin, $this->withLocale($this->languageOf($admin), fn (): array => $this->newRequestsMessage($requests)));
+        }
+
+        return $requests->count();
+    }
+
+    /**
      * The alarm page for a job the phone rang for by itself (a backup alarm). It is this job
      * time's alarm: this person's own if one rang for them, else anyone's. When none was recorded
      * (the server's alarm never went out), the ring is recorded now, for this person. Null when the
@@ -492,6 +533,31 @@ class AlarmService
         ActivityLogger::log('booking.delayed', 'bookings', $booking->booking_id, ['scheduled_time' => $old], ['scheduled_time' => $time], $user);
 
         return $time;
+    }
+
+    /**
+     * "New booking request": the services, town and day for one; how many for several. No customer
+     * name, since it shows on a locked phone.
+     *
+     * @param  Collection<int, Booking>  $requests
+     * @return array{title: string, body: string, url: string, tag: string}
+     */
+    private function newRequestsMessage(Collection $requests): array
+    {
+        $booking = $requests->first();
+
+        return [
+            'title' => $requests->count() === 1 ? __('New booking request') : __(':count new booking requests', ['count' => $requests->count()]),
+            'body' => $requests->count() === 1
+                ? __(':services in :town, for :day.', [
+                    'services' => $booking->services->pluck('type_name')->join(' + '),
+                    'town' => $booking->area->area_name,
+                    'day' => $booking->preferred_date->translatedFormat('D, M j'),
+                ])
+                : __('Open Requests to answer them.'),
+            'url' => route('admin.requests.index'),
+            'tag' => 'new-requests',
+        ];
     }
 
     /** Technicians just sent to a job hear about it on their phone. */
