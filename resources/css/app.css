@@ -505,6 +505,27 @@
         @apply mt-2 rounded-xl bg-cool-50 p-3.5 ring-1 ring-cool-100;
     }
 
+    /*
+     * "Pin my house" map (components/location-pin, resources/js/pin-map.js). The pin stays in the middle
+     * and the map moves under it, which is easier with a finger than dragging a small marker. isolate keeps
+     * the map's own layers (z-index up to 1000) under the sticky header.
+     */
+    .pin-frame {
+        @apply relative isolate overflow-hidden rounded-2xl ring-1 ring-line;
+    }
+
+    .pin-map {
+        @apply h-72 w-full;
+    }
+
+    .pin-marker {
+        @apply pointer-events-none absolute top-1/2 left-1/2 z-[1100] h-10 w-10 -translate-x-1/2 -translate-y-full text-rose-600 drop-shadow-md transition-opacity duration-150;
+    }
+
+    [data-pinned='0'] .pin-marker {
+        @apply opacity-60;
+    }
+
     .peer:focus-visible + .choice,
     .peer:focus-visible + .option,
     .peer:focus-visible + .day {
@@ -1246,6 +1267,20 @@
             }
         }
     }
+}
+
+/*
+ * Leaflet's own stylesheet (loaded with the booking map) is not in a layer, so it outranks everything
+ * in the layers above; these overrides stay outside them. Leaflet blends tiles with plus-lighter, which
+ * draws a bright hairline where two tiles overlap by a fraction of a pixel. Plain tiles on OpenStreetMap's
+ * land colour show neither that line nor a gap.
+ */
+.pin-map.leaflet-container {
+    background: #f2efe9;
+}
+
+.pin-frame .pin-map img.leaflet-tile {
+    mix-blend-mode: normal;
 }
 
 /*

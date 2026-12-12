@@ -28,7 +28,7 @@ class PrivacyTest extends TestCase
     {
         $this->seedReferenceData();
         $customer = Customer::factory()->create(['contact_number' => '09171234567', 'full_name' => 'Maria Santos']);
-        $booking = Booking::factory()->create(['customer_id' => $customer->customer_id, 'problem_description' => 'Noisy unit']);
+        $booking = Booking::factory()->create(['customer_id' => $customer->customer_id, 'problem_description' => 'Noisy unit', 'location_pin' => '7.447812,125.807713']);
         $sticker = UnitSticker::issue(AcUnit::create(['customer_id' => $customer->customer_id, 'brand' => 'Daikin', 'model' => '1HP']), 1);
 
         $this->post(route('data-requests.store'), [
@@ -60,6 +60,7 @@ class PrivacyTest extends TestCase
         $this->assertNull($customer->contact_number);
         $this->assertNull($customer->address);
         $this->assertNull($booking->fresh()->problem_description);
+        $this->assertNull($booking->fresh()->pin());
         $this->assertDatabaseHas('bookings', ['booking_id' => $booking->booking_id]); // job record kept for counts
 
         // An anonymized customer can no longer be found by the old number.

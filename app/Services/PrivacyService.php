@@ -30,6 +30,7 @@ class PrivacyService
             Booking::whereIn('booking_id', $bookingIds)->get()->each(function (Booking $booking) {
                 $booking->forceFill([
                     'service_address' => '[removed on request]',
+                    'location_pin' => null,
                     'barangay_id' => null,
                     'problem_description' => null,
                 ])->save();

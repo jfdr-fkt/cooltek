@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\BookingStatus;
 use App\Enums\WarrantyType;
+use App\Models\ActivityLog;
 use App\Models\AcUnit;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -217,6 +218,83 @@ class BookingWorkflowTest extends TestCase
         // After 5 PM too: staff know the day's plan, so today and tomorrow stay open for them.
         $this->post(route('admin.bookings.store'), $form(CarbonImmutable::today()))->assertSessionHasNoErrors();
         $this->assertSame('Purok 5, Gredu (Pob.), Panabo City, Davao del Norte', Booking::sole()->fullAddress());
+    }
+
+    public function test_staff_can_pin_a_booking_and_the_job_pages_lead_to_the_pin(): void
+    {
+        $cleaning = $this->service('Cleaning')->service_type_id;
+
+        $this->actingAs($this->admin)->get(route('admin.bookings.create'))->assertOk()->assertSee('data-pin-paste', false);
+        $this->post(route('admin.bookings.store'), [
+            'source' => 'messenger',
+            'services' => [$cleaning],
+            'units' => [$cleaning => 1],
+            'area_id' => $this->area('Tagum')->area_id,
+            'barangay_id' => $this->barangay('Tagum', 'Apokon')->barangay_id,
+            'preferred_date' => CarbonImmutable::today()->format('Y-m-d'),
+            'full_name' => 'Pedro Penduko',
+            'contact_number' => '09181234567',
+            'service_address' => 'Purok 5',
+            'pin_lat' => '7.447812',
+            'pin_lng' => '125.807713',
+            'consent_verbal' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $pinned = Booking::sole();
+        $pinned->forceFill(['status' => BookingStatus::Scheduled, 'scheduled_date' => CarbonImmutable::today(), 'scheduled_time' => '09:00'])->save();
+        $pinned->technicians()->attach($this->tech->user_id, ['assigned_at' => now()]);
+        $unpinned = Booking::factory()->scheduledOn(CarbonImmutable::today(), '13:00', BookingStatus::Scheduled)->assignedTo($this->tech)->create();
+
+        $this->get(route('admin.bookings.show', $pinned))
+            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=7.447812,125.807713', false)
+            ->assertSee('Pinned on the map');
+
+        $this->actingAs($this->tech);
+        $this->get(route('tech.jobs.show', $pinned))
+            ->assertSee('https://www.google.com/maps/dir/?api=1&amp;destination=7.447812,125.807713', false)
+            ->assertSee('Pinned on the map');
+        // Without a pin, Google Maps searches for the typed address, as before.
+        $this->get(route('tech.jobs.show', $unpinned))
+            ->assertSee(e('https://www.google.com/maps/search/?api=1&query='.urlencode($unpinned->mapsQuery())), false)
+            ->assertDontSee('Pinned on the map');
+    }
+
+    public function test_admin_can_set_move_and_remove_the_pin_of_a_booking(): void
+    {
+        $booking = Booking::factory()->create();
+
+        $this->actingAs($this->admin)->get(route('admin.bookings.show', $booking))->assertOk()->assertSee('Set map pin');
+
+        $this->post(route('admin.bookings.pin', $booking), ['pin_lat' => '7.447812', 'pin_lng' => '125.807713'])
+            ->assertRedirect(route('admin.bookings.show', $booking));
+        $this->assertSame('7.447812,125.807713', $booking->fresh()->pin()->toStored());
+        $this->get(route('admin.bookings.show', $booking))->assertSee('Change map pin')->assertSee('Pinned on the map');
+
+        $this->post(route('admin.bookings.pin', $booking), ['pin_lat' => '35.6812', 'pin_lng' => '139.7671'])->assertSessionHasErrors(['pin_lat', 'pin_lng']);
+        $this->assertSame('7.447812,125.807713', $booking->fresh()->pin()->toStored());
+
+        $this->post(route('admin.bookings.pin', $booking), ['pin_lat' => '', 'pin_lng' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($booking->fresh()->pin());
+
+        // The log says the pin changed, never where it is.
+        $logged = ActivityLog::where('action', 'booking.pin_changed')->get();
+        $this->assertCount(2, $logged);
+        $this->assertStringNotContainsString('7.447', $logged->toJson());
+    }
+
+    public function test_only_admins_set_a_pin_and_only_on_open_bookings(): void
+    {
+        $booking = Booking::factory()->scheduledOn(CarbonImmutable::today(), '10:00', BookingStatus::Scheduled)->assignedTo($this->tech)->create();
+        $pin = ['pin_lat' => '7.447812', 'pin_lng' => '125.807713'];
+
+        $this->actingAs($this->tech)->post(route('admin.bookings.pin', $booking), $pin)->assertForbidden();
+
+        $closed = Booking::factory()->status(BookingStatus::Completed)->create();
+        $this->actingAs($this->admin)->get(route('admin.bookings.show', $closed))->assertDontSee('Set map pin');
+        $this->post(route('admin.bookings.pin', $closed), $pin)->assertSessionHas('error');
+
+        $this->assertNull($booking->fresh()->pin());
+        $this->assertNull($closed->fresh()->pin());
     }
 
     public function test_invalid_status_change_is_refused(): void

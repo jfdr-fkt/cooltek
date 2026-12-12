@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The Content Security Policy only allows scripts and styles from this site
  * (plus a per-request nonce). There are no inline scripts, no CDNs and no
- * third-party trackers, so the policy can stay strict.
+ * third-party trackers, so the policy can stay strict. The only outside
+ * source is pictures from the map tile server (the booking map).
  */
 class SecurityHeaders
 {
@@ -26,8 +27,10 @@ class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            // browsing-topics: no ad-interest tracking (it replaced the retired interest-cohort, which browsers now warn about).
-            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+            // geolocation=(self): "Use my location" on the booking map; the phone still asks the person first.
+            // No ad-interest (Topics) entry: the site runs no ad or tracking scripts that could read it, and browsers
+            // without that feature (Edge) log every page that names it as an error.
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()',
             'Cross-Origin-Opener-Policy' => 'same-origin',
             'Cross-Origin-Resource-Policy' => 'same-origin',
         ];
@@ -77,7 +80,7 @@ class SecurityHeaders
             "default-src 'self'",
             'script-src '.implode(' ', $script),
             'style-src '.implode(' ', $style),
-            "img-src 'self' data:",
+            "img-src 'self' data: ".$this->mapTileOrigin(),
             "font-src 'self'",
             'connect-src '.implode(' ', $connect),
             "form-action 'self'",
@@ -92,5 +95,13 @@ class SecurityHeaders
         }
 
         return implode('; ', $directives);
+    }
+
+    /** The one outside host allowed to send pictures: the map tiles of the booking map (config cooltek.map.tiles). */
+    private function mapTileOrigin(): string
+    {
+        $url = parse_url((string) config('cooltek.map.tiles'));
+
+        return 'https://'.($url['host'] ?? 'tile.openstreetmap.org');
     }
 }

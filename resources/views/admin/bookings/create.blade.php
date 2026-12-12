@@ -72,6 +72,8 @@
 
             <x-address-field :areas="$areas" />
 
+            <x-location-pin :areas="$areas" staff />
+
             <div>
                 <label for="problem_description" class="label">{{ __('Notes') }} <span class="font-normal text-slate-600">{{ __('(optional)') }}</span></label>
                 <textarea id="problem_description" name="problem_description" class="input" rows="2" maxlength="1000">{{ old('problem_description') }}</textarea>

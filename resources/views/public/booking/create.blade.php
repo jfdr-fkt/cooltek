@@ -31,7 +31,7 @@
             $stepFields = [
                 ['services', 'services.*', 'units', 'units.*', 'area_id'],
                 ['preferred_date'],
-                ['full_name', 'contact_number', 'barangay_id', 'service_address', 'problem_description', 'consent', 'form'],
+                ['full_name', 'contact_number', 'barangay_id', 'service_address', 'pin_lat', 'pin_lng', 'problem_description', 'consent', 'form'],
             ];
             $startStep = collect($stepFields)->search(fn (array $fields): bool => $errors->hasAny($fields)) ?: 0;
         @endphp
@@ -189,6 +189,8 @@
                 <x-barangay-select :areas="$areas" />
 
                 <x-address-field :areas="$areas" autocomplete="street-address" />
+
+                <x-location-pin :areas="$areas" />
 
                 <div>
                     <label for="problem_description" class="label">{{ __('Problem') }} <span class="font-normal text-slate-600">{{ __('(optional)') }}</span></label>

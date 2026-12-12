@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Auth;
 class ActivityLogger
 {
     private const SENSITIVE_KEYS = [
-        'password', 'password_hash', 'contact_number', 'address', 'service_address',
+        'password', 'password_hash', 'contact_number', 'address', 'service_address', 'location_pin',
         'payment_reference', 'push_subscription', 'details', 'full_name',
     ];
 

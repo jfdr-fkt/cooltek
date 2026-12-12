@@ -13,6 +13,7 @@ use App\Models\Customer;
 use App\Models\JobReport;
 use App\Models\ServiceType;
 use App\Models\User;
+use App\Support\MapPin;
 use App\Support\ReferenceCode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ class BookingService
      * number is the unit owner's. Nothing the customer sees depends on it, so the sticker cannot be
      * used to find out whose number it is.
      *
-     * @param  array{services: array<int, int>, area_id: int, barangay_id?: ?int, preferred_date: string, full_name: string, contact_number: string, service_address: string, problem_description?: ?string}  $data  services is [service_type_id => units]
+     * @param  array{services: array<int, int>, area_id: int, barangay_id?: ?int, preferred_date: string, full_name: string, contact_number: string, service_address: string, location_pin?: ?string, problem_description?: ?string}  $data  services is [service_type_id => units]
      */
     public function createRequest(array $data, BookingSource $source, ?User $staff = null, ?AcUnit $unit = null): Booking
     {
@@ -65,6 +66,7 @@ class BookingService
                 'barangay_id' => $data['barangay_id'] ?? null,
                 'source' => $source,
                 'service_address' => $data['service_address'],
+                'location_pin' => $data['location_pin'] ?? null,
                 'preferred_date' => $data['preferred_date'],
                 'units_count' => array_sum($data['services']),
                 'problem_description' => $data['problem_description'] ?? null,
@@ -170,6 +172,29 @@ class BookingService
             $booking->save();
 
             ActivityLogger::log('booking.rescheduled', 'bookings', $booking->booking_id, $old, $this->snapshot($booking), $admin);
+
+            return $booking;
+        });
+    }
+
+    /**
+     * Set, move or remove ($pin = null) the map pin of a booking that is still to be done. The log
+     * records that the pin changed, never where it is (the place is personal data).
+     */
+    public function setPin(Booking $booking, ?MapPin $pin, User $admin): Booking
+    {
+        return DB::transaction(function () use ($booking, $pin, $admin) {
+            $booking = $this->lock($booking);
+
+            if ($booking->status->isFinal()) {
+                throw new BookingActionException(__('This booking is closed, so its map pin can no longer be changed.'));
+            }
+
+            $hadPin = $booking->pin() !== null;
+            $booking->location_pin = $pin?->toStored();
+            $booking->save();
+
+            ActivityLogger::log('booking.pin_changed', 'bookings', $booking->booking_id, ['pinned' => $hadPin], ['pinned' => $pin !== null], $admin);
 
             return $booking;
         });

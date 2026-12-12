@@ -26,6 +26,12 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
         $this->assertStringContainsString("object-src 'none'", $csp);
         $this->assertStringNotContainsString('unsafe-eval', $csp);
+        // The only outside source: map pictures for the booking map. Location only for this site, after the phone asks.
+        $this->assertStringContainsString("img-src 'self' data: https://tile.openstreetmap.org;", $csp);
+        $this->assertStringContainsString('geolocation=(self)', $response->headers->get('Permissions-Policy'));
+        $this->assertStringContainsString('camera=()', $response->headers->get('Permissions-Policy'));
+        // Only features every browser knows, so none logs a header error on every page.
+        $this->assertStringNotContainsString('browsing-topics', $response->headers->get('Permissions-Policy'));
         $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\/=]+'/", $csp);
     }
 

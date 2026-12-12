@@ -52,6 +52,30 @@ return [
         'max_form_minutes' => 120,
     ],
 
+    // The optional "pin my house" map on the booking forms (App\Support\MapPin).
+    'map' => [
+        // OpenStreetMap's own tiles: free with the credit shown on the map, for a site of this size.
+        // The Content Security Policy allows pictures from this host only.
+        'tiles' => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        'attribution' => '© OpenStreetMap',
+
+        // Where the map opens before a pin is set: about the middle of the town picked (by area_name),
+        // else the shop's area. Only a starting view; the customer moves the map onto their house.
+        'start' => [7.4479, 125.8077],
+        'towns' => [
+            'Tagum' => [7.4479, 125.8077],
+            'Mawab' => [7.5064, 125.9253],
+            'Panabo' => [7.3075, 125.6836],
+            'Tibungco (Bunawan)' => [7.1990, 125.6400],
+            'Maco' => [7.3622, 125.8550],
+            'Pantukan' => [7.1273, 125.8988],
+            'Mabini' => [7.2990, 125.8590],
+        ],
+
+        // A pin must be inside the Philippines: [south, west, north, east].
+        'bounds' => [4.5, 116.0, 21.5, 127.0],
+    ],
+
     'alarms' => [
         // The first phone alarm rings this many minutes before a job's time...
         'lead_minutes' => 30,
@@ -141,7 +165,7 @@ return [
         'retention_years' => (int) env('PRIVACY_RETENTION_YEARS', 5),
         // Confirm with client: how many days the shop takes to act on a privacy request.
         'response_days' => (int) env('PRIVACY_RESPONSE_DAYS', 15),
-        'policy_updated' => '2026-12-12',
+        'policy_updated' => '2026-12-13',
         'minimum_age' => 18,
     ],
 

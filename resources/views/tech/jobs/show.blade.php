@@ -14,7 +14,6 @@
     // asks, as for any other unit.
     $isInstall = $booking->isInstallationOnly();
     $phone = $booking->customer->contact_number;
-    $mapsQuery = urlencode($booking->mapsQuery());
     $canStart = $canWork && in_array($status, [BookingStatus::Scheduled, BookingStatus::Confirmed, BookingStatus::Delayed], true);
     $canReport = $canWork && $status === BookingStatus::InProgress;
 @endphp
@@ -42,6 +41,9 @@
                 <span class="min-w-0">
                     <span class="block">{{ $booking->service_address }}</span>
                     <span class="block text-sm text-slate-600">{{ collect([$booking->barangay?->barangay_name, $booking->area->locality ?? $booking->area->area_name])->filter()->join(', ') }}</span>
+                    @if ($booking->pin())
+                        <span class="block text-sm font-medium text-emerald-800">{{ __('Pinned on the map: Directions lead to the exact place.') }}</span>
+                    @endif
                 </span>
             </li>
             @if ($booking->technicians->count() > 1)
@@ -57,7 +59,7 @@
                 @if ($phone)
                     <a href="tel:{{ $phone }}" class="btn btn-primary"><x-icon name="phone" /> {{ __('Call') }}<span class="sr-only"> {{ PhoneNumber::format($phone) }}</span></a>
                 @endif
-                <a href="https://www.google.com/maps/search/?api=1&query={{ $mapsQuery }}" @class(['btn btn-secondary', 'col-span-2' => ! $phone]) target="_blank" rel="noopener noreferrer">
+                <a href="{{ $booking->directionsUrl() }}" @class(['btn btn-secondary', 'col-span-2' => ! $phone]) target="_blank" rel="noopener noreferrer">
                     <x-icon name="map-pin" /> {{ __('Directions') }}<span class="sr-only"> {{ __('(opens Google Maps in a new tab)') }}</span>
                 </a>
             </div>

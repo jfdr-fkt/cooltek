@@ -116,6 +116,40 @@ function initServiceHelper() {
     });
 }
 
+/*
+ * "Pin my house on the map" (components/location-pin). The map and its library are fetched the first
+ * time it is opened (pin-map.js), so the booking page stays as light as before for everyone else.
+ */
+function initPinPickers() {
+    document.querySelectorAll('[data-pin-picker]').forEach((picker) => {
+        const button = picker.querySelector('[data-pin-open]');
+        const label = picker.querySelector('[data-pin-open-label]');
+        const panel = picker.querySelector('[data-pin-panel]');
+        let map = null;
+
+        button.addEventListener('click', () => {
+            const opening = panel.hidden;
+            panel.hidden = !opening;
+            button.setAttribute('aria-expanded', String(opening));
+            label.textContent = opening ? picker.dataset.textClose : picker.dataset.pinned === '1' ? picker.dataset.textChange : picker.dataset.textOpen;
+            if (!opening) return;
+
+            if (map) {
+                // The panel was hidden, so the map measures itself again.
+                map.then((loaded) => loaded?.invalidateSize());
+                return;
+            }
+            map = import('./pin-map.js')
+                .then(({ createPinMap }) => createPinMap(picker))
+                .catch(() => {
+                    picker.querySelector('[data-pin-status]').textContent = picker.dataset.textFailed;
+                    map = null;
+                    return null;
+                });
+        });
+    });
+}
+
 const THEME_KEY = 'cooltek_theme';
 
 /*
@@ -1584,6 +1618,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPrintButtons();
     initServicePickers();
     initServiceHelper();
+    initPinPickers();
     initBarangayPickers();
     initDayPicker();
     initWizard();

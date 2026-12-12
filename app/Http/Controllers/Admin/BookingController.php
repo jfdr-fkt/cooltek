@@ -6,6 +6,7 @@ use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ConfirmBookingRequest;
+use App\Http\Requests\Admin\SetBookingPinRequest;
 use App\Http\Requests\Admin\StoreManualBookingRequest;
 use App\Models\Booking;
 use App\Models\ServiceArea;
@@ -18,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Booking detail and decisions (F3): confirm, waitlist, decline, cancel, assign, reschedule. */
+/** Booking detail and decisions (F3): confirm, waitlist, decline, cancel, assign, reschedule, and the map pin. */
 class BookingController extends Controller
 {
     public function __construct(private readonly BookingService $bookings) {}
@@ -99,6 +100,15 @@ class BookingController extends Controller
         $this->bookings->assign($booking, $crew, $request->user());
 
         return back()->with('status', trans_choice('Technician assigned to :code.|:count technicians assigned to :code.', count($crew), ['code' => $booking->reference_code]));
+    }
+
+    public function pin(SetBookingPinRequest $request, Booking $booking): RedirectResponse
+    {
+        $pin = $request->pin();
+        $this->bookings->setPin($booking, $pin, $request->user());
+
+        return redirect()->route('admin.bookings.show', $booking)
+            ->with('status', $pin ? __('Map pin saved. Map and Directions now open the exact place.') : __('Map pin removed.'));
     }
 
     public function waitlist(Request $request, Booking $booking): RedirectResponse

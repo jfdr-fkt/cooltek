@@ -7,6 +7,7 @@ use App\Casts\TimeOnly;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Services\AlarmService;
+use App\Support\MapPin;
 use Carbon\CarbonImmutable;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,6 +49,7 @@ class Booking extends Model
         'unit_id',
         'source',
         'service_address',
+        'location_pin',
         'preferred_date',
         'scheduled_date',
         'scheduled_time',
@@ -56,7 +58,7 @@ class Booking extends Model
         'admin_note',
     ];
 
-    protected $hidden = ['service_address'];
+    protected $hidden = ['service_address', 'location_pin'];
 
     /** The crew's Live Update follows the job: started, done, moved or cancelled (AlarmService::updateLive). */
     protected static function booted(): void
@@ -74,6 +76,7 @@ class Booking extends Model
             'status' => BookingStatus::class,
             'source' => BookingSource::class,
             'service_address' => 'encrypted',
+            'location_pin' => 'encrypted',
             'preferred_date' => DateOnly::class,
             'scheduled_date' => DateOnly::class,
             'scheduled_time' => TimeOnly::class,
@@ -213,6 +216,24 @@ class Booking extends Model
     public function mapsQuery(): string
     {
         return $this->fullAddress().', Philippines';
+    }
+
+    /** The exact place pinned on the map, if the customer (or staff) set one. */
+    public function pin(): ?MapPin
+    {
+        return MapPin::fromStored($this->location_pin);
+    }
+
+    /** Google Maps at the pin, or else a search for the address. */
+    public function mapUrl(): string
+    {
+        return $this->pin()?->mapUrl() ?? 'https://www.google.com/maps/search/?api=1&query='.urlencode($this->mapsQuery());
+    }
+
+    /** Directions to the pin, or else to the place Google Maps finds for the address. */
+    public function directionsUrl(): string
+    {
+        return $this->pin()?->directionsUrl() ?? $this->mapUrl();
     }
 
     public function timeLabel(): string

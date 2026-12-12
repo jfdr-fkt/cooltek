@@ -104,6 +104,7 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
         Route::post('/bookings/{booking}/waitlist', [Admin\BookingController::class, 'waitlist'])->name('bookings.waitlist');
         Route::post('/bookings/{booking}/decline', [Admin\BookingController::class, 'decline'])->name('bookings.decline');
         Route::post('/bookings/{booking}/cancel', [Admin\BookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::post('/bookings/{booking}/pin', [Admin\BookingController::class, 'pin'])->name('bookings.pin');
         Route::post('/bookings/{booking}/sticker', [Admin\StickerController::class, 'link'])->name('bookings.sticker');
 
         Route::get('/settings', [Admin\SettingsController::class, 'index'])->name('settings');

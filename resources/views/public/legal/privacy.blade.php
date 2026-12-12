@@ -31,6 +31,7 @@
         <p>We only collect what is needed to schedule and do the job:</p>
         <ul>
             <li><strong>Booking details:</strong> your name, mobile number, the address where the job will be done, your town or area, the service you need, the day you prefer, the number of units, and an optional description of the problem.</li>
+            <li><strong>Map pin (optional):</strong> if you pin your house on the map, its exact location, so the technician can find it. We only save the pin you set; we never track where your phone is.</li>
             <li><strong>Unit details</strong> recorded by the technician: brand, model, and, if you give it, the Citi Hardware receipt number and the purchase and installation dates (used to show warranty status).</li>
             <li><strong>Job records:</strong> what the technician found and did, the price assessed on site, and how you paid (cash or GCash, the amount, and the GCash reference number if any).</li>
             <li><strong>Technical data:</strong> your IP address is used to stop abuse of the forms (rate limiting). We do not use analytics, advertising or tracking tools.</li>
@@ -55,14 +56,15 @@
             <li>The shop's administrator can see all booking records.</li>
             <li>A technician can see only the jobs assigned to them, including your name, number and address, so they can reach you.</li>
             <li>The company hosting the website stores the data on its servers on our behalf.</li>
-            <li>If the assigned technician taps "Open map" to find your place, your service address is sent to Google Maps from the technician's phone.</li>
+            <li>If the assigned technician taps "Directions" to find your place, your map pin (or, without one, your service address) is sent to Google Maps from the technician's phone.</li>
+            <li>The booking map shows pictures from OpenStreetMap. Your browser fetches them directly, so OpenStreetMap sees your IP address and the area you look at, but not your name, number or pin.</li>
         </ul>
         <p>We do not sell, rent or share your personal data with advertisers or other businesses.</p>
 
         <h2>5. How we protect it</h2>
         <ul>
             <li>The website uses an encrypted connection (HTTPS).</li>
-            <li>Mobile numbers, addresses and GCash reference numbers are encrypted in the database.</li>
+            <li>Mobile numbers, addresses, map pins and GCash reference numbers are encrypted in the database.</li>
             <li>Staff log in with their own accounts. Passwords are stored only as secure hashes, and repeated wrong logins are blocked.</li>
             <li>Every staff action on booking records is saved in an activity log.</li>
             <li>The booking status page needs both your reference code and your mobile number, and shows no personal details beyond your booking.</li>

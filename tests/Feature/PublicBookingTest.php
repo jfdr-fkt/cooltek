@@ -112,6 +112,37 @@ class PublicBookingTest extends TestCase
         $this->assertSame(PhoneNumber::hash('09171234567'), $customerRow->contact_hash);
     }
 
+    public function test_customer_can_pin_the_house_on_the_map(): void
+    {
+        $this->get(route('booking.create'))->assertOk()->assertSee('data-pin-picker', false)->assertSee('name="pin_lat"', false);
+
+        $this->post('/book', $this->validForm(['pin_lat' => '7.4478123', 'pin_lng' => '125.8077129']))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('booking.received'));
+
+        $pin = Booking::sole()->pin();
+        $this->assertSame(7.447812, $pin->latitude);
+        $this->assertSame(125.807713, $pin->longitude);
+        // Encrypted at rest, like the address.
+        $this->assertStringNotContainsString('7.4478', DB::table('bookings')->value('location_pin'));
+    }
+
+    public function test_map_pin_is_optional_but_must_be_whole_and_in_the_philippines(): void
+    {
+        $this->post('/book', $this->validForm(['pin_lat' => '7.4478']))->assertSessionHasErrors('pin_lng');
+        $this->post('/book', $this->validForm(['pin_lat' => '35.6812', 'pin_lng' => '139.7671']))->assertSessionHasErrors(['pin_lat', 'pin_lng']);
+        $this->post('/book', $this->validForm(['pin_lat' => 'here', 'pin_lng' => '125.8077']))->assertSessionHasErrors('pin_lat');
+        $this->assertDatabaseCount('bookings', 0);
+
+        // A pin problem reopens the wizard on step 3, where the map is.
+        $this->from(route('booking.create'))->followingRedirects()
+            ->post('/book', $this->validForm(['pin_lat' => '7.4478']))
+            ->assertSee('class="mt-10 space-y-5 is-active" aria-labelledby="step-who"', false);
+
+        $this->post('/book', $this->validForm(['pin_lat' => '', 'pin_lng' => '']))->assertSessionHasNoErrors();
+        $this->assertNull(Booking::sole()->pin());
+    }
+
     public function test_request_for_a_full_day_is_waitlisted(): void
     {
         $day = CarbonImmutable::tomorrow();

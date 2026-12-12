@@ -14,7 +14,6 @@
     $isNew = in_array($status, [BookingStatus::Pending, BookingStatus::Waitlisted], true);
     $onSchedule = in_array($status, [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed], true);
     $phone = $booking->customer->contact_number;
-    $mapsQuery = urlencode($booking->mapsQuery());
     $back = $isNew ? route('admin.requests.index', $status === BookingStatus::Waitlisted ? ['tab' => 'waitlist'] : []) : route('admin.schedule', ['date' => $booking->effectiveDate()->format('Y-m-d')]);
 @endphp
 
@@ -34,7 +33,7 @@
     @if ($phone && ! $status->isFinal())
         <div class="mt-4 grid grid-cols-2 gap-2">
             <a href="tel:{{ $phone }}" class="btn btn-primary"><x-icon name="phone" /> {{ __('Call') }}</a>
-            <a href="https://www.google.com/maps/search/?api=1&query={{ $mapsQuery }}" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+            <a href="{{ $booking->mapUrl() }}" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
                 <x-icon name="map-pin" /> {{ __('Map') }}<span class="sr-only"> {{ __('(opens Google Maps in a new tab)') }}</span>
             </a>
         </div>
@@ -66,6 +65,9 @@
                 <span class="min-w-0">
                     <span class="block">{{ $booking->service_address }}</span>
                     <span class="block text-sm text-slate-600">{{ collect([$booking->barangay?->barangay_name, $booking->area->locality ?? $booking->area->area_name])->filter()->join(', ') }}</span>
+                    @if ($booking->pin())
+                        <span class="block text-sm font-medium text-emerald-800">{{ __('Pinned on the map: Map opens the exact place.') }}</span>
+                    @endif
                 </span>
             </li>
             @if ($phone)
@@ -254,6 +256,21 @@
             </form>
         </details>
     @endif
+
+    {{-- A pin added after booking, e.g. from a location the customer sent on Messenger. Needs JavaScript (the map). --}}
+    @unless ($status->isFinal())
+        <details class="js-only card group mt-3" @if ($errors->hasAny(['pin_lat', 'pin_lng'])) open @endif>
+            <summary class="flex cursor-pointer list-none items-center justify-between font-medium">
+                <span class="flex items-center gap-2"><x-icon name="map-pin" class="text-brand-700" /> {{ $booking->pin() ? __('Change map pin') : __('Set map pin') }}</span>
+                <x-icon name="chevron-right" class="shrink-0 transition-transform duration-300 ease-soft group-open:rotate-90" />
+            </summary>
+            <form method="POST" action="{{ route('admin.bookings.pin', $booking) }}" class="mt-4 space-y-3">
+                @csrf
+                <x-location-pin :areas="collect([$booking->area])" :current="$booking->pin()" :area-id="$booking->area_id" :titled="false" staff />
+                <button type="submit" class="btn btn-primary w-full">{{ __('Save pin') }}</button>
+            </form>
+        </details>
+    @endunless
 
     {{-- Completed job --}}
     @if ($booking->report && $status === BookingStatus::Completed)

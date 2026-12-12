@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\ServiceArea;
 use App\Models\ServiceType;
 use App\Support\BookingWindow;
+use App\Support\MapPin;
 use App\Support\PhoneNumber;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,8 +15,8 @@ use Illuminate\Validation\Validator;
 /**
  * Public booking request (screen S1). Only the data needed to do the job is
  * collected: the services with their number of units, town and barangay, day, name,
- * mobile number, address and an optional description of the problem (data
- * minimization, RA 10173).
+ * mobile number, address, an optional description of the problem and, if they choose, a map pin
+ * of the house so the technician finds it (data minimization, RA 10173).
  *
  * services[] holds the chosen service ids and units[id] the units of each one, so one
  * visit can be, for example, cleaning of the old units and installation of new ones.
@@ -66,6 +67,7 @@ class StoreBookingRequest extends FormRequest
             'contact_number' => ['required', 'string', 'regex:'.PhoneNumber::PATTERN],
             'service_address' => ['required', 'string', 'min:5', 'max:255'],
             'problem_description' => ['nullable', 'string', 'max:1000'],
+            ...MapPin::rules(),
             'consent' => ['accepted'],
         ];
     }
@@ -118,6 +120,7 @@ class StoreBookingRequest extends FormRequest
                 : __('Please pick a day from tomorrow onward.'),
             'preferred_date.before_or_equal' => __('We take bookings up to :period ahead. Please pick a day until :day.', ['period' => BookingWindow::aheadLabel(), 'day' => $lastDay->translatedFormat('D, M j')]),
             'consent.accepted' => __('Please confirm that you are 18 or older and agree to the Terms and Privacy Policy.'),
+            ...MapPin::messages(),
         ];
     }
 
@@ -144,7 +147,7 @@ class StoreBookingRequest extends FormRequest
     /**
      * Only these fields reach the service layer. services is [service_type_id => units], in service order.
      *
-     * @return array{services: array<int, int>, area_id: int, barangay_id: ?int, preferred_date: string, full_name: string, contact_number: string, service_address: string, problem_description: ?string}
+     * @return array{services: array<int, int>, area_id: int, barangay_id: ?int, preferred_date: string, full_name: string, contact_number: string, service_address: string, location_pin: ?string, problem_description: ?string}
      */
     public function bookingData(): array
     {
@@ -162,6 +165,7 @@ class StoreBookingRequest extends FormRequest
             'full_name' => $this->validated('full_name'),
             'contact_number' => $this->validated('contact_number'),
             'service_address' => $this->validated('service_address'),
+            'location_pin' => MapPin::fromInput($this->validated('pin_lat'), $this->validated('pin_lng'))?->toStored(),
             'problem_description' => $this->validated('problem_description'),
         ];
     }
