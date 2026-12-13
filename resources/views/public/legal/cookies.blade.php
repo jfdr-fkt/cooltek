@@ -42,7 +42,9 @@
         <p>
             When you tap "OK" on the cookie notice, your browser remembers it in local storage (<code>cooltek_cookie_notice_v1</code>)
             so the notice is not shown again. If you use the light/dark switch, your choice is remembered the same way
-            (<code>cooltek_theme</code>). Neither contains personal data, and neither is ever sent to us.
+            (<code>cooltek_theme</code>). On a phone that struggles with the page animations, the site also notes
+            that it should use calmer motion (<code>cooltek_motion</code>). None of these contains personal data,
+            and none is ever sent to us.
         </p>
         <p>
             So that moving between pages looks smooth, each browser tab also remembers the address of the last page you

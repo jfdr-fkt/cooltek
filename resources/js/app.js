@@ -31,6 +31,9 @@ const EASE_SOFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /* "Reduce motion" in the phone's settings: things change at once, nothing moves. */
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Calm motion (initMotionCheck): this phone drops frames, so the bigger movements are left out. */
+const calmMotion = () => document.documentElement.classList.contains('calm-motion');
+
 /*
  * Shows or hides a block of the form (a hint, an extra field). One that appears after a tap eases in;
  * on page load (smooth = false) it simply rises in with the rest of the page.
@@ -203,7 +206,7 @@ function initThemeToggle() {
         const interrupted = running !== null;
         running?.skipTransition();
 
-        if (calm() || interrupted || typeof document.startViewTransition !== 'function') {
+        if (calm() || calmMotion() || interrupted || typeof document.startViewTransition !== 'function') {
             apply(wanted);
             return;
         }
@@ -1504,6 +1507,63 @@ function initPageTransitions() {
 }
 
 /*
+ * Calm motion for weak phones. The first few times a page opens on a phone, the frames drawn while its
+ * content rises in are timed. A phone that keeps dropping frames (the shop's low-end Android phones)
+ * gets calm motion from then on: pages open without the rise-in and the scroll reveals, and the light/
+ * dark switch changes at once, while taps, tabs and switches keep their small, cheap feedback (app.css,
+ * .calm-motion). A phone that keeps up keeps everything. The verdict stays in this browser
+ * (localStorage, read by partials/js-flag before the first frame) and is never sent anywhere.
+ */
+const MOTION_KEY = 'cooltek_motion';
+const MOTION_RUNS = 4; // Page openings timed before deciding...
+const MOTION_SLOW_RUNS = 2; // ...and how many of them must drop frames for calm motion.
+const MOTION_WINDOW_MS = 700; // The rise-in lasts about 640 ms (app.css).
+
+function initMotionCheck() {
+    const root = document.documentElement;
+    if (calm() || root.classList.contains('same-page') || document.visibilityState !== 'visible') return;
+
+    let record;
+    try {
+        record = JSON.parse(window.localStorage.getItem(MOTION_KEY) || 'null') ?? { runs: 0, slow: 0 };
+    } catch {
+        return;
+    }
+    if (record.mode) return;
+
+    const frames = [];
+    let previous = 0;
+    const started = performance.now();
+
+    const judge = () => {
+        // The first frames draw the page itself; the rest show whether the movement keeps up.
+        const moving = frames.slice(2);
+        const frame = Math.max(6, Math.min(...moving));
+        const total = moving.reduce((sum, length) => sum + length, 0);
+        const late = moving.filter((length) => length > frame * 1.7).reduce((sum, length) => sum + length, 0);
+
+        record.runs += 1;
+        if (moving.length < 5 || late / total > 0.3) record.slow += 1;
+        if (record.runs >= MOTION_RUNS) record.mode = record.slow >= MOTION_SLOW_RUNS ? 'calm' : 'full';
+        try {
+            window.localStorage.setItem(MOTION_KEY, JSON.stringify(record));
+        } catch {
+            /* Storage blocked: the full motion stays. */
+        }
+        if (record.mode === 'calm') root.classList.add('calm-motion');
+    };
+
+    const tick = (now) => {
+        if (previous) frames.push(now - previous);
+        previous = now;
+        if (now - started < MOTION_WINDOW_MS) window.requestAnimationFrame(tick);
+        // Hidden part-way (another app, screen off): this opening tells nothing.
+        else if (document.visibilityState === 'visible') judge();
+    };
+    window.requestAnimationFrame(tick);
+}
+
+/*
  * Tabs and day strips that open another page ([data-current-group]): the tapped item is marked at
  * once, so the tap is answered before the next page arrives. In a "slide" group the highlight glides
  * over from wherever it is (also when tapped again mid-way), and the next page carries the glide on
@@ -1583,6 +1643,7 @@ function initCurrentGroups() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    initMotionCheck();
     initPageTransitions();
     initCurrentGroups();
     initThemeToggle();

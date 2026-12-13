@@ -1122,6 +1122,13 @@
             animation-delay: 220ms;
         }
 
+        /* Phones: only the first items of a long list rise in; the rest start below the screen anyway. */
+        @media (max-width: 767px) {
+            .stagger > :nth-child(n + 9) {
+                animation: none;
+            }
+        }
+
         /*
          * Leaving for another page (app.js): the content steps back while the next page loads, then
          * the new content rises in; banner, header and tab bar stay still. For the same page again,
@@ -1244,6 +1251,29 @@
                 animation-timeline: scroll();
                 animation-range: 0 64px;
             }
+        }
+
+        /*
+         * Calm motion (app.js, initMotionCheck): on a phone that drops frames, pages open without the
+         * rise-in and the scroll reveals, and leaving a page dims it at once instead of fading it out.
+         * Presses, the tab bar glide and wizard steps keep their small movements.
+         */
+        html.calm-motion .page > :not(dialog),
+        .calm-motion .stagger > *,
+        .calm-motion .rise,
+        .calm-motion .reveal,
+        .calm-motion .progress > span {
+            animation: none;
+        }
+
+        .calm-motion .page-part,
+        .calm-motion .stagger {
+            transition: none;
+        }
+
+        .calm-motion[data-leaving='page'] .page-part {
+            opacity: 0.5;
+            translate: none;
         }
 
         /* "Cancel booking" and similar panels open smoothly instead of jumping. */

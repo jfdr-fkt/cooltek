@@ -9,6 +9,8 @@
       data-slide when that glide was still under way as the page changed, so this page carries it on
       from the same point (CSS tab-slide; 340 ms, as SLIDE_MS in app.js).
       All use sessionStorage: this tab only, gone when it is closed, never sent anywhere.
+    - "calm-motion" on a phone that drops frames (app.js, initMotionCheck; kept in localStorage), or
+      when set by hand with ?motion=calm (?motion=full forces the full motion, ?motion=auto measures again).
     Allowed by the CSP through the per-request nonce. The switch itself is in app.js.
 --}}
 <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
@@ -23,6 +25,14 @@
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.content = meta.getAttribute('data-dark');
         }
+        try {
+            // ?motion=calm or ?motion=full sets it by hand on this phone; ?motion=auto lets app.js decide again.
+            var forced = /[?&]motion=(calm|full|auto)(&|$)/.exec(location.search);
+            if (forced && forced[1] === 'auto') localStorage.removeItem('cooltek_motion');
+            else if (forced) localStorage.setItem('cooltek_motion', JSON.stringify({ runs: 0, slow: 0, mode: forced[1] }));
+            var motion = JSON.parse(localStorage.getItem('cooltek_motion') || 'null');
+            if (motion && motion.mode === 'calm') root.classList.add('calm-motion');
+        } catch (e) {}
         try {
             var path = location.pathname;
             if (sessionStorage.getItem('cooltek_path') === path && sessionStorage.getItem('cooltek_enter') !== 'page') {
