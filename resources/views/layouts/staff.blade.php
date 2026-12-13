@@ -49,6 +49,32 @@
         </div>
     </header>
 
+    {{-- Phones: the tab bar, fixed to the bottom of the screen. It comes before the page content in the
+         HTML so a slow phone has it in place from the first frame: a quick tap where the tabs will be
+         must not land on a card that is drawn there for a moment while the rest of the page loads. --}}
+    @if ($showNav)
+        <nav aria-label="{{ __('Main') }}" class="bottom-nav lg:hidden">
+            <ul class="mx-auto flex max-w-3xl" data-current-group="slide">
+                @foreach ($tabs as $tab)
+                    <li class="flex flex-1">
+                        <a href="{{ route($tab['route']) }}" class="bottom-nav-item" data-tab="{{ $tab['route'] }}" @if ($tab['route'] === $activeTab) aria-current="page" @endif>
+                            <span class="nav-pill" data-highlight>
+                                <x-icon :name="$tab['icon']" class="h-6 w-6" />
+                                @if (! empty($tab['count']))
+                                    <span class="count-dot absolute -top-1.5 right-0.5 ring-2 ring-white">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
+                                @endif
+                            </span>
+                            {{ $tab['label'] }}
+                            @if (! empty($tab['count']))
+                                <span class="sr-only">{{ __('(:count new)', ['count' => $tab['count']]) }}</span>
+                            @endif
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </nav>
+    @endif
+
     <div class="flex flex-1">
         @if ($showNav)
             {{-- Computers: every page one click away. Hidden on phones, which use the tabs below. --}}
@@ -111,28 +137,5 @@
             @yield('content')
         </main>
     </div>
-
-    @if ($showNav)
-        <nav aria-label="{{ __('Main') }}" class="bottom-nav lg:hidden">
-            <ul class="mx-auto flex max-w-3xl" data-current-group="slide">
-                @foreach ($tabs as $tab)
-                    <li class="flex flex-1">
-                        <a href="{{ route($tab['route']) }}" class="bottom-nav-item" data-tab="{{ $tab['route'] }}" @if ($tab['route'] === $activeTab) aria-current="page" @endif>
-                            <span class="nav-pill" data-highlight>
-                                <x-icon :name="$tab['icon']" class="h-6 w-6" />
-                                @if (! empty($tab['count']))
-                                    <span class="count-dot absolute -top-1.5 right-0.5 ring-2 ring-white">{{ $tab['count'] > 99 ? '99+' : $tab['count'] }}</span>
-                                @endif
-                            </span>
-                            {{ $tab['label'] }}
-                            @if (! empty($tab['count']))
-                                <span class="sr-only">{{ __('(:count new)', ['count' => $tab['count']]) }}</span>
-                            @endif
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        </nav>
-    @endif
 </body>
 </html>
