@@ -107,6 +107,19 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'nostore'])
         Route::post('/bookings/{booking}/pin', [Admin\BookingController::class, 'pin'])->name('bookings.pin');
         Route::post('/bookings/{booking}/sticker', [Admin\StickerController::class, 'link'])->name('bookings.sticker');
 
+        // Customer and unit records: find, correct, add an aircon, delete or remove personal data.
+        Route::get('/customers', [Admin\CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/{customer}', [Admin\CustomerController::class, 'show'])->name('customers.show');
+        Route::get('/customers/{customer}/edit', [Admin\CustomerController::class, 'edit'])->name('customers.edit');
+        Route::put('/customers/{customer}', [Admin\CustomerController::class, 'update'])->name('customers.update');
+        Route::delete('/customers/{customer}', [Admin\CustomerController::class, 'destroy'])->name('customers.destroy');
+        Route::post('/customers/{customer}/remove-personal-data', [Admin\CustomerController::class, 'removePersonalData'])->name('customers.remove-personal-data');
+        Route::get('/customers/{customer}/aircons/new', [Admin\UnitController::class, 'create'])->name('units.create');
+        Route::post('/customers/{customer}/aircons', [Admin\UnitController::class, 'store'])->name('units.store');
+        Route::get('/aircons/{unit}/edit', [Admin\UnitController::class, 'edit'])->name('units.edit');
+        Route::put('/aircons/{unit}', [Admin\UnitController::class, 'update'])->name('units.update');
+        Route::delete('/aircons/{unit}', [Admin\UnitController::class, 'destroy'])->name('units.destroy');
+
         Route::get('/settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('/settings/services/{service}', [Admin\SettingsController::class, 'updateService'])->name('settings.services.update');
         Route::put('/settings/booking-days', [Admin\SettingsController::class, 'updateBookingDays'])->name('settings.booking-days.update');

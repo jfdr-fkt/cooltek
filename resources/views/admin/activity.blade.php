@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $moduleNames = ['auth' => __('Logins'), 'bookings' => __('Bookings'), 'jobs' => __('Jobs'), 'media' => __('Photos & videos'), 'privacy' => __('Privacy'), 'settings' => __('Settings'), 'staff' => __('Staff'), 'stickers' => __('Aircon stickers')];
+        $moduleNames = ['auth' => __('Logins'), 'bookings' => __('Bookings'), 'customers' => __('Customers'), 'jobs' => __('Jobs'), 'media' => __('Photos & videos'), 'privacy' => __('Privacy'), 'settings' => __('Settings'), 'staff' => __('Staff'), 'stickers' => __('Aircon stickers')];
     @endphp
     <x-back :href="route('menu')" :label="__('More')" class="lg:hidden" />
     <h1 class="text-2xl font-semibold">{{ __('Activity log') }}</h1>

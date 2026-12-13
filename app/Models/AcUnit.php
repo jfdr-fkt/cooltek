@@ -72,6 +72,12 @@ class AcUnit extends Model
         return $this->hasMany(Booking::class, 'unit_id');
     }
 
+    /** A job or a QR sticker points to this unit, so deleting it would lose its history. */
+    public function hasHistory(): bool
+    {
+        return $this->bookings()->exists() || $this->stickers()->exists();
+    }
+
     public function label(): string
     {
         return trim($this->brand.' '.$this->model);

@@ -22,7 +22,7 @@ class PrivacyService
             $bookingIds = $customer->bookings()->pluck('booking_id');
 
             $customer->forceFill([
-                'full_name' => 'Removed customer #'.$customer->customer_id,
+                'full_name' => Customer::removedName($customer->customer_id),
                 'contact_number' => null,
                 'address' => null,
             ])->save();

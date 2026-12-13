@@ -45,6 +45,7 @@ final class StaffNavigation
                     self::item('tech.jobs.index', __('My assigned jobs'), __('My jobs'), 'clipboard', ['tech.jobs.*']),
                 ]],
                 ['title' => __('Shop'), 'items' => [
+                    self::item('admin.customers.index', __('Customers and their aircons'), __('Customers'), 'user', ['admin.customers.*', 'admin.units.*']),
                     self::item('admin.reports', __('Reports'), __('Reports'), 'chart', ['admin.reports*']),
                     self::item('admin.media.index', __('Photos & videos on the website'), __('Photos & videos'), 'image', ['admin.media.*']),
                     self::item('admin.flyer', __('QR code for flyers'), __('Flyer QR code'), 'qr'),

@@ -24,6 +24,7 @@
         <div class="min-w-0">
             <h1 class="text-2xl font-semibold">{{ $booking->customer->full_name }}</h1>
             <p class="font-mono text-slate-600">{{ $booking->reference_code }}</p>
+            <a href="{{ route('admin.customers.show', $booking->customer) }}" class="link text-sm">{{ __('Customer record') }}</a>
         </div>
         <x-status-badge :status="$status" class="text-sm" />
     </div>

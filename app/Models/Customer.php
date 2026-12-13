@@ -61,6 +61,18 @@ class Customer extends Model
         return static::query()->wherePhone($phone)->first();
     }
 
+    /** The name left on a record whose personal data was removed (PrivacyService). */
+    public static function removedName(int $customerId): string
+    {
+        return 'Removed customer #'.$customerId;
+    }
+
+    /** Personal data removed on request: the record stays only so the job counts and reports stay right. */
+    public function isRemoved(): bool
+    {
+        return $this->full_name === self::removedName($this->customer_id);
+    }
+
     public function area(): BelongsTo
     {
         return $this->belongsTo(ServiceArea::class, 'area_id');

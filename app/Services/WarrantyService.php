@@ -72,6 +72,20 @@ class WarrantyService
         }
     }
 
+    /**
+     * After staff correct where or when a unit was bought or installed: the Citi Hardware records are
+     * made again from the corrected details (or removed, if it was not bought there).
+     */
+    public function refreshCitiWarranties(AcUnit $unit): void
+    {
+        $citi = $unit->warranties()->whereIn('warranty_type', [WarrantyType::CitiParts, WarrantyType::CitiCompressor]);
+        $bookingId = (clone $citi)->whereNotNull('booking_id')->value('booking_id');
+
+        $citi->delete();
+
+        $this->ensureCitiWarranties($unit, $bookingId ? Booking::find($bookingId) : null);
+    }
+
     /** Nightly job: mark warranties whose end date has passed as expired. */
     public function refreshStatuses(): int
     {
