@@ -58,9 +58,15 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Trust X-Forwarded-* headers only from the configured hosting proxy, so HTTPS is
      * detected behind it and rate limits use the visitor's IP instead of the proxy's.
+     *
+     * Only the visitor's IP (For) and HTTPS (Proto) are taken from the proxy. The site's own
+     * address (Host, Port, Prefix) never is: some proxies pass those headers on from the visitor
+     * unchanged, and links built from them would point to any site the visitor names.
      */
     private function configureTrustedProxies(): void
     {
+        TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
         $proxies = config('cooltek.security.trusted_proxies');
 
         if (is_string($proxies) && $proxies !== '') {

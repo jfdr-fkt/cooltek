@@ -149,8 +149,9 @@ return [
         // It is separate from APP_KEY so that rotating APP_KEY does not break phone lookups.
         'blind_index_key' => env('BLIND_INDEX_KEY'),
 
-        // Hosting proxy that terminates HTTPS in front of the app (e.g. Render): "*" or a
-        // comma-separated list of IPs. Empty (default): no proxy headers are trusted.
+        // Hosting proxy that terminates HTTPS in front of the app: "*" (the server that connects)
+        // or a comma-separated list of IPs and ranges, which may include REMOTE_ADDR and
+        // PRIVATE_SUBNETS (render.yaml). Empty (default): no proxy headers are trusted.
         'trusted_proxies' => env('TRUSTED_PROXIES'),
     ],
 

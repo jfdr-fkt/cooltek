@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\TestCase;
@@ -80,6 +81,57 @@ class OnlineDemoTest extends TestCase
         $this->actAsProduction();
 
         $this->assertRedirectsToHttps($this->getAsNewProcess('http://localhost/track', ['X-Forwarded-Proto' => 'https']));
+    }
+
+    public function test_proxy_headers_cannot_make_the_sites_links_point_elsewhere(): void
+    {
+        putenv('TRUSTED_PROXIES=*');
+        $this->refreshApplication();
+        $this->actAsProduction();
+
+        // Render's proxy passes these on from the visitor unchanged.
+        $this->getAsNewProcess('http://localhost/track', [
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'attacker.example',
+            'X-Forwarded-Port' => '8443',
+            'X-Forwarded-Prefix' => '/attacker',
+        ])
+            ->assertOk()
+            ->assertSee('https://localhost/manifest.webmanifest', false)
+            ->assertDontSee('attacker', false)
+            ->assertDontSee(':8443', false);
+    }
+
+    public function test_on_render_each_visitor_is_known_by_their_own_ip_which_they_cannot_fake(): void
+    {
+        preg_match('/key: TRUSTED_PROXIES\s+value: "([^"]+)"/', (string) file_get_contents(base_path('render.yaml')), $setting);
+        putenv('TRUSTED_PROXIES='.$setting[1]);
+        $this->refreshApplication();
+        Route::get('/visitor-ip', fn (Request $request): string => (string) $request->ip());
+
+        // As it arrives on Render: what the visitor sent themselves, then their own IP added by
+        // Cloudflare, then the Cloudflare server's IP added by Render's proxy (a private address).
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '10.21.157.68'])
+            ->getAsNewProcess('http://localhost/visitor-ip', ['X-Forwarded-For' => '203.0.113.9, 104.16.0.1, 198.51.100.7, 104.22.17.40']);
+
+        $this->assertSame('198.51.100.7', $response->getContent());
+    }
+
+    public function test_an_address_with_a_slash_at_the_end_moves_to_the_same_page_of_this_site(): void
+    {
+        putenv('TRUSTED_PROXIES=*');
+        $this->refreshApplication();
+        $this->actAsProduction();
+        $behindProxy = ['X-Forwarded-Proto' => 'https'];
+
+        $this->getAsNewProcess('http://localhost/book/?service=1', $behindProxy)
+            ->assertStatus(301)
+            ->assertRedirect('https://localhost/book?service=1');
+        // (The test client drops a slash at the very end of an address, so a query follows it here.)
+        $this->getAsNewProcess('http://localhost//attacker.example/?a=1', $behindProxy)
+            ->assertStatus(301)
+            ->assertRedirect('https://localhost/attacker.example?a=1');
+        $this->getAsNewProcess('http://localhost/track', $behindProxy)->assertOk();
     }
 
     public function test_demo_banner_and_noindex_show_only_on_the_demo(): void

@@ -164,7 +164,7 @@ How each "floor" item is handled. **N/A** means the feature does not exist in th
 
 | Item | Implementation |
 | --- | --- |
-| Rate limit login | 20 tries/min per IP, plus a per-account lockout after 5 wrong passwords (1, 5, then 15 minutes). `app/Http/Requests/Auth/LoginRequest.php` |
+| Rate limit login | 20 tries/min per IP (the visitor's own IP, also behind Render and Cloudflare: `TRUSTED_PROXIES` in `render.yaml`), plus a per-account lockout after 5 wrong passwords (1, 5, then 15 minutes). `app/Http/Requests/Auth/LoginRequest.php` |
 | Secrets out of Git | `.env` and `.env.*` are ignored; `.env.example` has no values. Tests use their own throwaway keys in `phpunit.xml`. |
 | Public DB key / row-level security | No browser-side database access (N/A for Supabase-style keys). Record-level access is enforced in `BookingPolicy`: a technician can open and update only assigned jobs (403 otherwise). |
 | Encrypt sensitive data | Customer phone and address, service address, GCash reference, privacy-request details: AES-256 (Laravel `encrypted` cast). The phone number is found through an HMAC blind index (`contact_hash`). Sessions are encrypted. |
@@ -176,11 +176,11 @@ How each "floor" item is handled. **N/A** means the feature does not exist in th
 | Bot protection | Honeypot field plus an encrypted form timestamp (rejects forms sent in under 3 s or older than 2 h), with per-IP and per-phone rate limits. No third-party CAPTCHA. |
 | Parameterized queries | Eloquent / query builder only. The few `*Raw` calls contain fixed SQL with no user input. |
 | Validate all input | A Form Request for every write: formats, ranges, allowed values, coverage rule, date window. |
-| Escape user content | Blade `{{ }}` everywhere; no `{!! !!}` in views. |
+| Escape user content | Blade `{{ }}` everywhere. The only `{!! !!}` prints QR code pictures drawn on the server (`App\Support\QrCode`): shapes only, with the label escaped. |
 | Restrict file uploads | Home page media only, admins only (`role:admin` + `StoreMediaRequest::authorize`). Allowed: JPG/PNG/WebP photos up to 10 MB and MP4/WebM videos up to 40 MB, typed by content (finfo), not by name; SVG, HTML, PHP and everything else are refused. Photos are decoded and re-encoded to WebP with GD, so EXIF/GPS data and anything hidden in the file are dropped; pixel count is capped. Videos must also start with a real MP4/WebM signature. Stored names are random. `public/media/.htaccess` turns off script execution and directory listing and sends `nosniff` and a locked-down CSP (on nginx, add the same rules to the server block). Every upload, edit and delete is in the activity log. |
 | Trim responses | Views receive only needed columns; models hide encrypted fields; the public calendar exposes only date and level. |
 | Security headers | Strict CSP with nonce (no `unsafe-eval`, no inline scripts), `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, COOP/CORP, and HSTS in production. `X-Powered-By` removed. `app/Http/Middleware/SecurityHeaders.php` |
-| Force HTTPS | Redirect plus `URL::forceHttps()` in production (after the trusted-proxy check, so it works behind a hosting proxy); HSTS header. The `/up` health check is exempt. |
+| Force HTTPS | Redirect plus `URL::forceHttps()` in production (after the trusted-proxy check, so it works behind a hosting proxy); HSTS header. The `/up` health check is exempt. Only the visitor's IP and HTTPS are read from the proxy's headers, never the site's own address (forwarded host, port or prefix), so no request can make the site's links point elsewhere. An address with a slash at the end moves to the same address without it (`RemoveTrailingSlash`). |
 | Scan dependencies | `composer audit` and `npm audit`: 0 known vulnerabilities at the time of writing. |
 | Other | Row locks (`SELECT … FOR UPDATE`) on booking decisions; `no-store` on staff pages; generic login/lookup errors; activity log with masked personal data; destructive DB commands blocked in production; strict Eloquent mode (no lazy loading) outside production. |
 

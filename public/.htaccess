@@ -13,10 +13,8 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    # A slash at the end of an address (/book/) is removed by the app (RemoveTrailingSlash), not
+    # here: behind the HTTPS proxy, Apache would send visitors to http:// on its own inner port.
 
     # Vite's list of built files is read from disk by the app; browsers never need it.
     RewriteRule ^build/manifest\.json$ index.php [L]

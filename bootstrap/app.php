@@ -9,6 +9,7 @@ use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ProtectFromBots;
+use App\Http\Middleware\RemoveTrailingSlash;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -44,6 +45,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // once the proxy's X-Forwarded-Proto header has been trusted.
         $middleware->append(ForceHttps::class);
         $middleware->append(SecurityHeaders::class);
+        // After SecurityHeaders, so its redirect carries them too.
+        $middleware->append(RemoveTrailingSlash::class);
 
         // Same check of form posts, without the script-readable XSRF-TOKEN cookie (see the class).
         $middleware->web(replace: [FrameworkPreventRequestForgery::class => PreventRequestForgery::class]);

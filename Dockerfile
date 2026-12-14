@@ -50,7 +50,9 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 
 # Apache: serve only public/, allow the .htaccess rules (routing, media lock-down),
 # hide version details, listen on the port the host gives ($PORT), and cap workers
-# so a small (512 MB) instance cannot run out of memory.
+# so a small (512 MB) instance cannot run out of memory. A folder's address is not given a
+# slash at the end (DirectorySlash): behind the HTTPS proxy that answer would point visitors
+# to http:// on this inner port; the app answers instead (its own "not found" page).
 # Built CSS/JS/fonts have a content hash in their names (a change means a new name), so
 # phones may keep them for a year without asking again; the sample pictures for a week.
 # A missing file is answered by Laravel (index.php), so a 404 is never cached this way.
@@ -67,6 +69,10 @@ RUN sed -ri 's!DocumentRoot /var/www/html!DocumentRoot /var/www/html/public!' /e
         '<Directory /var/www/html/public>' \
         '    AllowOverride All' \
         '    Require all granted' \
+        '    Options -Indexes' \
+        '    <IfModule dir_module>' \
+        '        DirectorySlash Off' \
+        '    </IfModule>' \
         '</Directory>' \
         '<IfModule headers_module>' \
         '    <Directory /var/www/html/public/build/assets>' \
