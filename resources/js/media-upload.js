@@ -7,8 +7,10 @@
  *    all) and goes up in its own request, one after another, with a progress bar, so a slow connection
  *    never has to carry them all at once. One that fails stays in the list with the reason.
  *  - Photos can be cropped (drag, zoom, turn) to the shape the home page shows, and made lighter, stronger
- *    or more colourful. Large phone photos are made smaller here first, so they go up faster on mobile
- *    data. The server still checks and re-encodes every photo it gets.
+ *    or more colourful. Every photo is first copied here at most WORK_SIDE pixels long: big phone photos
+ *    (12-50 MP) are too heavy for a weak phone to edit, and the copy goes up faster on mobile data. Any
+ *    photo the phone can show (also HEIC, or one a gallery app sends without a type) becomes a JPEG this
+ *    way. The server still checks and re-encodes every photo it gets.
  *  - Videos get a start and an end (only that part plays on the site) and a cover picture: a frame of the
  *    video, chosen here. The video file itself is sent as it is.
  */
@@ -24,9 +26,11 @@ const say = (key, vars = {}) => String(TEXT[key] ?? key).replace(/:([a-z]+)/g, (
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const VIDEO_TYPES = ['video/mp4', 'video/webm'];
+const PHOTO_NAMES = /\.(jpe?g|png|webp|heic|heif|avif|gif|bmp)$/i;
+const VIDEO_NAMES = /\.(mp4|webm)$/i;
 
-/* Photos larger than this (bytes) or edited are redrawn here before upload, at most this many pixels long. */
-const SEND_AS_IS_BYTES = 2.5 * 1024 * 1024;
+/* The working copy of a photo (edited and sent) and the edited result are at most this many pixels long. */
+const WORK_SIDE = 2400;
 const LONG_SIDE = 2000;
 const MAX_ZOOM = 4;
 
@@ -56,6 +60,38 @@ function loadImage(url) {
 
 function toBlob(canvas, quality = 0.9) {
     return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('empty'))), 'image/jpeg', quality));
+}
+
+/*
+ * Photo, video or neither. Gallery apps do not always send a type (or send "image/jpg", HEIC, ...), so
+ * the name counts too; the server decides in the end.
+ */
+function kindOf(file) {
+    const type = (file.type || '').toLowerCase();
+    if (VIDEO_TYPES.includes(type) || (!type.startsWith('image/') && VIDEO_NAMES.test(file.name))) return 'video';
+    if (type.startsWith('video/')) return 'other-video';
+    if (type.startsWith('image/') || PHOTO_NAMES.test(file.name)) return 'photo';
+    return null;
+}
+
+/* A JPEG copy of the photo, upright, at most WORK_SIDE pixels long; null when this browser cannot read it. */
+async function decodePhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+        const image = await within(loadImage(url), 30000);
+        const scale = Math.min(1, WORK_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return await toBlob(canvas, 0.9);
+    } catch {
+        return null;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
 }
 
 /* ---------- Light and colour ---------- */
@@ -209,7 +245,7 @@ async function editPhoto(item, aspects) {
     const sliders = [...dialog.querySelectorAll('[data-adjust]')];
     const choices = dialog.querySelector('[data-aspect-choices]');
 
-    const url = URL.createObjectURL(item.file);
+    const url = URL.createObjectURL(item.work ?? item.file);
     const image = await loadImage(url).catch(() => null);
     if (!image) {
         URL.revokeObjectURL(url);
@@ -434,8 +470,7 @@ function post(url, data, onProgress) {
             if (request.status >= 200 && request.status < 300) resolve({ ok: true });
             else if (request.status === 422 && body?.errors) resolve({ ok: false, message: Object.values(body.errors).flat()[0] });
             else if (request.status === 419) resolve({ ok: false, message: say('expired'), stop: true });
-            else if (request.status === 413) resolve({ ok: false, message: say('failed') });
-            else resolve({ ok: false, message: say('failed') });
+            else resolve({ ok: false, message: `${say('failed')} (${request.status || 0})` });
         });
         request.addEventListener('error', () => resolve({ ok: false, message: say('failed') }));
         request.send(data);
@@ -466,6 +501,8 @@ export function attachUploader(form) {
     // Taken over from here: several files, and the descriptions are checked here before anything is sent.
     input.multiple = several;
     input.required = false;
+    // Any photo or video, so phone gallery apps (Google Photos) offer everything; checked below and on the server.
+    input.accept = takesVideo ? 'image/*,video/*' : 'image/*';
     if (several) shared.required = false;
     form.querySelectorAll('[data-label-js]').forEach((label) => (label.textContent = label.dataset.labelJs));
     form.querySelectorAll('[data-js-only]').forEach((element) => (element.hidden = false));
@@ -503,7 +540,14 @@ export function attachUploader(form) {
         thumbs = thumbs
             .then(async () => {
                 if (item.kind === 'photo') {
-                    showThumb(item, await thumbnail(item.file));
+                    setState(item, say('preparing'));
+                    item.work = await decodePhoto(item.file);
+                    if (!item.work && !IMAGE_TYPES.includes(item.file.type)) {
+                        refuse(item, say('notSupported'));
+                        return;
+                    }
+                    setState(item, say('waiting'));
+                    showThumb(item, await thumbnail(item.work ?? item.file));
                     return;
                 }
                 const video = await openVideo(item.videoUrl);
@@ -517,6 +561,18 @@ export function attachUploader(form) {
                 showThumb(item, await thumbnail(poster));
             })
             .catch(() => {});
+        item.ready = thumbs;
+    };
+
+    // Shown with its reason and never sent.
+    const refuse = (item, message) => {
+        item.invalid = true;
+        item.unsupported = true;
+        setState(item, '');
+        setError(item, message);
+        item.element.querySelector('[data-edit]').hidden = true;
+        checkRoom();
+        refresh();
     };
 
     const remove = (item) => {
@@ -545,7 +601,8 @@ export function attachUploader(form) {
     };
 
     const add = (file) => {
-        const kind = VIDEO_TYPES.includes(file.type) ? 'video' : IMAGE_TYPES.includes(file.type) ? 'photo' : null;
+        const found = kindOf(file);
+        const kind = found === 'other-video' ? null : found;
         const element = template.content.firstElementChild.cloneNode(true);
         const item = { file, kind: kind ?? 'photo', element, crop: null, clip: null, poster: null, done: false, invalid: false };
         items.push(item);
@@ -585,7 +642,7 @@ export function attachUploader(form) {
                 if (!crop) return;
                 item.crop = crop;
                 setState(item, say('preparing'));
-                const url = URL.createObjectURL(file);
+                const url = URL.createObjectURL(item.work ?? file);
                 const image = await loadImage(url).catch(() => null);
                 item.output = image ? await renderPhoto(image, crop).catch(() => null) : null;
                 URL.revokeObjectURL(url);
@@ -613,20 +670,13 @@ export function attachUploader(form) {
         refresh();
     });
 
-    // A photo goes as it is when it is small and unchanged; otherwise it is redrawn here (smaller, cropped).
+    // A photo goes as edited, else as its working copy; the original only when this browser could not read it.
     const fileToSend = async (item) => {
         if (item.kind === 'video') return [item.file, item.file.name];
+        await item.ready;
         if (item.output) return [item.output, 'photo.jpg'];
-        if (item.file.size <= SEND_AS_IS_BYTES) return [item.file, item.file.name];
-        const url = URL.createObjectURL(item.file);
-        try {
-            const image = await loadImage(url);
-            return [await renderPhoto(image, freshCrop('free')), 'photo.jpg'];
-        } catch {
-            return [item.file, item.file.name];
-        } finally {
-            URL.revokeObjectURL(url);
-        }
+        if (item.work) return [item.work, 'photo.jpg'];
+        return [item.file, item.file.name];
     };
 
     const send = async (item) => {
@@ -695,7 +745,11 @@ export function attachUploader(form) {
         status.textContent = '';
 
         let added = 0;
+        let tried = 0;
         for (const item of toSend) {
+            await item.ready;
+            if (item.invalid) continue;
+            tried += 1;
             const result = await send(item);
             if (result.ok) added += 1;
             if (result.stop) break;
@@ -704,7 +758,7 @@ export function attachUploader(form) {
         window.removeEventListener('beforeunload', stayWarning);
         busy = false;
 
-        if (added === toSend.length) {
+        if (added > 0 && added === tried) {
             status.textContent = say('allAdded');
             history.replaceState(null, '', `#${form.querySelector('input[name="placement"]').value}`);
             setTimeout(() => location.reload(), 500);
@@ -713,7 +767,7 @@ export function attachUploader(form) {
 
         button.disabled = false;
         input.disabled = false;
-        status.textContent = say('someFailed', { done: added, total: toSend.length });
+        status.textContent = say('someFailed', { done: added, total: tried });
         refresh();
     });
 

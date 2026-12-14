@@ -244,10 +244,11 @@
         </div>
     </section>
 
-    {{-- One chosen file waiting to go up (filled in by media-upload.js) --}}
+    {{-- One chosen file waiting to go up (filled in by media-upload.js). Remove sits in the corner, away from Edit. --}}
     <template id="upload-item">
-        <li class="rounded-xl border border-line bg-white p-3">
-            <div class="flex gap-3">
+        <li class="relative rounded-xl border border-line bg-white p-3">
+            <button type="button" class="icon-btn absolute top-2 right-2 bg-rose-50 text-rose-700" data-remove aria-label="{{ __('Remove from the list') }}"><x-icon name="x" /></button>
+            <div class="flex gap-3 pr-12">
                 <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-black">
                     <img alt="" class="h-full w-full object-cover" data-thumb hidden>
                     <span class="absolute inset-0 flex items-center justify-center text-[#fff]" data-video-icon hidden><x-icon name="play" class="h-7 w-7" /></span>
@@ -256,14 +257,11 @@
                     <div class="flex flex-wrap items-center gap-1.5">
                         <span class="badge bg-slate-100 text-slate-700" data-kind></span>
                         <span class="badge bg-brand-50 text-brand-800" data-edited hidden>{{ __('Edited') }}</span>
-                        <span class="text-sm font-medium text-slate-600" data-state></span>
                     </div>
-                    <div class="mt-2 flex gap-2">
-                        <button type="button" class="btn btn-soft btn-sm" data-edit><x-icon name="sliders" class="h-5 w-5" /> <span data-edit-label></span></button>
-                        <button type="button" class="icon-btn ml-auto bg-rose-50 text-rose-700" data-remove aria-label="{{ __('Remove from the list') }}"><x-icon name="x" /></button>
-                    </div>
+                    <p class="mt-1.5 text-sm font-medium text-slate-600" data-state></p>
                 </div>
             </div>
+            <button type="button" class="btn btn-secondary mt-3 w-full" data-edit><x-icon name="sliders" class="h-5 w-5" /> <span data-edit-label></span></button>
             <div class="mt-2" data-caption-wrap hidden>
                 <label class="sr-only" data-caption-label>{{ __('Description') }}</label>
                 <input type="text" class="input" maxlength="150" data-caption placeholder="{{ __('Uses the description for all') }}">
@@ -273,76 +271,83 @@
         </li>
     </template>
 
-    {{-- Photo editor: crop (drag, zoom, rotate) and light. The server still re-encodes what it gets. --}}
-    <dialog id="photo-editor" class="m-auto max-h-[100dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-0 text-ink backdrop:bg-black/70" aria-labelledby="photo-editor-title">
-        <form method="dialog" class="space-y-4 p-4">
-            <h2 id="photo-editor-title" class="text-lg font-semibold">{{ __('Edit photo') }}</h2>
+    {{--
+        Editors: full screen on phones, with the two choices large at the bottom (thumb reach);
+        a centred window on wider screens. The server still re-encodes what it gets.
+    --}}
+    <dialog id="photo-editor" class="editor-dialog" aria-labelledby="photo-editor-title">
+        <form method="dialog" class="editor-sheet">
+            <div class="editor-body">
+                <h2 id="photo-editor-title" class="text-lg font-semibold">{{ __('Edit photo') }}</h2>
 
-            <div class="editor-stage" tabindex="0" aria-label="{{ __('The photo inside the frame. Arrow keys move it.') }}" data-stage>
-                <img alt="" draggable="false" data-photo>
-                <div class="editor-grid" aria-hidden="true"></div>
-            </div>
-            <p class="help -mt-2">{{ __('Drag the photo to move it. Zoom with the slider or two fingers.') }}</p>
-
-            <fieldset data-aspect-choices>
-                <legend class="label">{{ __('Shape') }}</legend>
-                <div class="grid grid-cols-3 gap-2">
-                    @foreach (['free' => __('Original'), '4:3' => __('Wide'), '1:1' => __('Square')] as $value => $label)
-                        <div data-aspect-option="{{ $value }}">
-                            <input type="radio" class="peer sr-only" id="aspect-{{ str_replace(':', '-', $value) }}" name="aspect" value="{{ $value }}">
-                            <label for="aspect-{{ str_replace(':', '-', $value) }}" class="choice">{{ $label }}</label>
-                        </div>
-                    @endforeach
+                <div class="editor-stage" tabindex="0" aria-label="{{ __('The photo inside the frame. Arrow keys move it.') }}" data-stage>
+                    <img alt="" draggable="false" data-photo>
+                    <div class="editor-grid" aria-hidden="true"></div>
                 </div>
-            </fieldset>
+                <p class="help -mt-2">{{ __('Drag the photo to move it. Zoom with the slider or two fingers.') }}</p>
 
-            <div class="flex items-end gap-3">
-                <div class="flex-1">
+                <fieldset data-aspect-choices>
+                    <legend class="label">{{ __('Shape') }}</legend>
+                    <div class="grid grid-cols-3 gap-2">
+                        @foreach (['free' => __('Original'), '4:3' => __('Wide'), '1:1' => __('Square')] as $value => $label)
+                            <div data-aspect-option="{{ $value }}">
+                                <input type="radio" class="peer sr-only" id="aspect-{{ str_replace(':', '-', $value) }}" name="aspect" value="{{ $value }}">
+                                <label for="aspect-{{ str_replace(':', '-', $value) }}" class="choice">{{ $label }}</label>
+                            </div>
+                        @endforeach
+                    </div>
+                </fieldset>
+
+                <div>
                     <label for="editor-zoom" class="label">{{ __('Zoom') }}</label>
                     <input type="range" id="editor-zoom" class="w-full accent-brand-700" min="1" max="4" step="0.01" value="1" data-zoom>
                 </div>
-                <button type="button" class="btn btn-soft btn-sm" data-rotate>{{ __('Turn') }} ↻</button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" class="btn btn-soft" data-rotate>{{ __('Turn') }} ↻</button>
+                    <button type="button" class="btn btn-soft" data-reset>{{ __('Start over') }}</button>
+                </div>
+
+                <fieldset class="space-y-2">
+                    <legend class="label">{{ __('Light and colour') }}</legend>
+                    @foreach (['brightness' => __('Brightness'), 'contrast' => __('Contrast'), 'saturation' => __('Colour')] as $name => $label)
+                        <div class="grid grid-cols-[6.5rem_1fr] items-center gap-3">
+                            <label for="editor-{{ $name }}" class="text-[0.9375rem] font-medium">{{ $label }}</label>
+                            <input type="range" id="editor-{{ $name }}" class="w-full accent-brand-700" min="-50" max="50" step="1" value="0" data-adjust="{{ $name }}">
+                        </div>
+                    @endforeach
+                </fieldset>
             </div>
 
-            <fieldset class="space-y-2">
-                <legend class="label">{{ __('Light and colour') }}</legend>
-                @foreach (['brightness' => __('Brightness'), 'contrast' => __('Contrast'), 'saturation' => __('Colour')] as $name => $label)
-                    <div class="grid grid-cols-[6.5rem_1fr] items-center gap-3">
-                        <label for="editor-{{ $name }}" class="text-[0.9375rem] font-medium">{{ $label }}</label>
-                        <input type="range" id="editor-{{ $name }}" class="w-full accent-brand-700" min="-50" max="50" step="1" value="0" data-adjust="{{ $name }}">
-                    </div>
-                @endforeach
-            </fieldset>
-
-            <div class="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap gap-2 border-t border-line bg-white p-4">
-                <button type="button" class="btn btn-secondary btn-sm" data-reset>{{ __('Start over') }}</button>
-                <button value="cancel" class="btn btn-secondary btn-sm ml-auto">{{ __('Cancel') }}</button>
-                <button value="done" class="btn btn-primary btn-sm">{{ __('Use this') }}</button>
+            <div class="editor-actions">
+                <button value="cancel" class="btn btn-secondary">{{ __('Cancel') }}</button>
+                <button value="done" class="btn btn-primary">{{ __('Use this') }}</button>
             </div>
         </form>
     </dialog>
 
     {{-- Video editor: the part that plays and the cover picture. The file itself is not cut. --}}
-    <dialog id="video-editor" class="m-auto max-h-[100dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-0 text-ink backdrop:bg-black/70" aria-labelledby="video-editor-title">
-        <form method="dialog" class="space-y-4 p-4">
-            <h2 id="video-editor-title" class="text-lg font-semibold">{{ __('Edit video') }}</h2>
-            <video class="aspect-video w-full rounded-xl bg-black object-contain" muted playsinline preload="auto" data-video></video>
+    <dialog id="video-editor" class="editor-dialog" aria-labelledby="video-editor-title">
+        <form method="dialog" class="editor-sheet">
+            <div class="editor-body">
+                <h2 id="video-editor-title" class="text-lg font-semibold">{{ __('Edit video') }}</h2>
+                <video class="aspect-video w-full rounded-xl bg-black object-contain" muted playsinline preload="auto" data-video></video>
 
-            @foreach (['start' => __('Starts at'), 'end' => __('Ends at'), 'cover' => __('Cover picture at')] as $name => $label)
-                <div>
-                    <div class="flex items-baseline justify-between gap-3">
-                        <label for="video-{{ $name }}" class="label mb-0">{{ $label }}</label>
-                        <output for="video-{{ $name }}" class="font-semibold tabular-nums" data-{{ $name }}-out>0:00.0</output>
+                @foreach (['start' => __('Starts at'), 'end' => __('Ends at'), 'cover' => __('Cover picture at')] as $name => $label)
+                    <div>
+                        <div class="flex items-baseline justify-between gap-3">
+                            <label for="video-{{ $name }}" class="label mb-0">{{ $label }}</label>
+                            <output for="video-{{ $name }}" class="font-semibold tabular-nums" data-{{ $name }}-out>0:00.0</output>
+                        </div>
+                        <input type="range" id="video-{{ $name }}" class="mt-1 w-full accent-brand-700" min="0" max="1" step="0.1" value="0" data-{{ $name }}>
                     </div>
-                    <input type="range" id="video-{{ $name }}" class="mt-1 w-full accent-brand-700" min="0" max="1" step="0.1" value="0" data-{{ $name }}>
-                </div>
-            @endforeach
-            <p class="help">{{ __('The cover picture shows before the video plays. Only the part from start to end plays on the site; to make the file itself shorter, trim it in the phone gallery app first.') }}</p>
+                @endforeach
+                <button type="button" class="btn btn-soft w-full" data-reset>{{ __('Start over') }}</button>
+                <p class="help">{{ __('The cover picture shows before the video plays. Only the part from start to end plays on the site; to make the file itself shorter, trim it in the phone gallery app first.') }}</p>
+            </div>
 
-            <div class="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap gap-2 border-t border-line bg-white p-4">
-                <button type="button" class="btn btn-secondary btn-sm" data-reset>{{ __('Start over') }}</button>
-                <button value="cancel" class="btn btn-secondary btn-sm ml-auto">{{ __('Cancel') }}</button>
-                <button value="done" class="btn btn-primary btn-sm">{{ __('Use this') }}</button>
+            <div class="editor-actions">
+                <button value="cancel" class="btn btn-secondary">{{ __('Cancel') }}</button>
+                <button value="done" class="btn btn-primary">{{ __('Use this') }}</button>
             </div>
         </form>
     </dialog>
