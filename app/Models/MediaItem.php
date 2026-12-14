@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
  * @property ?string $thumb_path the small copy of a photo, or the cover picture of a video
  * @property ?float $clip_start where a video starts playing (seconds), when the start was trimmed
  * @property ?float $clip_end where a video stops playing (seconds), when the end was trimmed
- * @property string $alt_text
+ * @property string $alt_text what the uploader wrote about it; empty when they wrote nothing
  */
 class MediaItem extends Model
 {
@@ -54,6 +54,23 @@ class MediaItem extends Model
             'is_visible' => 'boolean',
             'created_at' => 'datetime',
         ];
+    }
+
+    /**
+     * What screen readers hear: the uploader's description, or a plain one when they wrote none.
+     * The plain one is never stored or shown as a caption.
+     */
+    public function description(): string
+    {
+        if (filled($this->alt_text)) {
+            return $this->alt_text;
+        }
+
+        if ($this->placement === MediaPlacement::Service && $this->serviceType) {
+            return __(':service photo', ['service' => $this->serviceType->type_name]);
+        }
+
+        return $this->isVideo() ? __('Video of our aircon work') : __('Photo of our aircon work');
     }
 
     public function serviceType(): BelongsTo

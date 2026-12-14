@@ -134,33 +134,43 @@
                 @endforeach
             </ul>
         @else
+            {{-- No captions here, they fill a phone screen: a photo's description shows when it is opened (lightbox). --}}
             @php($featured = $gallery->first())
-            <figure class="reveal mt-4 lg:mt-6">
-                <div class="relative overflow-hidden rounded-3xl bg-slate-100">
-                    @if ($featured->isVideo())
-                        <x-media :item="$featured" placeholder="hero" class="aspect-video w-full bg-black object-contain" />
-                    @else
-                        <a href="{{ $featured->url() }}" data-lightbox class="group block">
-                            <x-media :item="$featured" placeholder="hero" sizes="(min-width: 1024px) 1104px, calc(100vw - 2rem)"
-                                     class="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.02] lg:aspect-[16/9]" />
-                        </a>
-                    @endif
-                    @if ($featured->isNew())
-                        <span class="badge pointer-events-none absolute top-3 left-3 bg-white text-brand-700 shadow-float">{{ __('New') }}</span>
-                    @endif
-                </div>
-                <figcaption class="mt-2 text-slate-600 lg:text-lg">{{ $featured->alt_text }}</figcaption>
-            </figure>
+            <div class="reveal relative mt-4 overflow-hidden rounded-3xl bg-slate-100 lg:mt-6">
+                @if ($featured->isVideo())
+                    <x-media :item="$featured" placeholder="hero" class="aspect-video w-full bg-black object-contain" />
+                @else
+                    <a href="{{ $featured->url() }}" data-lightbox data-caption="{{ $featured->alt_text }}" class="group block">
+                        <x-media :item="$featured" placeholder="hero" sizes="(min-width: 1024px) 1104px, calc(100vw - 2rem)"
+                                 class="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.02] lg:aspect-[16/9]" />
+                    </a>
+                @endif
+                @if ($featured->isNew())
+                    <span class="badge pointer-events-none absolute top-3 left-3 bg-white text-brand-700 shadow-float">{{ __('New') }}</span>
+                @endif
+            </div>
 
+            {{-- Four more, then the rest behind a button so a full gallery doesn't take over the page. Folded photos load only when opened. --}}
             @if ($gallery->count() > 1)
-                <ul class="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 lg:mt-8 lg:grid-cols-4 lg:gap-x-5">
+                @php($shownFirst = 4)
+                <ul class="mt-3 grid grid-cols-2 gap-3 lg:mt-5 lg:grid-cols-4 lg:gap-5">
                     @foreach ($gallery->slice(1) as $item)
+                        @if ($loop->iteration === $shownFirst + 1)
+                            </ul>
+                            <details class="group mt-3 lg:mt-5">
+                                <summary class="btn btn-secondary w-full cursor-pointer list-none sm:w-auto [&::-webkit-details-marker]:hidden">
+                                    <span class="group-open:hidden">{{ __('Show :count more', ['count' => $loop->remaining + 1]) }}</span>
+                                    <span class="hidden group-open:inline">{{ __('Hide') }}</span>
+                                    <x-icon name="chevron-right" class="rotate-90 transition-transform group-open:-rotate-90" />
+                                </summary>
+                                <ul class="mt-3 grid grid-cols-2 gap-3 lg:mt-5 lg:grid-cols-4 lg:gap-5">
+                        @endif
                         <li @class(['reveal', 'col-span-2' => $item->isVideo()])>
                             <div class="relative">
                                 @if ($item->isVideo())
                                     <x-media :item="$item" placeholder="hero" class="aspect-video w-full rounded-2xl bg-black object-contain" />
                                 @else
-                                    <a href="{{ $item->url() }}" data-lightbox class="group block overflow-hidden rounded-2xl bg-slate-100">
+                                    <a href="{{ $item->url() }}" data-lightbox data-caption="{{ $item->alt_text }}" class="group block overflow-hidden rounded-2xl bg-slate-100">
                                         <x-media :item="$item" placeholder="hero" sizes="(min-width: 640px) 288px, 50vw"
                                                  class="aspect-square w-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.03]" />
                                     </a>
@@ -169,10 +179,12 @@
                                     <span class="badge pointer-events-none absolute top-2 left-2 bg-white text-brand-700 shadow-float">{{ __('New') }}</span>
                                 @endif
                             </div>
-                            <p class="mt-2 text-sm text-slate-600">{{ $item->alt_text }}</p>
                         </li>
                     @endforeach
                 </ul>
+                @if ($gallery->count() > $shownFirst + 1)
+                    </details>
+                @endif
             @endif
         @endif
     </section>
@@ -217,7 +229,9 @@
 
     {{-- Bigger view of a gallery photo --}}
     <dialog id="lightbox" class="m-auto max-h-[90vh] max-w-[95vw] overflow-visible bg-transparent p-0 backdrop:bg-black/80">
-        <img src="" alt="" class="max-h-[85vh] max-w-[95vw] rounded-2xl object-contain">
+        <img src="" alt="" class="max-h-[80vh] max-w-[95vw] rounded-2xl object-contain">
+        {{-- What the uploader wrote about the photo (data-caption); nothing when they wrote nothing. Screen readers already get it from the alt text. --}}
+        <p class="mx-auto mt-3 max-w-prose text-center text-white" aria-hidden="true" data-lightbox-caption hidden></p>
         <form method="dialog" class="mt-3 text-center">
             <button class="btn btn-sm bg-white text-ink"><x-icon name="x" class="h-5 w-5" /> {{ __('Close') }}</button>
         </form>

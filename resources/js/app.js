@@ -1389,6 +1389,7 @@ function initLightbox() {
     if (!dialog || typeof dialog.showModal !== 'function') return;
 
     const image = dialog.querySelector('img');
+    const caption = dialog.querySelector('[data-lightbox-caption]');
 
     document.querySelectorAll('a[data-lightbox]').forEach((link) => {
         link.addEventListener('click', (event) => {
@@ -1396,6 +1397,10 @@ function initLightbox() {
             const thumb = link.querySelector('img');
             image.src = link.href;
             image.alt = thumb?.alt || '';
+            if (caption) {
+                caption.textContent = link.dataset.caption || '';
+                caption.hidden = !link.dataset.caption;
+            }
             dialog.showModal();
         });
     });
@@ -1467,6 +1472,25 @@ function initMediaUploads() {
     const forms = document.querySelectorAll('form[data-media-upload]');
     if (forms.length === 0) return;
     import('./media-upload.js').then(({ attachUploader }) => forms.forEach(attachUploader)).catch(() => {});
+}
+
+/* Folded lists (details[data-remember]) stay open in this tab after opening, so saving or moving an item lower down doesn't fold it again. */
+function initRememberedFolds() {
+    document.querySelectorAll('details[data-remember]').forEach((fold) => {
+        const key = `cooltek_open_${fold.dataset.remember}`;
+        try {
+            if (window.sessionStorage.getItem(key) === '1') fold.open = true;
+        } catch {
+            /* Storage blocked: it starts folded. */
+        }
+        fold.addEventListener('toggle', () => {
+            try {
+                window.sessionStorage.setItem(key, fold.open ? '1' : '0');
+            } catch {
+                /* Storage blocked. */
+            }
+        });
+    });
 }
 
 /* A plain tap on a link to another page of this site: not a new tab, a download or a jump within this page. */
@@ -1699,6 +1723,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initBackgroundVideo();
     initVideoClips();
     initMediaUploads();
+    initRememberedFolds();
     initSteppers();
     initPrintButtons();
     initServicePickers();

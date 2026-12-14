@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -197,7 +198,7 @@ class MediaManagementTest extends TestCase
         $this->assertSame([], Storage::disk(MediaItem::DISK)->allFiles());
     }
 
-    public function test_an_upload_without_a_description_gets_a_plain_one(): void
+    public function test_an_upload_without_a_description_stays_blank_and_screen_readers_get_a_plain_one(): void
     {
         $this->upload(UploadedFile::fake()->image('a.jpg', 400, 300), ['alt_text' => ''])->assertSessionHasNoErrors();
         $this->upload($this->fakeMp4(), ['alt_text' => ''])->assertSessionHasNoErrors();
@@ -207,10 +208,15 @@ class MediaManagementTest extends TestCase
             'service_type_id' => $this->service('Cleaning')->service_type_id,
         ])->assertSessionHasNoErrors();
 
+        $this->assertSame(['', '', ''], MediaItem::query()->pluck('alt_text')->all());
         $this->assertEqualsCanonicalizing(
             ['Photo of our aircon work', 'Video of our aircon work', 'Cleaning photo'],
-            MediaItem::query()->pluck('alt_text')->all(),
+            MediaItem::query()->with('serviceType')->get()->map->description()->all(),
         );
+
+        $this->get(route('home'))
+            ->assertSee('alt="Photo of our aircon work"', false)
+            ->assertSee('data-caption=""', false);
     }
 
     public function test_a_description_that_is_written_must_say_something(): void
@@ -257,6 +263,31 @@ class MediaManagementTest extends TestCase
 
         $this->assertModelMissing($second);
         Storage::disk(MediaItem::DISK)->assertMissing($second->path);
+    }
+
+    public function test_clearing_a_saved_description_leaves_it_blank(): void
+    {
+        $item = MediaItem::factory()->create(['alt_text' => 'Old words']);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.media.update', $item), ['alt_text' => '', 'is_visible' => '1'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('', $item->fresh()->alt_text);
+    }
+
+    public function test_a_long_gallery_folds_after_the_first_few_on_home_and_on_the_staff_page(): void
+    {
+        foreach (range(1, 8) as $number) {
+            MediaItem::factory()->create(['sort_order' => $number, 'alt_text' => "Job number {$number}"]);
+        }
+
+        $folded = Str::after($this->get(route('home'))->assertOk()->getContent(), 'Show 3 more');
+        $this->assertStringContainsString('Job number 6', $folded);
+        $this->assertStringNotContainsString('Job number 5', $folded);
+
+        $this->actingAs($this->admin)->get(route('admin.media.index'))->assertOk()
+            ->assertSeeInOrder(['Job number 3', 'Show 5 more', 'Job number 4', 'Job number 8']);
     }
 
     public function test_service_description_is_editable_and_book_link_preselects_the_service(): void

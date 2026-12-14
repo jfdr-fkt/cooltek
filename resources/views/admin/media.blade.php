@@ -87,16 +87,28 @@
                 <p class="mt-2 font-semibold text-slate-700">{{ __('Sample pictures are showing on the site until you add your own.') }}</p>
             </div>
         @else
+            {{-- The newest few stay open; the rest fold behind a button so the page stays short (it remembers being opened). --}}
+            @php($shownFirst = 3)
             <ul class="stagger mt-3 space-y-3">
                 @foreach ($gallery as $item)
+                    @if ($loop->iteration === $shownFirst + 1)
+                        </ul>
+                        <details class="group mt-3" data-remember="admin-gallery">
+                            <summary class="btn btn-secondary w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                                <span class="group-open:hidden">{{ __('Show :count more', ['count' => $loop->remaining + 1]) }}</span>
+                                <span class="hidden group-open:inline">{{ __('Hide') }}</span>
+                                <x-icon name="chevron-right" class="rotate-90 transition-transform group-open:-rotate-90" />
+                            </summary>
+                            <ul class="mt-3 space-y-3">
+                    @endif
                     <li @class(['card', 'opacity-60' => ! $item->is_visible])>
                         <div class="flex gap-3">
                             <div class="w-28 shrink-0 self-start overflow-hidden rounded-xl bg-black">
                                 @if ($item->isVideo())
                                     <video src="{{ $item->url() }}{{ $item->posterUrl() ? '' : '#t=0.1' }}" @if ($item->posterUrl()) poster="{{ $item->posterUrl() }}" @endif
-                                           preload="metadata" muted playsinline class="aspect-square w-full object-cover" aria-label="{{ $item->alt_text }}"></video>
+                                           preload="metadata" muted playsinline class="aspect-square w-full object-cover" aria-label="{{ $item->description() }}"></video>
                                 @else
-                                    <img src="{{ $item->thumbUrl() }}" alt="{{ $item->alt_text }}" loading="lazy" class="aspect-square w-full object-cover">
+                                    <img src="{{ $item->thumbUrl() }}" alt="{{ $item->description() }}" loading="lazy" class="aspect-square w-full object-cover">
                                 @endif
                             </div>
                             <div class="min-w-0 flex-1">
@@ -136,7 +148,7 @@
                             @csrf
                             @method('PUT')
                             <label for="alt-{{ $item->media_id }}" class="sr-only">{{ __('Description') }}</label>
-                            <input type="text" id="alt-{{ $item->media_id }}" name="alt_text" class="input" maxlength="150" required value="{{ $item->alt_text }}">
+                            <input type="text" id="alt-{{ $item->media_id }}" name="alt_text" class="input" maxlength="150" value="{{ $item->alt_text }}">
                             <div class="flex items-center justify-between gap-3">
                                 <span class="flex items-center gap-2">
                                     <input type="hidden" name="is_visible" value="0">
@@ -149,6 +161,9 @@
                     </li>
                 @endforeach
             </ul>
+            @if ($gallery->count() > $shownFirst)
+                </details>
+            @endif
         @endif
     </section>
 

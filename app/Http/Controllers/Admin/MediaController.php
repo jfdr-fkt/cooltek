@@ -64,12 +64,12 @@ class MediaController extends Controller
     public function update(Request $request, MediaItem $media): RedirectResponse
     {
         $data = $request->validate([
-            'alt_text' => ['required', 'string', 'min:3', 'max:150'],
+            'alt_text' => ['nullable', 'string', 'min:3', 'max:150'],
             'is_visible' => ['sometimes', 'boolean'],
         ]);
 
         $old = $media->only(['alt_text', 'is_visible']);
-        $media->alt_text = $data['alt_text'];
+        $media->alt_text = $data['alt_text'] ?? '';
 
         // Only gallery items can be hidden; single slots are replaced or deleted instead.
         if ($media->placement === MediaPlacement::Gallery) {

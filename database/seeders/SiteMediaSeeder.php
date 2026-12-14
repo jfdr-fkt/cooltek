@@ -78,7 +78,7 @@ class SiteMediaSeeder extends Seeder
             $video = ($entry['kind'] ?? '') === 'video';
             $size = $video ? false : @getimagesize($folder.'/files/'.$entry['path']);
 
-            $item = new MediaItem(['alt_text' => mb_substr(trim((string) ($entry['alt'] ?? '')), 0, 150) ?: $placement->label()]);
+            $item = new MediaItem(['alt_text' => mb_substr(trim((string) ($entry['alt'] ?? '')), 0, 150)]);
             $item->placement = $placement;
             $item->service_type_id = $serviceId;
             $item->kind = $video ? MediaKind::Video : MediaKind::Image;

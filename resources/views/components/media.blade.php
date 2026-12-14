@@ -17,15 +17,15 @@
     @php($clip = ['data-clip-start' => $item->clip_start, 'data-clip-end' => $item->clip_end])
     @if ($background)
         <video {{ $attributes->merge($clip) }} src="{{ $item->url() }}" @if ($item->posterUrl()) poster="{{ $item->posterUrl() }}" @endif
-               autoplay muted loop playsinline preload="metadata" aria-label="{{ $item->alt_text }}" data-background-video></video>
+               autoplay muted loop playsinline preload="metadata" aria-label="{{ $item->description() }}" data-background-video></video>
     @else
         <video {{ $attributes->merge($clip) }} src="{{ $item->url() }}{{ $item->posterUrl() ? '' : '#t='.($item->clip_start ?: 0.1) }}"
                @if ($item->posterUrl()) poster="{{ $item->posterUrl() }}" @endif
-               controls playsinline preload="metadata" aria-label="{{ $item->alt_text }}"></video>
+               controls playsinline preload="metadata" aria-label="{{ $item->description() }}"></video>
     @endif
 @elseif ($item)
     <img {{ $attributes }} src="{{ $item->url() }}" @if ($item->srcset()) srcset="{{ $item->srcset() }}" sizes="{{ $sizes }}" @endif
-         alt="{{ $item->alt_text }}" width="{{ $item->width }}" height="{{ $item->height }}"
+         alt="{{ $item->description() }}" width="{{ $item->width }}" height="{{ $item->height }}"
          @if ($eager) fetchpriority="high" @else loading="lazy" @endif decoding="async">
 @else
     <img {{ $attributes }} src="{{ asset('images/placeholders/'.$placeholder.'.svg') }}" alt="{{ $alt }}"
