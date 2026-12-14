@@ -167,7 +167,7 @@
                 @if ($dayLevel->needsOverride() || $errors->has('override'))
                     <div class="flex items-start gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
                         <input type="checkbox" id="override" name="override" value="1" class="check" @checked(old('override'))>
-                        <label for="override" class="font-medium text-amber-950">{{ __('The day is :level. Accept anyway.', ['level' => mb_strtolower($dayLevel->label())]) }}</label>
+                        <label for="override" class="font-medium text-amber-950">{{ $dayLevel->needsOverride() ? __('The day is :level. Accept anyway.', ['level' => mb_strtolower($dayLevel->label())]) : __('Accept anyway') }}</label>
                     </div>
                     <x-field-error name="override" />
                 @endif
@@ -210,6 +210,14 @@
                 </fieldset>
                 <x-field-error name="technician_ids" />
                 <x-field-error name="technician_ids.*" />
+                <input type="hidden" name="override" value="0">
+                @if ($errors->has('crew_clash'))
+                    <div class="flex items-start gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
+                        <input type="checkbox" id="crew-override" name="override" value="1" class="check">
+                        <label for="crew-override" class="font-medium text-amber-950">{{ __('Assign anyway') }}</label>
+                    </div>
+                    <x-field-error name="crew_clash" />
+                @endif
                 <button type="submit" class="btn btn-primary w-full">{{ __('Save') }}</button>
             </form>
         </section>
@@ -235,8 +243,9 @@
                 @if ($errors->has('override'))
                     <div class="flex items-start gap-3 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
                         <input type="checkbox" id="re-override" name="override" value="1" class="check">
-                        <label for="re-override" class="font-medium text-amber-950">{{ __('That day is full. Move it anyway.') }}</label>
+                        <label for="re-override" class="font-medium text-amber-950">{{ __('Move it anyway') }}</label>
                     </div>
+                    <x-field-error name="override" />
                 @endif
                 <button type="submit" class="btn btn-primary w-full">{{ __('Save new time') }}</button>
             </form>

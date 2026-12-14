@@ -17,6 +17,7 @@ use App\Services\BookingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Booking detail and decisions (F3): confirm, waitlist, decline, cancel, assign, reschedule, and the map pin. */
@@ -97,7 +98,13 @@ class BookingController extends Controller
         $data = $request->validate(ConfirmBookingRequest::crewRules(required: true), ConfirmBookingRequest::crewMessages());
 
         $crew = array_map('intval', $data['technician_ids']);
-        $this->bookings->assign($booking, $crew, $request->user());
+
+        try {
+            $this->bookings->assign($booking, $crew, $request->user(), $request->boolean('override'));
+        } catch (ValidationException $clash) {
+            // Someone already has a job then: the booking's own page explains it and has the "Assign anyway" tick.
+            return redirect()->route('admin.bookings.show', $booking)->withErrors($clash->errors())->withInput();
+        }
 
         return back()->with('status', trans_choice('Technician assigned to :code.|:count technicians assigned to :code.', count($crew), ['code' => $booking->reference_code]));
     }

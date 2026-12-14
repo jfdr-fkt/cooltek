@@ -16,6 +16,8 @@ use App\Models\User;
 use App\Support\MapPin;
 use App\Support\ReferenceCode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -29,6 +31,12 @@ use Illuminate\Validation\ValidationException;
  */
 class BookingService
 {
+    /**
+     * Two jobs of the same person that start closer together than this are taken to clash: a job has
+     * no set length, and most take one to two hours with the travel.
+     */
+    public const CLASH_MINUTES = 120;
+
     public function __construct(private readonly AvailabilityService $availability) {}
 
     /**
@@ -106,9 +114,10 @@ class BookingService
     }
 
     /**
-     * Confirm a request and set its date and time. If the day is Full or Closed the
-     * Administrator must tick "accept anyway" ($override), because the final decision
-     * stays with the manager (workload depends on the unit, the issue and the situation).
+     * Confirm a request and set its date and time. If the day is Full or Closed, or a technician
+     * already has a job close to that time, the Administrator must tick "accept anyway" ($override),
+     * because the final decision stays with the manager (workload depends on the unit, the issue
+     * and the situation; two jobs next door can both be done).
      *
      * @param  list<int>  $technicianIds  the crew; empty to decide later
      */
@@ -118,14 +127,17 @@ class BookingService
             $booking = $this->lock($booking);
             $day = CarbonImmutable::parse($date);
             $level = $this->availability->levelFor($booking->services, $day, $booking->booking_id);
+            $crew = $this->assignableUsers($technicianIds);
+            $clashes = $this->crewClashes($booking, $day, $time, $crew);
 
-            if ($level->needsOverride() && ! $override) {
-                throw ValidationException::withMessages([
-                    'override' => __(':day is marked :level. Tick "Accept anyway" if the team can still take this job.', ['day' => $day->translatedFormat('D, M j'), 'level' => $level->label()]),
-                ]);
+            if (($level->needsOverride() || $clashes !== []) && ! $override) {
+                throw ValidationException::withMessages(['override' => implode(' ', array_filter([
+                    $level->needsOverride() ? __(':day is marked :level. Tick "Accept anyway" if the team can still take this job.', ['day' => $day->translatedFormat('D, M j'), 'level' => $level->label()]) : null,
+                    ...$clashes,
+                    $clashes !== [] ? __('Tick "Accept anyway" if they can do both.') : null,
+                ]))]);
             }
 
-            $crew = $this->assignableUsers($technicianIds);
             $old = $this->snapshot($booking);
 
             $booking->scheduled_date = $day;
@@ -142,13 +154,14 @@ class BookingService
             ActivityLogger::log('booking.confirmed', 'bookings', $booking->booking_id, $old, $this->snapshot($booking) + [
                 'technician_ids' => $crew,
                 'accepted_on_full_day' => $level->needsOverride(),
+                'accepted_with_crew_clash' => $clashes !== [],
             ], $admin);
 
             return $booking;
         });
     }
 
-    /** Change the date or time of a booking that is already on the schedule. */
+    /** Change the date or time of a booking that is already on the schedule (same checks as confirm). */
     public function reschedule(Booking $booking, string $date, string $time, User $admin, bool $override = false): Booking
     {
         if (! in_array($booking->status, BookingStatus::open(), true) || $booking->status === BookingStatus::InProgress) {
@@ -159,11 +172,15 @@ class BookingService
             $booking = $this->lock($booking);
             $day = CarbonImmutable::parse($date);
             $level = $this->availability->levelFor($booking->services, $day, $booking->booking_id);
+            $crew = array_map('intval', $booking->technicians()->pluck('users.user_id')->all());
+            $clashes = $this->crewClashes($booking, $day, $time, $crew);
 
-            if ($level->needsOverride() && ! $override) {
-                throw ValidationException::withMessages([
-                    'override' => __(':day is marked :level. Tick "Accept anyway" to move the job there.', ['day' => $day->translatedFormat('D, M j'), 'level' => $level->label()]),
-                ]);
+            if (($level->needsOverride() || $clashes !== []) && ! $override) {
+                throw ValidationException::withMessages(['override' => implode(' ', array_filter([
+                    $level->needsOverride() ? __(':day is marked :level. Tick "Move it anyway" to move the job there.', ['day' => $day->translatedFormat('D, M j'), 'level' => $level->label()]) : null,
+                    ...$clashes,
+                    $clashes !== [] ? __('Tick "Move it anyway" if they can do both.') : null,
+                ]))]);
             }
 
             $old = $this->snapshot($booking);
@@ -171,7 +188,9 @@ class BookingService
             $booking->scheduled_time = $time;
             $booking->save();
 
-            ActivityLogger::log('booking.rescheduled', 'bookings', $booking->booking_id, $old, $this->snapshot($booking), $admin);
+            ActivityLogger::log('booking.rescheduled', 'bookings', $booking->booking_id, $old, $this->snapshot($booking) + [
+                'moved_onto_crew_clash' => $clashes !== [],
+            ], $admin);
 
             return $booking;
         });
@@ -224,13 +243,14 @@ class BookingService
 
     /**
      * Set (or change) the crew: one technician or several working the job together. Each of
-     * them sees the job and can work on it. A confirmed booking becomes Scheduled.
+     * them sees the job and can work on it. A confirmed booking becomes Scheduled. Someone who
+     * already has a job close to this one's time needs "assign anyway" ($override).
      *
      * @param  list<int>  $technicianIds
      */
-    public function assign(Booking $booking, array $technicianIds, User $admin): Booking
+    public function assign(Booking $booking, array $technicianIds, User $admin, bool $override = false): Booking
     {
-        return DB::transaction(function () use ($booking, $technicianIds, $admin) {
+        return DB::transaction(function () use ($booking, $technicianIds, $admin, $override) {
             $booking = $this->lock($booking);
 
             if (! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Scheduled, BookingStatus::Delayed], true)) {
@@ -243,7 +263,15 @@ class BookingService
                 throw new BookingActionException(__('Pick at least one technician.'));
             }
 
-            $previous = $booking->technicians()->pluck('users.user_id')->all();
+            $previous = array_map('intval', $booking->technicians()->pluck('users.user_id')->all());
+            // Only the people being added: someone already on the job was checked when added.
+            $clashes = $booking->scheduled_date && $booking->scheduled_time
+                ? $this->crewClashes($booking, $booking->scheduled_date->toImmutable(), $booking->scheduled_time, array_values(array_diff($crew, $previous)))
+                : [];
+
+            if ($clashes !== [] && ! $override) {
+                throw ValidationException::withMessages(['crew_clash' => implode(' ', [...$clashes, __('Tick "Assign anyway" if they can do both.')])]);
+            }
 
             $this->syncCrew($booking, $crew);
 
@@ -254,7 +282,7 @@ class BookingService
 
             ActivityLogger::log('booking.assigned', 'bookings', $booking->booking_id,
                 ['technician_ids' => $previous],
-                ['technician_ids' => $crew, 'status' => $booking->status],
+                ['technician_ids' => $crew, 'status' => $booking->status, 'assigned_with_crew_clash' => $clashes !== []],
                 $admin,
             );
 
@@ -340,6 +368,53 @@ class BookingService
         sort($found);
 
         return $found;
+    }
+
+    /**
+     * The crew's other open jobs that day starting less than CLASH_MINUTES from $time, one line
+     * per person and job, e.g. "Jose Reyes already has a job at 9:00 AM that day (CT-7K2P9Q)."
+     *
+     * @param  list<int>  $crew
+     * @return list<string>
+     */
+    private function crewClashes(Booking $booking, CarbonImmutable $day, string $time, array $crew): array
+    {
+        if ($crew === []) {
+            return [];
+        }
+
+        $others = Booking::query()
+            ->whereKeyNot($booking->booking_id)
+            ->whereIn('status', BookingStatus::open())
+            ->whereDate('scheduled_date', $day->toDateString())
+            ->whereNotNull('scheduled_time')
+            ->whereHas('technicians', fn (Builder $query) => $query->whereIn('users.user_id', $crew))
+            ->with(['technicians' => fn (BelongsToMany $query) => $query->whereIn('users.user_id', $crew)->orderBy('full_name')])
+            ->orderBy('scheduled_time')
+            ->get();
+
+        $lines = [];
+        foreach ($others as $other) {
+            if (abs($this->minutesOfDay($other->scheduled_time) - $this->minutesOfDay($time)) >= self::CLASH_MINUTES) {
+                continue;
+            }
+
+            foreach ($other->technicians as $person) {
+                $lines[] = __(':name already has a job at :time that day (:code).', [
+                    'name' => $person->full_name,
+                    'time' => $other->timeLabel(),
+                    'code' => $other->reference_code,
+                ]);
+            }
+        }
+
+        return $lines;
+    }
+
+    /** "09:30" -> 570. */
+    private function minutesOfDay(string $time): int
+    {
+        return (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
     }
 
     /**

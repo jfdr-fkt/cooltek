@@ -235,7 +235,6 @@
     "This job no longer needs an answer.": "Hindi na kailangang sagutin ang trabahong ito.",
     "You were sent to a job at :time": "Ipinadala ka sa trabaho sa :time",
     ":day is marked :level. Tick \"Accept anyway\" if the team can still take this job.": "Ang :day ay minarkahang :level. I-tick ang \"Accept anyway\" kung kaya pa ng team ang trabahong ito.",
-    ":day is marked :level. Tick \"Accept anyway\" to move the job there.": "Ang :day ay minarkahang :level. I-tick ang \"Accept anyway\" para ilipat doon ang trabaho.",
     "A booking that is :from cannot be changed to :to.": "Ang booking na :from ay hindi puwedeng gawing :to.",
     "Confirm the request and set a time before assigning a technician.": "Kumpirmahin ang request at itakda ang oras bago mag-assign ng technician.",
     "Only confirmed or scheduled bookings can be moved.": "Ang kumpirmado o naka-schedule na booking lang ang puwedeng ilipat.",
@@ -369,7 +368,6 @@
     "Staff note": "Tala ng staff",
     "Sticker from sheet :sheet": "Sticker mula sa sheet :sheet",
     "Technicians for this job": "Mga technician para sa trabahong ito",
-    "That day is full. Move it anyway.": "Puno na ang araw na iyan. Ilipat pa rin.",
     "The day is :level. Accept anyway.": "Ang araw ay :level. Tanggapin pa rin.",
     "Time": "Oras",
     "Turn off": "Patayin",
@@ -1098,5 +1096,13 @@
     ":service photo": "Larawan ng :service",
     "Photo of our aircon work": "Larawan ng aming trabaho sa aircon",
     "Video of our aircon work": "Video ng aming trabaho sa aircon",
-    "Show :count more": "Ipakita ang :count pa"
+    "Show :count more": "Ipakita ang :count pa",
+    ":name already has a job at :time that day (:code).": "May trabaho na si :name nang :time sa araw na iyon (:code).",
+    "Tick \"Accept anyway\" if they can do both.": "I-tick ang \"Tanggapin pa rin\" kung kaya nilang gawin pareho.",
+    "Tick \"Move it anyway\" if they can do both.": "I-tick ang \"Ilipat pa rin\" kung kaya nilang gawin pareho.",
+    "Tick \"Assign anyway\" if they can do both.": "I-tick ang \"Italaga pa rin\" kung kaya nilang gawin pareho.",
+    "Accept anyway": "Tanggapin pa rin",
+    "Move it anyway": "Ilipat pa rin",
+    "Assign anyway": "Italaga pa rin",
+    ":day is marked :level. Tick \"Move it anyway\" to move the job there.": "Ang :day ay minarkahang :level. I-tick ang \"Ilipat pa rin\" para ilipat doon ang trabaho."
 }

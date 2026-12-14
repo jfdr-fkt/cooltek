@@ -158,6 +158,55 @@ class BookingWorkflowTest extends TestCase
         $this->assertSame(BookingStatus::Confirmed, $booking->fresh()->status);
     }
 
+    public function test_confirming_a_technician_who_has_a_job_close_to_that_time_needs_accept_anyway(): void
+    {
+        $day = CarbonImmutable::tomorrow();
+        $this->tech->update(['full_name' => 'Jose Reyes']);
+        $morning = Booking::factory()->scheduledOn($day, '09:00', BookingStatus::Scheduled)->assignedTo($this->tech)->create();
+        Booking::factory()->scheduledOn($day, '10:00', BookingStatus::Cancelled)->assignedTo($this->tech)->create();
+        $booking = Booking::factory()->create();
+        $form = ['scheduled_date' => $day->format('Y-m-d'), 'scheduled_time' => '10:30', 'technician_ids' => [$this->tech->user_id]];
+
+        $this->actingAs($this->admin)->post(route('admin.bookings.confirm', $booking), $form)
+            ->assertSessionHasErrors(['override' => "Jose Reyes already has a job at 9:00 AM that day ({$morning->reference_code}). Tick \"Accept anyway\" if they can do both."]);
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+
+        $this->post(route('admin.bookings.confirm', $booking), $form + ['override' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($booking->fresh()->isAssignedTo($this->tech));
+        $this->assertTrue(json_decode(ActivityLog::where('action', 'booking.confirmed')->sole()->new_value, true)['accepted_with_crew_clash']);
+
+        // Two hours apart is not a clash, and neither is a cancelled job.
+        $afternoon = Booking::factory()->create();
+        $this->post(route('admin.bookings.confirm', $afternoon), ['scheduled_time' => '12:30'] + $form)->assertSessionHasNoErrors();
+    }
+
+    public function test_moving_a_job_or_adding_a_technician_onto_their_other_job_needs_anyway(): void
+    {
+        $day = CarbonImmutable::tomorrow();
+        $morning = Booking::factory()->scheduledOn($day, '09:00', BookingStatus::Scheduled)->assignedTo($this->tech)->create();
+        $afternoon = Booking::factory()->scheduledOn($day, '14:00', BookingStatus::Scheduled)->assignedTo($this->tech)->create();
+        $unassigned = Booking::factory()->scheduledOn($day, '09:30')->create();
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.bookings.reschedule', $afternoon), ['scheduled_date' => $day->format('Y-m-d'), 'scheduled_time' => '09:30'])
+            ->assertSessionHasErrors(['override' => "{$this->tech->full_name} already has a job at 9:00 AM that day ({$morning->reference_code}). Tick \"Move it anyway\" if they can do both."]);
+        $this->assertSame('14:00', $afternoon->fresh()->scheduled_time);
+
+        // Assigning from the schedule list: the booking's own page explains it and offers "Assign anyway".
+        $this->from(route('admin.schedule'))
+            ->post(route('admin.bookings.assign', $unassigned), ['technician_ids' => [$this->tech->user_id]])
+            ->assertRedirect(route('admin.bookings.show', $unassigned))
+            ->assertSessionHasErrors('crew_clash');
+        $this->assertSame(0, $unassigned->technicians()->count());
+        $this->from(route('admin.schedule'))->followingRedirects()
+            ->post(route('admin.bookings.assign', $unassigned), ['technician_ids' => [$this->tech->user_id]])
+            ->assertSee('Assign anyway')
+            ->assertSee($morning->reference_code);
+
+        $this->post(route('admin.bookings.assign', $unassigned), ['technician_ids' => [$this->tech->user_id], 'override' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($unassigned->fresh()->isAssignedTo($this->tech));
+    }
+
     public function test_a_visit_with_several_services_counts_in_each_of_them(): void
     {
         $day = CarbonImmutable::tomorrow();
