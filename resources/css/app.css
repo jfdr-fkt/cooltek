@@ -636,6 +636,32 @@
         @apply block h-full rounded-full bg-brand-600 transition-[width] duration-500 ease-soft;
     }
 
+    /* ---------- Photo editor (Photos & videos page, media-upload.js) ---------- */
+
+    /* The crop frame. Its shape and width are set by the script; the photo moves inside it. */
+    .editor-stage {
+        @apply relative mx-auto w-full cursor-grab touch-none overflow-hidden rounded-xl bg-black select-none active:cursor-grabbing;
+        aspect-ratio: 1;
+    }
+
+    .editor-stage img {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        max-width: none;
+        transform-origin: center;
+        pointer-events: none;
+    }
+
+    /* Lines in thirds, to help place what matters. */
+    .editor-grid {
+        @apply pointer-events-none absolute inset-0;
+        background-image:
+            linear-gradient(to right, transparent 33.2%, rgb(255 255 255 / 0.5) 33.2% 33.5%, transparent 33.5% 66.5%, rgb(255 255 255 / 0.5) 66.5% 66.8%, transparent 66.8%),
+            linear-gradient(to bottom, transparent 33.2%, rgb(255 255 255 / 0.5) 33.2% 33.5%, transparent 33.5% 66.5%, rgb(255 255 255 / 0.5) 66.5% 66.8%, transparent 66.8%);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+    }
+
     /* ---------- Lists ---------- */
 
     .list {

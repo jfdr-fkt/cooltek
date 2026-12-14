@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\Storage;
  * @property MediaPlacement $placement
  * @property MediaKind $kind
  * @property string $path
- * @property ?string $thumb_path
+ * @property ?string $thumb_path the small copy of a photo, or the cover picture of a video
+ * @property ?float $clip_start where a video starts playing (seconds), when the start was trimmed
+ * @property ?float $clip_end where a video stops playing (seconds), when the end was trimmed
  * @property string $alt_text
  */
 class MediaItem extends Model
@@ -30,6 +32,9 @@ class MediaItem extends Model
     public const DISK = 'media';
 
     public const UPDATED_AT = null;
+
+    /** Gallery items this many days old or newer get a "New" badge on the home page. */
+    public const NEW_FOR_DAYS = 14;
 
     protected $primaryKey = 'media_id';
 
@@ -43,6 +48,8 @@ class MediaItem extends Model
             'kind' => MediaKind::class,
             'width' => 'integer',
             'height' => 'integer',
+            'clip_start' => 'float',
+            'clip_end' => 'float',
             'sort_order' => 'integer',
             'is_visible' => 'boolean',
             'created_at' => 'datetime',
@@ -82,6 +89,18 @@ class MediaItem extends Model
     public function thumbUrl(): string
     {
         return $this->thumb_path ? Storage::disk(self::DISK)->url($this->thumb_path) : $this->url();
+    }
+
+    /** The picture a video shows before it plays, if one was chosen. */
+    public function posterUrl(): ?string
+    {
+        return $this->isVideo() && $this->thumb_path ? Storage::disk(self::DISK)->url($this->thumb_path) : null;
+    }
+
+    /** Uploaded in the last two weeks: the home page marks it as new work. */
+    public function isNew(): bool
+    {
+        return $this->created_at !== null && $this->created_at->gt(now()->subDays(self::NEW_FOR_DAYS));
     }
 
     /** "640w, 1600w" source list so phones download the small copy. */

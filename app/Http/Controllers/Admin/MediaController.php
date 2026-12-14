@@ -9,6 +9,7 @@ use App\Models\MediaItem;
 use App\Models\ServiceType;
 use App\Services\ActivityLogger;
 use App\Services\MediaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,15 +30,35 @@ class MediaController extends Controller
         ]);
     }
 
-    public function store(StoreMediaRequest $request, MediaService $media): RedirectResponse
+    /**
+     * One photo or video. The page's uploader sends several one after another (each its own
+     * request, so a slow connection or a large video never has to carry them all at once) and
+     * reads a short JSON answer; without JavaScript the form posts one file and gets the page back.
+     */
+    public function store(StoreMediaRequest $request, MediaService $media): RedirectResponse|JsonResponse
     {
         $placement = MediaPlacement::from($request->validated('placement'));
         $service = $placement === MediaPlacement::Service ? ServiceType::findOrFail($request->validated('service_type_id')) : null;
+        $clipStart = $request->validated('clip_start');
+        $clipEnd = $request->validated('clip_end');
 
-        $item = $media->store($request->file('file'), $placement, $service, $request->validated('alt_text'), $request->user());
+        $item = $media->store(
+            $request->file('file'),
+            $placement,
+            $service,
+            $request->validated('alt_text'),
+            $request->user(),
+            poster: $request->file('poster'),
+            clipStart: $clipStart === null ? null : (float) $clipStart,
+            clipEnd: $clipEnd === null ? null : (float) $clipEnd,
+        );
+        $message = __(':kind added. It is now on the home page.', ['kind' => $item->kind->label()]);
 
-        return redirect()->to(route('admin.media.index').'#'.$placement->value)
-            ->with('status', __(':kind added. It is now on the home page.', ['kind' => $item->kind->label()]));
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $item->media_id, 'message' => $message], 201);
+        }
+
+        return redirect()->to(route('admin.media.index').'#'.$placement->value)->with('status', $message);
     }
 
     public function update(Request $request, MediaItem $media): RedirectResponse

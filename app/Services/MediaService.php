@@ -26,20 +26,46 @@ use Throwable;
  *    small copy is made for phones.
  *  - Videos (MP4/WebM) cannot be re-encoded without extra server software, so their
  *    content type is checked twice: by finfo (validation) and by the file signature here.
+ *    A video's cover picture is a photo like any other: decoded and re-encoded.
+ *  - New "Our work" items go to the top: the newest work is what visitors see first.
  */
 class MediaService
 {
+    /** Video cover pictures: wide enough for the gallery's full-width video on a computer. */
+    private const POSTER_WIDTH = 1280;
+
     /**
      * Save an upload. Top-banner and service slots hold one item, so a new upload
-     * replaces the old one (and its files).
+     * replaces the old one (and its files). A video may bring its cover picture and
+     * the part of it that plays (seconds).
      */
-    public function store(UploadedFile $file, MediaPlacement $placement, ?ServiceType $service, string $altText, User $admin): MediaItem
-    {
+    public function store(
+        UploadedFile $file,
+        MediaPlacement $placement,
+        ?ServiceType $service,
+        string $altText,
+        User $admin,
+        ?UploadedFile $poster = null,
+        ?float $clipStart = null,
+        ?float $clipEnd = null,
+    ): MediaItem {
         $kind = str_starts_with((string) $file->getMimeType(), 'video/') ? MediaKind::Video : MediaKind::Image;
         $saved = $kind === MediaKind::Image ? $this->saveImage($file) : $this->saveVideo($file);
 
+        if ($kind === MediaKind::Video && $poster) {
+            try {
+                $saved['thumb_path'] = $this->savePoster($poster, dirname($saved['path']).'/'.pathinfo($saved['path'], PATHINFO_FILENAME));
+            } catch (Throwable $e) {
+                $this->deleteFiles([$saved['path']]);
+
+                throw $e;
+            }
+        }
+
+        $clip = $kind === MediaKind::Video ? [$clipStart ?: null, $clipEnd] : [null, null];
+
         try {
-            [$item, $replaced] = DB::transaction(function () use ($placement, $service, $kind, $saved, $altText, $admin) {
+            [$item, $replaced] = DB::transaction(function () use ($placement, $service, $kind, $saved, $clip, $altText, $admin) {
                 $replaced = $placement->isSingle()
                     ? MediaItem::query()->where('placement', $placement)->where('service_type_id', $service?->service_type_id)->lockForUpdate()->get()
                     : collect();
@@ -52,9 +78,15 @@ class MediaService
                 $item->thumb_path = $saved['thumb_path'];
                 $item->width = $saved['width'];
                 $item->height = $saved['height'];
-                $item->sort_order = $placement === MediaPlacement::Gallery
-                    ? (int) MediaItem::query()->where('placement', $placement)->max('sort_order') + 1
-                    : 0;
+                [$item->clip_start, $item->clip_end] = $clip;
+                $item->sort_order = 0;
+
+                // Newest first: the others move one place down, the new one takes the top.
+                if ($placement === MediaPlacement::Gallery) {
+                    MediaItem::query()->where('placement', $placement)->lockForUpdate()->get(['media_id']);
+                    MediaItem::query()->where('placement', $placement)->increment('sort_order');
+                    $item->sort_order = 1;
+                }
                 $item->is_visible = true;
                 $item->uploaded_by = $admin->user_id;
                 $item->save();
@@ -122,32 +154,7 @@ class MediaService
      */
     private function saveImage(UploadedFile $file): array
     {
-        $bytes = (string) file_get_contents($file->getRealPath());
-        $info = @getimagesizefromstring($bytes);
-
-        if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            throw ValidationException::withMessages(['file' => __('That file is not a JPG, PNG or WebP photo.')]);
-        }
-
-        if ((int) config('cooltek.media.max_image_pixels') < $info[0] * $info[1]) {
-            throw ValidationException::withMessages(['file' => __('That photo is too large. Please use a normal phone photo.')]);
-        }
-
-        // Decoding a big phone photo needs more memory than a normal page.
-        $previousLimit = ini_get('memory_limit');
-        ini_set('memory_limit', '384M');
-
-        try {
-            $image = @imagecreatefromstring($bytes);
-
-            if (! $image instanceof GdImage) {
-                throw ValidationException::withMessages(['file' => __('That photo could not be read. Please try another one.')]);
-            }
-
-            if ($info[2] === IMAGETYPE_JPEG) {
-                $image = $this->applyExifOrientation($image, $file->getRealPath());
-            }
-
+        return $this->withPhoto($file, 'file', function (GdImage $image): array {
             $full = $this->scaleToWidth($image, (int) config('cooltek.media.image_width'));
             $thumb = $this->scaleToWidth($image, (int) config('cooltek.media.thumb_width'));
 
@@ -158,6 +165,58 @@ class MediaService
             Storage::disk(MediaItem::DISK)->put($paths['thumb_path'], $this->encodeWebp($thumb));
 
             return $paths + ['width' => imagesx($full), 'height' => imagesy($full)];
+        });
+    }
+
+    /** A video's cover picture, saved next to the video ("…-poster.webp"). Returns its path. */
+    private function savePoster(UploadedFile $file, string $base): string
+    {
+        return $this->withPhoto($file, 'poster', function (GdImage $image) use ($base): string {
+            $path = $base.'-poster.webp';
+            Storage::disk(MediaItem::DISK)->put($path, $this->encodeWebp($this->scaleToWidth($image, self::POSTER_WIDTH)));
+
+            return $path;
+        });
+    }
+
+    /**
+     * Decode an uploaded photo (only real JPG, PNG or WebP of a sensible size) and hand it to $use.
+     * Errors are reported on the form field $field.
+     *
+     * @template T
+     *
+     * @param  callable(GdImage): T  $use
+     * @return T
+     */
+    private function withPhoto(UploadedFile $file, string $field, callable $use): mixed
+    {
+        $bytes = (string) file_get_contents($file->getRealPath());
+        $info = @getimagesizefromstring($bytes);
+
+        if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            throw ValidationException::withMessages([$field => __('That file is not a JPG, PNG or WebP photo.')]);
+        }
+
+        if ((int) config('cooltek.media.max_image_pixels') < $info[0] * $info[1]) {
+            throw ValidationException::withMessages([$field => __('That photo is too large. Please use a normal phone photo.')]);
+        }
+
+        // Decoding a big phone photo needs more memory than a normal page.
+        $previousLimit = ini_get('memory_limit');
+        ini_set('memory_limit', '384M');
+
+        try {
+            $image = @imagecreatefromstring($bytes);
+
+            if (! $image instanceof GdImage) {
+                throw ValidationException::withMessages([$field => __('That photo could not be read. Please try another one.')]);
+            }
+
+            if ($info[2] === IMAGETYPE_JPEG) {
+                $image = $this->applyExifOrientation($image, $file->getRealPath());
+            }
+
+            return $use($image);
         } finally {
             ini_set('memory_limit', (string) $previousLimit);
         }

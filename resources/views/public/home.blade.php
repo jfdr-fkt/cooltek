@@ -121,6 +121,62 @@
         </p>
     </section>
 
+    {{-- Our work, right after the services: the newest piece large (new uploads go to the top), the rest in a grid. --}}
+    <section class="mt-12 lg:mt-20" aria-labelledby="work-title">
+        <h2 id="work-title" class="reveal text-2xl font-semibold lg:text-3xl">{{ __('Our work') }}</h2>
+        @if ($gallery->isEmpty())
+            <ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 lg:mt-6 lg:grid-cols-4 lg:gap-x-5">
+                @foreach ($samples as [$file, $caption])
+                    <li class="reveal">
+                        <x-media placeholder="{{ $file }}" :alt="$caption" class="aspect-square w-full rounded-2xl bg-slate-100 object-cover" />
+                        <p class="mt-2 text-sm text-slate-600">{{ $caption }}</p>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            @php($featured = $gallery->first())
+            <figure class="reveal mt-4 lg:mt-6">
+                <div class="relative overflow-hidden rounded-3xl bg-slate-100">
+                    @if ($featured->isVideo())
+                        <x-media :item="$featured" placeholder="hero" class="aspect-video w-full bg-black object-contain" />
+                    @else
+                        <a href="{{ $featured->url() }}" data-lightbox class="group block">
+                            <x-media :item="$featured" placeholder="hero" sizes="(min-width: 1024px) 1104px, calc(100vw - 2rem)"
+                                     class="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.02] lg:aspect-[16/9]" />
+                        </a>
+                    @endif
+                    @if ($featured->isNew())
+                        <span class="badge pointer-events-none absolute top-3 left-3 bg-white text-brand-700 shadow-float">{{ __('New') }}</span>
+                    @endif
+                </div>
+                <figcaption class="mt-2 text-slate-600 lg:text-lg">{{ $featured->alt_text }}</figcaption>
+            </figure>
+
+            @if ($gallery->count() > 1)
+                <ul class="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 lg:mt-8 lg:grid-cols-4 lg:gap-x-5">
+                    @foreach ($gallery->slice(1) as $item)
+                        <li @class(['reveal', 'col-span-2' => $item->isVideo()])>
+                            <div class="relative">
+                                @if ($item->isVideo())
+                                    <x-media :item="$item" placeholder="hero" class="aspect-video w-full rounded-2xl bg-black object-contain" />
+                                @else
+                                    <a href="{{ $item->url() }}" data-lightbox class="group block overflow-hidden rounded-2xl bg-slate-100">
+                                        <x-media :item="$item" placeholder="hero" sizes="(min-width: 640px) 288px, 50vw"
+                                                 class="aspect-square w-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.03]" />
+                                    </a>
+                                @endif
+                                @if ($item->isNew())
+                                    <span class="badge pointer-events-none absolute top-2 left-2 bg-white text-brand-700 shadow-float">{{ __('New') }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-2 text-sm text-slate-600">{{ $item->alt_text }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        @endif
+    </section>
+
     {{-- How it works --}}
     <section class="mt-12 lg:mt-20" aria-labelledby="how-title">
         <h2 id="how-title" class="reveal text-2xl font-semibold lg:text-3xl">{{ __('How it works') }}</h2>
@@ -139,33 +195,6 @@
                 </li>
             @endforeach
         </ol>
-    </section>
-
-    {{-- Our work --}}
-    <section class="mt-12 lg:mt-20" aria-labelledby="work-title">
-        <h2 id="work-title" class="reveal text-2xl font-semibold lg:text-3xl">{{ __('Our work') }}</h2>
-        <ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 lg:mt-6 lg:grid-cols-4 lg:gap-x-5">
-            @forelse ($gallery as $item)
-                <li @class(['reveal', 'col-span-2' => $item->isVideo()])>
-                    @if ($item->isVideo())
-                        <x-media :item="$item" placeholder="hero" class="aspect-video w-full rounded-2xl bg-black object-contain" />
-                    @else
-                        <a href="{{ $item->url() }}" data-lightbox class="group block overflow-hidden rounded-2xl bg-slate-100">
-                            <x-media :item="$item" placeholder="hero" sizes="(min-width: 640px) 288px, 50vw"
-                                     class="aspect-square w-full object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.03]" />
-                        </a>
-                    @endif
-                    <p class="mt-2 text-sm text-slate-600">{{ $item->alt_text }}</p>
-                </li>
-            @empty
-                @foreach ($samples as [$file, $caption])
-                    <li class="reveal">
-                        <x-media placeholder="{{ $file }}" :alt="$caption" class="aspect-square w-full rounded-2xl bg-slate-100 object-cover" />
-                        <p class="mt-2 text-sm text-slate-600">{{ $caption }}</p>
-                    </li>
-                @endforeach
-            @endforelse
-        </ul>
     </section>
 
     {{-- Where --}}

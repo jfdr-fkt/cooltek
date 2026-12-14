@@ -13,12 +13,15 @@
     so the page does not jump while loading.
 --}}
 @if ($item && $item->isVideo())
+    {{-- A trimmed video keeps its whole file; app.js plays only the chosen part (data-clip-start/end). --}}
+    @php($clip = ['data-clip-start' => $item->clip_start, 'data-clip-end' => $item->clip_end])
     @if ($background)
-        <video {{ $attributes }} src="{{ $item->url() }}" autoplay muted loop playsinline preload="metadata"
-               aria-label="{{ $item->alt_text }}" data-background-video></video>
+        <video {{ $attributes->merge($clip) }} src="{{ $item->url() }}" @if ($item->posterUrl()) poster="{{ $item->posterUrl() }}" @endif
+               autoplay muted loop playsinline preload="metadata" aria-label="{{ $item->alt_text }}" data-background-video></video>
     @else
-        <video {{ $attributes }} src="{{ $item->url() }}#t=0.1" controls playsinline preload="metadata"
-               aria-label="{{ $item->alt_text }}"></video>
+        <video {{ $attributes->merge($clip) }} src="{{ $item->url() }}{{ $item->posterUrl() ? '' : '#t='.($item->clip_start ?: 0.1) }}"
+               @if ($item->posterUrl()) poster="{{ $item->posterUrl() }}" @endif
+               controls playsinline preload="metadata" aria-label="{{ $item->alt_text }}"></video>
     @endif
 @elseif ($item)
     <img {{ $attributes }} src="{{ $item->url() }}" @if ($item->srcset()) srcset="{{ $item->srcset() }}" sizes="{{ $sizes }}" @endif

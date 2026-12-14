@@ -133,6 +133,76 @@ class MediaManagementTest extends TestCase
         $this->assertDatabaseCount('media_items', 1);
     }
 
+    public function test_the_bulk_uploader_gets_json_and_the_newest_upload_shows_large_on_home(): void
+    {
+        $old = MediaItem::factory()->create(['alt_text' => 'Last month’s job', 'sort_order' => 1, 'created_at' => now()->subDays(30)]);
+
+        foreach (['Morning job in Apokon', 'Afternoon job in Mankilam'] as $description) {
+            $this->actingAs($this->admin)
+                ->post(route('admin.media.store'), [
+                    'placement' => 'gallery',
+                    'file' => UploadedFile::fake()->image('photo.jpg', 800, 600),
+                    'alt_text' => $description,
+                ], ['Accept' => 'application/json'])
+                ->assertCreated()
+                ->assertJsonStructure(['id', 'message']);
+        }
+
+        $this->assertSame([1, 2, 3], MediaItem::query()->orderBy('sort_order')->pluck('sort_order')->all());
+        $this->assertSame('Afternoon job in Mankilam', MediaItem::query()->orderBy('sort_order')->first()->alt_text);
+        $this->assertSame(3, $old->fresh()->sort_order);
+
+        $home = $this->get(route('home'))
+            ->assertSeeInOrder(['Afternoon job in Mankilam', 'Morning job in Apokon', 'Last month’s job']);
+        $this->assertSame(2, substr_count($home->getContent(), '>'.__('New').'</span>'));
+
+        $this->actingAs($this->admin)->post(route('admin.media.store'), [
+            'placement' => 'gallery',
+            'file' => UploadedFile::fake()->image('photo.jpg', 800, 600),
+            'alt_text' => '',
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('alt_text');
+    }
+
+    public function test_a_video_keeps_its_cover_picture_and_play_range_and_loses_them_when_deleted(): void
+    {
+        $this->upload($this->fakeMp4(), [
+            'poster' => UploadedFile::fake()->image('cover.jpg', 1920, 1080),
+            'clip_start' => '2.5',
+            'clip_end' => '9',
+        ])->assertSessionHasNoErrors();
+
+        $video = MediaItem::sole();
+        $disk = Storage::disk(MediaItem::DISK);
+
+        $this->assertSame(pathinfo($video->path, PATHINFO_FILENAME).'-poster.webp', basename($video->thumb_path));
+        $this->assertSame(1280, getimagesizefromstring($disk->get($video->thumb_path))[0]);
+        $this->assertSame([2.5, 9.0], [$video->clip_start, $video->clip_end]);
+
+        $this->get(route('home'))
+            ->assertSee('poster="'.$video->posterUrl().'"', false)
+            ->assertSee('data-clip-start="2.5"', false)
+            ->assertSee('data-clip-end="9"', false);
+
+        $this->actingAs($this->admin)->delete(route('admin.media.destroy', $video));
+
+        $disk->assertMissing([$video->path, $video->thumb_path]);
+    }
+
+    public function test_cover_pictures_and_play_ranges_are_only_for_videos_that_end_after_they_start(): void
+    {
+        $this->upload(UploadedFile::fake()->image('a.jpg', 400, 300), ['clip_start' => '1'])->assertSessionHasErrors('file');
+        $this->upload(UploadedFile::fake()->image('a.jpg', 400, 300), [
+            'poster' => UploadedFile::fake()->image('cover.jpg', 400, 300),
+        ])->assertSessionHasErrors('file');
+        $this->upload($this->fakeMp4(), ['clip_start' => '5', 'clip_end' => '5.2'])->assertSessionHasErrors('clip_end');
+        $this->upload($this->fakeMp4(), [
+            'poster' => UploadedFile::fake()->createWithContent('cover.jpg', '<svg xmlns="http://www.w3.org/2000/svg"/>'),
+        ])->assertSessionHasErrors('poster');
+
+        $this->assertDatabaseCount('media_items', 0);
+        $this->assertSame([], Storage::disk(MediaItem::DISK)->allFiles());
+    }
+
     public function test_description_is_required(): void
     {
         $this->upload(UploadedFile::fake()->image('a.jpg', 400, 300), ['alt_text' => ''])

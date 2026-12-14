@@ -70,6 +70,8 @@ fi
 
 # Optional extras kept out of Git (see config/cooltek.php): a .tar.gz with one top folder holding
 # extras.js and a media/ folder, downloaded at each start when EXTRAS_URL is set on the host.
+# On the demo it may also hold site-media/: the site's own photos and videos, put back below by
+# SiteMediaSeeder (the free host forgets uploads at every restart).
 # EXTRAS_TOKEN (optional) is sent as a bearer token, e.g. a read-only GitHub token for a private
 # repository's https://api.github.com/repos/OWNER/REPO/tarball address. A failed download only
 # means no extras; the site starts as usual, and the log says what the server answered
@@ -82,7 +84,7 @@ if [ "$role" != "scheduler" ] && [ -n "${EXTRAS_URL:-}" ]; then
     else
         set --
     fi
-    status="$(curl -sSL --max-time 60 "$@" -o /tmp/extras.tgz -w '%{http_code}' "$EXTRAS_URL" || true)"
+    status="$(curl -sSL --max-time 300 "$@" -o /tmp/extras.tgz -w '%{http_code}' "$EXTRAS_URL" || true)"
     if [ "$status" = "200" ] \
         && tar -xzf /tmp/extras.tgz -C /tmp/extras --strip-components=1 \
         && [ -f /tmp/extras/extras.js ]; then
@@ -90,6 +92,10 @@ if [ "$role" != "scheduler" ] && [ -n "${EXTRAS_URL:-}" ]; then
         rm -rf public/extras
         if [ -d /tmp/extras/media ]; then
             cp -r /tmp/extras/media public/extras
+        fi
+        rm -rf storage/app/site-media
+        if [ -d /tmp/extras/site-media ]; then
+            cp -r /tmp/extras/site-media storage/app/site-media
         fi
         echo "Extras installed."
     else
@@ -114,6 +120,7 @@ if [ "$role" != "scheduler" ]; then
     if [ "${COOLTEK_DEMO:-false}" = "true" ]; then
         php artisan db:seed --force --no-ansi
         php artisan db:seed --class=DemoSeeder --force --no-ansi
+        php artisan db:seed --class=SiteMediaSeeder --force --no-ansi
     fi
 fi
 

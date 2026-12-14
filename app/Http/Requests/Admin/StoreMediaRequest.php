@@ -12,12 +12,21 @@ use Illuminate\Validation\Validator;
  * Upload a home page photo or video. Allowed: JPG, PNG, WebP photos and MP4/WebM
  * videos (detected from the file content, not the name). SVG and other formats that
  * can carry scripts are refused. The service layer re-checks every file.
+ *
+ * A video may come with a cover picture (poster, a frame the uploader picked) and the
+ * part of it that plays (clip_start / clip_end, in seconds).
  */
 class StoreMediaRequest extends FormRequest
 {
     public const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     public const VIDEO_TYPES = ['video/mp4', 'video/webm'];
+
+    /** A video cover picture is one still frame: small. */
+    public const MAX_POSTER_KB = 3072;
+
+    /** Clip times above this (one hour) are not from a real upload of up to 40 MB. */
+    public const MAX_CLIP_SECONDS = 3600;
 
     public function authorize(): bool
     {
@@ -38,6 +47,9 @@ class StoreMediaRequest extends FormRequest
                 'max:'.config('cooltek.media.max_video_kb'),
             ],
             'alt_text' => ['required', 'string', 'min:3', 'max:150'],
+            'poster' => ['nullable', 'file', 'mimetypes:'.implode(',', self::IMAGE_TYPES), 'max:'.self::MAX_POSTER_KB],
+            'clip_start' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_CLIP_SECONDS],
+            'clip_end' => ['nullable', 'numeric', 'min:0.5', 'max:'.self::MAX_CLIP_SECONDS],
         ];
     }
 
@@ -54,6 +66,15 @@ class StoreMediaRequest extends FormRequest
 
                 if (! $isVideo && $this->file('file')->getSize() > config('cooltek.media.max_image_kb') * 1024) {
                     $validator->errors()->add('file', __('Photos can be up to :size MB.', ['size' => config('cooltek.media.max_image_kb') / 1024]));
+                }
+
+                if (! $isVideo && ($this->file('poster') || $this->filled('clip_start') || $this->filled('clip_end'))) {
+                    $validator->errors()->add('file', __('A cover picture and a start or end time are only for videos.'));
+                }
+
+                if ($this->filled('clip_start') && $this->filled('clip_end')
+                    && (float) $this->input('clip_end') - (float) $this->input('clip_start') < 0.5) {
+                    $validator->errors()->add('clip_end', __('The video must end after it starts.'));
                 }
 
                 if ($isVideo && $placement === MediaPlacement::Service) {

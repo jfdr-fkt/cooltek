@@ -1423,6 +1423,39 @@ function initBackgroundVideo() {
     update();
 }
 
+/*
+ * A video trimmed on the Photos & videos page keeps its whole file; only the chosen part plays
+ * (data-clip-start / data-clip-end, in seconds). A looping banner video loops within that part.
+ */
+function initVideoClips() {
+    document.querySelectorAll('video[data-clip-start], video[data-clip-end]').forEach((video) => {
+        const start = Number(video.dataset.clipStart) || 0;
+        const end = Number(video.dataset.clipEnd) || Infinity;
+
+        video.addEventListener('loadedmetadata', () => {
+            if (start) video.currentTime = start;
+        });
+        video.addEventListener('play', () => {
+            if (video.currentTime < start - 0.25 || video.currentTime >= end) video.currentTime = start;
+        });
+        video.addEventListener('timeupdate', () => {
+            if (video.currentTime < start - 0.25) {
+                video.currentTime = start;
+            } else if (video.currentTime >= end) {
+                video.currentTime = start;
+                if (!video.loop) video.pause();
+            }
+        });
+    });
+}
+
+/* Photos & videos page: several files at once, the photo and video editors (media-upload.js, loaded only there). */
+function initMediaUploads() {
+    const forms = document.querySelectorAll('form[data-media-upload]');
+    if (forms.length === 0) return;
+    import('./media-upload.js').then(({ attachUploader }) => forms.forEach(attachUploader)).catch(() => {});
+}
+
 /* A plain tap on a link to another page of this site: not a new tab, a download or a jump within this page. */
 const isPageLink = (event, link) =>
     event.button === 0 &&
@@ -1651,6 +1684,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initCookieNotice();
     initLightbox();
     initBackgroundVideo();
+    initVideoClips();
+    initMediaUploads();
     initSteppers();
     initPrintButtons();
     initServicePickers();
