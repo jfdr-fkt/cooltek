@@ -1088,5 +1088,14 @@
     "Cover picture at": "Cover nga hulagway sa",
     "The cover picture shows before the video plays. Only the part from start to end plays on the site; to make the file itself shorter, trim it in the phone gallery app first.": "Ang cover nga hulagway makita sa dili pa mo-play ang video. Ang bahin lang gikan sa sugod hangtod sa katapusan ang mo-play sa site; aron mamubo ang file mismo, putla una kini sa gallery app sa telepono.",
     "A cover picture and a start or end time are only for videos.": "Ang cover nga hulagway ug oras sa sugod o katapusan para lang sa video.",
-    "The video must end after it starts.": "Kinahanglan mahuman ang video human kini magsugod."
+    "The video must end after it starts.": "Kinahanglan mahuman ang video human kini magsugod.",
+    "Waiting…": "Naghulat…",
+    "This page was open for a long time, so it expired. Nothing was sent. Reload the page and pick again.": "Dugay nga naabli kini nga page, mao nga ni-expire. Walay napadala. I-reload ang page ug pili og usab.",
+    ":done of :total added. The ones marked in red were not added.": ":done sa :total ang nadugang. Ang mga pula wala madugang.",
+    "What does it show? (optional)": "Unsa ang makita niini? (opsyonal)",
+    "Pick one or several. Each one goes up as soon as you pick it.": "Pili og usa o daghan. Ma-upload dayon ang matag usa inig pili nimo.",
+    "It goes up as soon as you pick it.": "Ma-upload dayon inig pili nimo.",
+    ":service photo": "Litrato sa :service",
+    "Photo of our aircon work": "Litrato sa among trabaho sa aircon",
+    "Video of our aircon work": "Video sa among trabaho sa aircon"
 }

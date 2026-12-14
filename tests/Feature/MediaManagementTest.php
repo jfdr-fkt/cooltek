@@ -155,12 +155,6 @@ class MediaManagementTest extends TestCase
         $home = $this->get(route('home'))
             ->assertSeeInOrder(['Afternoon job in Mankilam', 'Morning job in Apokon', 'Last month’s job']);
         $this->assertSame(2, substr_count($home->getContent(), '>'.__('New').'</span>'));
-
-        $this->actingAs($this->admin)->post(route('admin.media.store'), [
-            'placement' => 'gallery',
-            'file' => UploadedFile::fake()->image('photo.jpg', 800, 600),
-            'alt_text' => '',
-        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('alt_text');
     }
 
     public function test_a_video_keeps_its_cover_picture_and_play_range_and_loses_them_when_deleted(): void
@@ -203,9 +197,25 @@ class MediaManagementTest extends TestCase
         $this->assertSame([], Storage::disk(MediaItem::DISK)->allFiles());
     }
 
-    public function test_description_is_required(): void
+    public function test_an_upload_without_a_description_gets_a_plain_one(): void
     {
-        $this->upload(UploadedFile::fake()->image('a.jpg', 400, 300), ['alt_text' => ''])
+        $this->upload(UploadedFile::fake()->image('a.jpg', 400, 300), ['alt_text' => ''])->assertSessionHasNoErrors();
+        $this->upload($this->fakeMp4(), ['alt_text' => ''])->assertSessionHasNoErrors();
+        $this->upload(UploadedFile::fake()->image('b.jpg', 400, 300), [
+            'alt_text' => '',
+            'placement' => MediaPlacement::Service->value,
+            'service_type_id' => $this->service('Cleaning')->service_type_id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEqualsCanonicalizing(
+            ['Photo of our aircon work', 'Video of our aircon work', 'Cleaning photo'],
+            MediaItem::query()->pluck('alt_text')->all(),
+        );
+    }
+
+    public function test_a_description_that_is_written_must_say_something(): void
+    {
+        $this->upload(UploadedFile::fake()->image('a.jpg', 400, 300), ['alt_text' => 'ab'])
             ->assertSessionHasErrors('alt_text');
 
         $this->assertDatabaseCount('media_items', 0);

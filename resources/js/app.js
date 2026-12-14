@@ -742,7 +742,8 @@ function initHaptics() {
 /*
  * Hold to confirm (<form data-hold="Cancel this booking?">): for actions that cannot be undone, the
  * button must be pressed and held while a fill sweeps across it (0.9 s); letting go early does
- * nothing. A quick tap only says to hold. Keyboard users get the question as a dialog instead.
+ * nothing. A quick mouse click only says to hold. A quick tap on a touch screen, and Enter or Space
+ * on a keyboard, ask the question as a dialog instead, so a phone never depends on the hold alone.
  */
 const HOLD_MS = 900;
 
@@ -758,6 +759,8 @@ function initHoldButtons() {
 
         buttons.forEach((button) => {
             let timer = 0;
+            let pointer = '';
+            let held = false;
             button.classList.add('hold-btn');
             button.setAttribute('aria-description', `${form.dataset.hold} Press and hold to confirm.`);
 
@@ -768,29 +771,39 @@ function initHoldButtons() {
 
             button.addEventListener('pointerdown', (event) => {
                 if (event.button !== 0 || form.dataset.sending) return;
+                pointer = event.pointerType;
+                held = false;
                 hint.textContent = t('Keep holding…');
                 button.classList.add('is-holding');
                 timer = window.setTimeout(() => {
                     button.classList.remove('is-holding');
                     hint.textContent = '';
+                    held = true;
                     buzz(18);
                     form.requestSubmit(button);
                 }, HOLD_MS);
             });
             ['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => button.addEventListener(type, () => {
-                if (button.classList.contains('is-holding')) hint.textContent = t('Hold the button until it fills to confirm.');
+                if (button.classList.contains('is-holding') && pointer !== 'touch') hint.textContent = t('Hold the button until it fills to confirm.');
+                if (pointer === 'touch') hint.textContent = '';
                 stop();
             }));
             // A long press on a phone would otherwise open the text menu.
             button.addEventListener('contextmenu', (event) => event.preventDefault());
 
             button.addEventListener('click', (event) => {
-                // Taps and clicks never submit by themselves: only a full hold does (requestSubmit above).
-                if (event.detail > 0) {
+                // The hold already sent the form: the click that follows the finger lifting does nothing.
+                if (held || form.dataset.sending) {
+                    held = false;
                     event.preventDefault();
                     return;
                 }
-                // Enter or Space on the keyboard: ask instead.
+                // A mouse click never submits by itself: only a full hold does (requestSubmit above).
+                if (event.detail > 0 && pointer !== 'touch') {
+                    event.preventDefault();
+                    return;
+                }
+                // A tap on a touch screen, or Enter or Space on the keyboard: ask instead.
                 if (!window.confirm(form.dataset.hold)) event.preventDefault();
             });
         });
@@ -1449,7 +1462,7 @@ function initVideoClips() {
     });
 }
 
-/* Photos & videos page: several files at once, the photo and video editors (media-upload.js, loaded only there). */
+/* Photos & videos page: picking a file uploads it, several at once in "Our work" (media-upload.js, loaded only there). */
 function initMediaUploads() {
     const forms = document.querySelectorAll('form[data-media-upload]');
     if (forms.length === 0) return;

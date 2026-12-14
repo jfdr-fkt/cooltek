@@ -43,13 +43,14 @@ class MediaService
         UploadedFile $file,
         MediaPlacement $placement,
         ?ServiceType $service,
-        string $altText,
+        ?string $altText,
         User $admin,
         ?UploadedFile $poster = null,
         ?float $clipStart = null,
         ?float $clipEnd = null,
     ): MediaItem {
         $kind = str_starts_with((string) $file->getMimeType(), 'video/') ? MediaKind::Video : MediaKind::Image;
+        $altText = filled($altText) ? $altText : $this->plainDescription($kind, $placement, $service);
         $saved = $kind === MediaKind::Image ? $this->saveImage($file) : $this->saveVideo($file);
 
         if ($kind === MediaKind::Video && $poster) {
@@ -152,6 +153,16 @@ class MediaService
     /**
      * @return array{path: string, thumb_path: string, width: int, height: int}
      */
+    /** What a photo or video says to screen readers when the uploader wrote no description. */
+    private function plainDescription(MediaKind $kind, MediaPlacement $placement, ?ServiceType $service): string
+    {
+        if ($placement === MediaPlacement::Service && $service) {
+            return __(':service photo', ['service' => $service->type_name]);
+        }
+
+        return $kind === MediaKind::Video ? __('Video of our aircon work') : __('Photo of our aircon work');
+    }
+
     private function saveImage(UploadedFile $file): array
     {
         return $this->withPhoto($file, 'file', function (GdImage $image): array {

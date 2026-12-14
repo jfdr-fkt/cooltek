@@ -1088,5 +1088,14 @@
     "Cover picture at": "Cover na larawan sa",
     "The cover picture shows before the video plays. Only the part from start to end plays on the site; to make the file itself shorter, trim it in the phone gallery app first.": "Ang cover na larawan ang makikita bago mag-play ang video. Ang bahagi lang mula simula hanggang dulo ang magpe-play sa site; para umikli ang file mismo, putulin muna ito sa gallery app ng telepono.",
     "A cover picture and a start or end time are only for videos.": "Ang cover na larawan at oras ng simula o dulo ay para lang sa video.",
-    "The video must end after it starts.": "Dapat matapos ang video pagkatapos nitong magsimula."
+    "The video must end after it starts.": "Dapat matapos ang video pagkatapos nitong magsimula.",
+    "Waiting…": "Naghihintay…",
+    "This page was open for a long time, so it expired. Nothing was sent. Reload the page and pick again.": "Matagal nang bukas ang page na ito kaya nag-expire. Walang naipadala. I-reload ang page at pumili ulit.",
+    ":done of :total added. The ones marked in red were not added.": ":done sa :total ang naidagdag. Hindi naidagdag ang mga nakapula.",
+    "What does it show? (optional)": "Ano ang makikita rito? (opsyonal)",
+    "Pick one or several. Each one goes up as soon as you pick it.": "Pumili ng isa o marami. Maa-upload agad ang bawat isa pagkapili mo.",
+    "It goes up as soon as you pick it.": "Maa-upload agad pagkapili mo.",
+    ":service photo": "Larawan ng :service",
+    "Photo of our aircon work": "Larawan ng aming trabaho sa aircon",
+    "Video of our aircon work": "Video ng aming trabaho sa aircon"
 }

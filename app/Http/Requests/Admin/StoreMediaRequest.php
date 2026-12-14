@@ -11,7 +11,8 @@ use Illuminate\Validation\Validator;
 /**
  * Upload a home page photo or video. Allowed: JPG, PNG, WebP photos and MP4/WebM
  * videos (detected from the file content, not the name). SVG and other formats that
- * can carry scripts are refused. The service layer re-checks every file.
+ * can carry scripts are refused. The service layer re-checks every file. The
+ * description is optional: without one, the service gives it a plain one.
  *
  * A video may come with a cover picture (poster, a frame the uploader picked) and the
  * part of it that plays (clip_start / clip_end, in seconds).
@@ -46,7 +47,7 @@ class StoreMediaRequest extends FormRequest
                 'mimetypes:'.implode(',', [...self::IMAGE_TYPES, ...self::VIDEO_TYPES]),
                 'max:'.config('cooltek.media.max_video_kb'),
             ],
-            'alt_text' => ['required', 'string', 'min:3', 'max:150'],
+            'alt_text' => ['nullable', 'string', 'min:3', 'max:150'],
             'poster' => ['nullable', 'file', 'mimetypes:'.implode(',', self::IMAGE_TYPES), 'max:'.self::MAX_POSTER_KB],
             'clip_start' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_CLIP_SECONDS],
             'clip_end' => ['nullable', 'numeric', 'min:0.5', 'max:'.self::MAX_CLIP_SECONDS],
@@ -95,7 +96,6 @@ class StoreMediaRequest extends FormRequest
             'file.mimetypes' => __('Use a JPG, PNG or WebP photo, or an MP4 video.'),
             'file.max' => __('Videos can be up to :size MB. Try a shorter clip.', ['size' => config('cooltek.media.max_video_kb') / 1024]),
             'file.uploaded' => __('The upload failed. The file may be too big.'),
-            'alt_text.required' => __('Write a short description of what it shows (for example: "Cleaning a split-type unit in Tagum").'),
         ];
     }
 

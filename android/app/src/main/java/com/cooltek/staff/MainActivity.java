@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.DownloadManager;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.RingtoneManager;
@@ -19,6 +20,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.MimeTypeMap;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -43,8 +45,12 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * The app's one screen: the Cooltek staff pages in a WebView, full screen with no browser bar.
@@ -67,7 +73,7 @@ public class MainActivity extends ComponentActivity {
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
                 if (pendingFiles != null) {
-                    pendingFiles.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.getResultCode(), result.getData()));
+                    pendingFiles.onReceiveValue(pickedFiles(result.getResultCode(), result.getData()));
                     pendingFiles = null;
                 }
             });
@@ -257,7 +263,7 @@ public class MainActivity extends ComponentActivity {
                 pendingFiles = callback;
 
                 try {
-                    pickFiles.launch(params.createIntent());
+                    pickFiles.launch(fileChooser(params));
                 } catch (ActivityNotFoundException e) {
                     pendingFiles = null;
                     return false;
@@ -268,6 +274,65 @@ public class MainActivity extends ComponentActivity {
         });
 
         web.setDownloadListener((url, userAgent, contentDisposition, mimeType, length) -> download(url, userAgent, contentDisposition, mimeType));
+    }
+
+    /**
+     * The phone's file picker for a file box on the page. WebView's own createIntent() asks only for
+     * the first accepted type (so "image/*,video/*" hid videos) and never allows picking several.
+     */
+    private static Intent fileChooser(WebChromeClient.FileChooserParams params) {
+        Set<String> types = new LinkedHashSet<>();
+        for (String accepted : params.getAcceptTypes()) {
+            for (String type : accepted.split(",")) {
+                String clean = type.trim().toLowerCase(Locale.ROOT);
+                if (clean.startsWith(".")) {
+                    clean = MimeTypeMap.getSingleton().getMimeTypeFromExtension(clean.substring(1));
+                }
+                if (clean != null && clean.contains("/")) {
+                    types.add(clean);
+                }
+            }
+        }
+
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        if (types.size() == 1) {
+            intent.setType(types.iterator().next());
+        } else {
+            intent.setType("*/*");
+            if (!types.isEmpty()) {
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
+            }
+        }
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
+
+        return intent;
+    }
+
+    /**
+     * The files the picker gave back. Several come in the ClipData, which WebView's own parseResult()
+     * ignores, so picking more than one used to give the page nothing.
+     */
+    private static Uri[] pickedFiles(int resultCode, Intent data) {
+        if (resultCode != RESULT_OK || data == null) {
+            return null;
+        }
+
+        List<Uri> files = new ArrayList<>();
+        ClipData clip = data.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri != null) {
+                    files.add(uri);
+                }
+            }
+        }
+        if (files.isEmpty() && data.getData() != null) {
+            files.add(data.getData());
+        }
+
+        return files.isEmpty() ? null : files.toArray(new Uri[0]);
     }
 
     /** CSV exports and other files from the site go to Downloads, with this login's cookie. */
