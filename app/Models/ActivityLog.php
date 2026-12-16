@@ -5,7 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Table 8.15 activity_logs. Rows are append-only; nothing in the app edits or deletes them. */
+/**
+ * Table 8.15 activity_logs. Rows are append-only; nothing in the app edits or deletes them,
+ * except that their IP addresses are deleted after 90 days (cooltek:clear-old-ips).
+ */
 class ActivityLog extends Model
 {
     public $timestamps = false;

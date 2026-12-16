@@ -160,7 +160,9 @@ return [
         'retention_years' => (int) env('PRIVACY_RETENTION_YEARS', 5),
         // Confirm with client: how many days the shop takes to act on a privacy request.
         'response_days' => (int) env('PRIVACY_RESPONSE_DAYS', 15),
-        'policy_updated' => '2026-12-13',
+        // IP addresses in the activity log are deleted after this many days (cooltek:clear-old-ips).
+        'ip_retention_days' => (int) env('PRIVACY_IP_RETENTION_DAYS', 90),
+        'policy_updated' => '2026-12-17',
         'minimum_age' => 18,
     ],
 

@@ -65,7 +65,7 @@ upload_max_filesize = 50M
 post_max_size = 55M
 ```
 
-On the live server, add the scheduler to cron (it refreshes warranty statuses daily):
+On the live server, add the scheduler to cron (it rings job alarms every minute, refreshes warranty statuses daily and deletes activity-log IP addresses after 90 days):
 
 ```text
 * * * * * cd /path/to/cooltek && php artisan schedule:run >> /dev/null 2>&1

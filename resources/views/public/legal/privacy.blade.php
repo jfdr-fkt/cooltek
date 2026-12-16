@@ -10,8 +10,8 @@
 
         <p>
             This policy explains how {{ config('cooltek.business.name') }} ("the shop", "we") collects and uses personal data
-            through the Cooltek booking website, in line with the Data Privacy Act of 2012 (Republic Act No. 10173) and its
-            Implementing Rules and Regulations.
+            through the Cooltek booking website and when you book by call or Messenger, in line with the Data Privacy Act of
+            2012 (Republic Act No. 10173) and its Implementing Rules and Regulations.
         </p>
 
         <h2>1. Who is responsible for your data</h2>
@@ -30,11 +30,12 @@
         <h2>2. What we collect</h2>
         <p>We only collect what is needed to schedule and do the job:</p>
         <ul>
-            <li><strong>Booking details:</strong> your name, mobile number, the address where the job will be done, your town or area, the service you need, the day you prefer, the number of units, and an optional description of the problem.</li>
+            <li><strong>Booking details:</strong> your name, mobile number, the address where the job will be done, your town or area, the service you need, the day you prefer, the number of units, and an optional description of the problem. If you book by call or Messenger, the shop enters these details for you.</li>
             <li><strong>Map pin (optional):</strong> if you pin your house on the map, its exact location, so the technician can find it. We only save the pin you set; we never track where your phone is.</li>
             <li><strong>Unit details</strong> recorded by the technician: brand, model, and, if you give it, the Citi Hardware receipt number and the purchase and installation dates (used to show warranty status).</li>
             <li><strong>Job records:</strong> what the technician found and did, the price assessed on site, and how you paid (cash or GCash, the amount, and the GCash reference number if any).</li>
-            <li><strong>Technical data:</strong> your IP address is used to stop abuse of the forms (rate limiting). We do not use analytics, advertising or tracking tools.</li>
+            <li><strong>Earlier records:</strong> the shop may copy its earlier customers and jobs from its paper logbook: name, mobile number, address, area, the unit's brand and model, its purchase and installation details, and the last service. This keeps a returning customer's history and warranty.</li>
+            <li><strong>Technical data:</strong> your IP address is used to stop abuse of the forms (rate limiting). When you visit, your IP address and browser type are also stored with your session, which is deleted after it expires. When you send a booking request, cancel a booking or send a privacy request, your IP address is saved in the shop's activity log and deleted from it after {{ config('cooltek.privacy.ip_retention_days') }} days. We do not use analytics, advertising or tracking tools.</li>
         </ul>
         <p>We do not ask for birthdays, government IDs, card numbers or passwords from customers.</p>
 
@@ -58,6 +59,9 @@
             <li>The company hosting the website stores the data on its servers on our behalf.</li>
             <li>If the assigned technician taps "Directions" to find your place, your map pin (or, without one, your service address) is sent to Google Maps from the technician's phone.</li>
             <li>The booking map shows pictures from OpenStreetMap. Your browser fetches them directly, so OpenStreetMap sees your IP address and the area you look at, but not your name, number or pin.</li>
+            <li>Job alarms and new-request notices for the shop's staff go through Google Firebase Cloud Messaging (the staff app) or the push service of the staff member's browser. They carry the day or time of the job, the service, the town and at most your initials, never your number or address.</li>
+            <li>If the technician puts a QR sticker on your aircon, anyone who scans it sees that aircon's brand and model, its past services and its warranty, but never your name, number or address. A booking made from the sticker is filed under that aircon only if it uses the mobile number on record. Ask the shop to turn a sticker off at any time.</li>
+            <li>Photos and videos of the shop's work on this website do not show customers' names, numbers or addresses. If you see your home or yourself in one and want it taken down, contact the shop and we will remove it.</li>
         </ul>
         <p>We do not sell, rent or share your personal data with advertisers or other businesses.</p>
 
@@ -75,7 +79,8 @@
             We keep booking, job and warranty records for as long as your unit is covered by a warranty and for up to
             {{ config('cooltek.privacy.retention_years') }} years after your last service, for warranty claims and the shop's records.
             After that, or earlier if you ask and the law allows it, we delete your name and contact details. Job and payment
-            totals may be kept without anything that identifies you.
+            totals may be kept without anything that identifies you. IP addresses in the activity log are deleted after
+            {{ config('cooltek.privacy.ip_retention_days') }} days.
         </p>
 
         <h2>7. Your rights</h2>

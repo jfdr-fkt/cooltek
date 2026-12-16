@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
  *
  * Personal data is never written to the log: values under sensitive keys are
  * replaced with "[hidden]" so the log itself does not become a privacy leak.
+ * The one exception, the IP address, is deleted after 90 days (cooltek:clear-old-ips).
  */
 class ActivityLogger
 {
