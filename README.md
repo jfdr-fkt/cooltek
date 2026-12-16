@@ -30,7 +30,7 @@ CREATE USER 'cooltek_app'@'localhost' IDENTIFIED BY 'a-long-random-password';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES ON cooltek.* TO 'cooltek_app'@'localhost';
 ```
 
-**SQLite (quick local start):** set `DB_CONNECTION=sqlite` and remove the other `DB_*` lines.
+**SQLite (quick local start):** set `DB_CONNECTION=sqlite` and remove the other `DB_*` lines. The first `migrate` asks to create `database/database.sqlite`: answer yes.
 
 ```sh
 php artisan migrate --seed       # towns, services, the 5 staff accounts

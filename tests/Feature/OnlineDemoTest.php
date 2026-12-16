@@ -26,12 +26,52 @@ class OnlineDemoTest extends TestCase
         $this->seedReferenceData();
     }
 
+    /** @var array{server: ?string, env: ?string, putenv: string|false}|null */
+    private ?array $proxiesBefore = null;
+
     protected function tearDown(): void
     {
-        putenv('TRUSTED_PROXIES');
+        if ($this->proxiesBefore !== null) {
+            ['server' => $server, 'env' => $env, 'putenv' => $putenv] = $this->proxiesBefore;
+
+            if ($server === null) {
+                unset($_SERVER['TRUSTED_PROXIES']);
+            } else {
+                $_SERVER['TRUSTED_PROXIES'] = $server;
+            }
+
+            if ($env === null) {
+                unset($_ENV['TRUSTED_PROXIES']);
+            } else {
+                $_ENV['TRUSTED_PROXIES'] = $env;
+            }
+
+            putenv($putenv === false ? 'TRUSTED_PROXIES' : 'TRUSTED_PROXIES='.$putenv);
+        }
+
         TrustProxies::flushState();
 
         parent::tearDown();
+    }
+
+    /**
+     * Start the app again trusting these proxies, as the host's settings would. Written to all
+     * three places PHP keeps settings ($_SERVER is read first), so a TRUSTED_PROXIES line in a
+     * developer's .env cannot change the result.
+     */
+    private function trustProxies(string $proxies): void
+    {
+        $this->proxiesBefore ??= [
+            'server' => $_SERVER['TRUSTED_PROXIES'] ?? null,
+            'env' => $_ENV['TRUSTED_PROXIES'] ?? null,
+            'putenv' => getenv('TRUSTED_PROXIES'),
+        ];
+
+        $_SERVER['TRUSTED_PROXIES'] = $proxies;
+        $_ENV['TRUSTED_PROXIES'] = $proxies;
+        putenv('TRUSTED_PROXIES='.$proxies);
+
+        $this->refreshApplication();
     }
 
     private function actAsProduction(): void
@@ -67,8 +107,7 @@ class OnlineDemoTest extends TestCase
 
     public function test_https_from_a_trusted_proxy_is_accepted_and_health_check_is_not_redirected(): void
     {
-        putenv('TRUSTED_PROXIES=*');
-        $this->refreshApplication();
+        $this->trustProxies('*');
         $this->actAsProduction();
 
         $this->getAsNewProcess('http://localhost/up')->assertOk();
@@ -83,10 +122,18 @@ class OnlineDemoTest extends TestCase
         $this->assertRedirectsToHttps($this->getAsNewProcess('http://localhost/track', ['X-Forwarded-Proto' => 'https']));
     }
 
+    public function test_plain_http_to_an_address_starting_with_two_slashes_stays_on_this_site(): void
+    {
+        $this->actAsProduction();
+
+        $this->getAsNewProcess('http://localhost//attacker.example/?a=1')
+            ->assertStatus(301)
+            ->assertRedirect('https://localhost/attacker.example?a=1');
+    }
+
     public function test_proxy_headers_cannot_make_the_sites_links_point_elsewhere(): void
     {
-        putenv('TRUSTED_PROXIES=*');
-        $this->refreshApplication();
+        $this->trustProxies('*');
         $this->actAsProduction();
 
         // Render's proxy passes these on from the visitor unchanged.
@@ -105,8 +152,7 @@ class OnlineDemoTest extends TestCase
     public function test_on_render_each_visitor_is_known_by_their_own_ip_which_they_cannot_fake(): void
     {
         preg_match('/key: TRUSTED_PROXIES\s+value: "([^"]+)"/', (string) file_get_contents(base_path('render.yaml')), $setting);
-        putenv('TRUSTED_PROXIES='.$setting[1]);
-        $this->refreshApplication();
+        $this->trustProxies($setting[1]);
         Route::get('/visitor-ip', fn (Request $request): string => (string) $request->ip());
 
         // As it arrives on Render: what the visitor sent themselves, then their own IP added by
@@ -119,8 +165,7 @@ class OnlineDemoTest extends TestCase
 
     public function test_an_address_with_a_slash_at_the_end_moves_to_the_same_page_of_this_site(): void
     {
-        putenv('TRUSTED_PROXIES=*');
-        $this->refreshApplication();
+        $this->trustProxies('*');
         $this->actAsProduction();
         $behindProxy = ['X-Forwarded-Proto' => 'https'];
 

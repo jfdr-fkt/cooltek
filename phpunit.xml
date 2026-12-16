@@ -23,6 +23,8 @@
         <env name="APP_KEY" value="base64:IoLuNIW2bTOh2weoU/j8If4QE6KxQmo2O2gGK+EMLpA=" force="true"/>
         <env name="BLIND_INDEX_KEY" value="8975fc38da5ea54a062f75f80d4b7d2ad4d059e5104dfd8b742ae8a83a52ba01" force="true"/>
         <env name="APP_DEBUG" value="false" force="true"/>
+        <!-- No hosting proxy unless a test says so, whatever a developer's .env holds. -->
+        <env name="TRUSTED_PROXIES" value="" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
